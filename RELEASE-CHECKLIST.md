@@ -21,3 +21,5 @@
 - Connect a separate hosting project to this repo, build npm run build, output dist, Node 22. Preview first. Do not change SignDealDocs DNS or hosting.
 - Add typingmint.com and www.typingmint.com as custom domains and follow host-provided DNS records. Verify HTTPS and redirects; preserve existing mail records.
 - Verify Search Console domain property via DNS TXT and submit https://typingmint.com/sitemap.xml after production is reachable. Analytics/ads later, after privacy and consent review.
+
+- Clipboard accessibility: paste into a speed test, lesson, game and daily challenge; verify the assisted notice, no saved result/achievement, and that restarting clears the assisted state. Custom source and converter accept normal paste.

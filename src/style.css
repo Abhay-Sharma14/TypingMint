@@ -28,3 +28,5 @@ body>main{flex:1 0 auto;width:100%;margin:0 auto}
 
 /* Distinguish inline links without relying on color alone (WCAG 1.4.1). */
 main a:not(.tile):not(.btn),.analytics-choice a,.foot a{ text-decoration:underline; text-underline-offset:0.18em; text-decoration-thickness:0.08em; }
+
+.assisted-notice{margin:8px 0;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}

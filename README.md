@@ -19,7 +19,7 @@ Run browser smoke tests using the checklist below. Review privacy and terms, add
 
 ## Browser smoke checklist
 1. Open every link; select each duration and type text. Confirm timer begins on input, finishes automatically, displays accuracy and history; restart clears state.
-2. Type wrong characters then correct using Backspace. Confirm score changes. Check paste is blocked.
+2. Type wrong characters then correct using Backspace. Confirm score changes. Check paste is allowed and marks the attempt as assisted; assisted results must not be saved or counted as achievements.
 3. Open Hindi practice and type with a real Hindi IME; test composed characters. Check code indentation with Tab, Escape then Tab to leave.
 4. Keyboard tester: focus keyboard, press A, reset. Calculator: 250 characters, 10 incorrect, 60 seconds = 48 WPM; invalid numbers show validation.
 5. Switch dark theme, reload, verify persistence. Test desktop/mobile layout, accessibility and no JS console errors.

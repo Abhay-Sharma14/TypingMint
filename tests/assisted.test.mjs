@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {observeAssistedInput} from '../src/assisted.mjs';
+function setup(){const input=new EventTarget();const changes=[];const state=observeAssistedInput(input,v=>changes.push(v));return {input,changes,state};}
+test('paste is never cancelled and marks assisted',()=>{const {input,state}=setup();const e=new Event('paste',{cancelable:true});assert.equal(input.dispatchEvent(e),true);assert.equal(e.defaultPrevented,false);assert.equal(state.assisted,true);});
+test('drop is never cancelled',()=>{const {input,state}=setup();assert.equal(input.dispatchEvent(new Event('drop',{cancelable:true})),true);assert.equal(state.assisted,true);});
+test('mobile inputType marks assisted and restart clears it',()=>{const {input,state,changes}=setup();const e=new Event('input');Object.defineProperty(e,'inputType',{value:'insertFromPaste'});input.dispatchEvent(e);assert.equal(state.assisted,true);state.reset();assert.equal(state.assisted,false);assert.deepEqual(changes,[true,false]);});
+test('ordinary typing does not mark assisted',()=>{const {input,state}=setup();input.dispatchEvent(new Event('input'));assert.equal(state.assisted,false);});
