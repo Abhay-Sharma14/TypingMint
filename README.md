@@ -1,0 +1,29 @@
+# TypingMint v1.0.0
+
+Browser-only typing practice website for https://typingmint.com. No dependencies, database, keys, accounts, analytics or advertising scripts required.
+
+## Run locally
+Requires Node.js 20+. `npm run dev` builds and serves on http://localhost:4173. `npm test` runs scoring tests. `npm run build` regenerates `dist/`.
+
+## Deployment
+- Cloudflare Pages: connect a GitHub repository and choose no framework, build command `npm run build`, output `dist`. Or upload the separate deployment ZIP directly; direct-upload projects cannot later switch to Git integration without creating a new project.
+- Vercel: import repository using the supplied `vercel.json`. Choose a plan permitting commercial use if monetizing.
+- Other static hosting: upload contents of `dist/` with index files, HTTPS and custom domain.
+- Configure DNS using your host's exact domain setup instructions. Do not delete email MX or TXT records. Set one canonical domain, https://typingmint.com, and redirect www to it.
+
+## Features
+Timed English tests (15s, 30s, 1m, 2m, 5m), untimed English and Unicode Hindi practice, Java/JavaScript/Python/SQL practice, keyboard test, WPM calculator, local history, dark mode, responsive layouts, static metadata, sitemap, robots, privacy/terms/about and 404. Hindi uses your system input method; no exam-specific scoring or legacy fonts. Scores are based on final text, not total keystrokes.
+
+## Before public launch
+Run browser smoke tests using the checklist below. Review privacy and terms, add a real contact channel, verify logo/name rights and hosting setup. Do not claim official exam affiliation. No paid features, Google Analytics, AdSense, login or server-side features included. When adding analytics or advertising, update the privacy notice, consent controls as applicable, and authorized ads.txt.
+
+## Browser smoke checklist
+1. Open every link; select each duration and type text. Confirm timer begins on input, finishes automatically, displays accuracy and history; restart clears state.
+2. Type wrong characters then correct using Backspace. Confirm score changes. Check paste is blocked.
+3. Open Hindi practice and type with a real Hindi IME; test composed characters. Check code indentation with Tab, Escape then Tab to leave.
+4. Keyboard tester: focus keyboard, press A, reset. Calculator: 250 characters, 10 incorrect, 60 seconds = 48 WPM; invalid numbers show validation.
+5. Switch dark theme, reload, verify persistence. Test desktop/mobile layout, accessibility and no JS console errors.
+6. Confirm HTTPS, sitemap.xml, robots.txt, canonical URLs, 404 and DNS redirects in production.
+
+## Source structure
+`src/` engine, content, styles and browser UI; `scripts/` static build and local server; `public/` icons, branding, hosting headers; `tests/` unit and static build checks. `dist/` is generated locally and not committed.
