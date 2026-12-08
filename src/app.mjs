@@ -2,6 +2,7 @@ import {score,normalize,graphemes,practiceScore,historyEntry} from './engine.mjs
 import {words,english,hindi,code} from './data.mjs';
 import {transliterate,committedRoman,suggestions,chooseSuggestion} from './hindi.mjs';
 import {initLearning,recordMisses} from './learning-ui.mjs';
+import {initAdvanced} from './advanced-ui.mjs';
 const $=id=>document.getElementById(id), mode=document.body.dataset.mode;
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -53,3 +54,5 @@ if(mode==='history'){
 }
 
 initLearning(mode);
+
+initAdvanced(mode);
