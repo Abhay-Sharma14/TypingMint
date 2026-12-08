@@ -1,4 +1,4 @@
-# TypingMint v1.0.0
+# TypingMint v1.1.0
 
 Browser-only typing practice website for https://typingmint.com. No dependencies, database, keys, accounts, analytics or advertising scripts required.
 
@@ -12,7 +12,7 @@ Requires Node.js 20+. `npm run dev` builds and serves on http://localhost:4173. 
 - Configure DNS using your host's exact domain setup instructions. Do not delete email MX or TXT records. Set one canonical domain, https://typingmint.com, and redirect www to it.
 
 ## Features
-Timed English tests (15s, 30s, 1m, 2m, 5m), untimed English and Unicode Hindi practice, Java/JavaScript/Python/SQL practice, keyboard test, WPM calculator, local history, dark mode, responsive layouts, static metadata, sitemap, robots, privacy/terms/about and 404. Hindi uses your system input method; no exam-specific scoring or legacy fonts. Scores are based on final text, not total keystrokes.
+Timed English tests (15s, 30s, 1m, 2m, 5m), untimed English and Unicode Hindi practice, Java/JavaScript/Python/SQL practice, keyboard test, WPM calculator, local history, dark mode, responsive layouts, static metadata, sitemap, robots, privacy/terms/about and 404. Hindi supports local phonetic conversion and direct Unicode input; no exam-specific scoring or legacy fonts. Scores are based on final text, not total keystrokes.
 
 ## Before public launch
 Run browser smoke tests using the checklist below. Review privacy and terms, add a real contact channel, verify logo/name rights and hosting setup. Do not claim official exam affiliation. No paid features, Google Analytics, AdSense, login or server-side features included. When adding analytics or advertising, update the privacy notice, consent controls as applicable, and authorized ads.txt.
