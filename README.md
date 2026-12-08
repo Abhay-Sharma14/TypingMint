@@ -30,3 +30,6 @@ Run browser smoke tests using the checklist below. Review privacy and terms, add
 
 ## Hindi tools
 The Hindi practice page defaults to English-to-Hindi phonetic input. Space/punctuation commits the word; the preview includes the current word. Direct Unicode remains available. The separate `/english-to-hindi-typing/` page supports copy and TXT download. This is a local dictionary with approximate fallback, not a full IME or official exam keyboard.
+
+## Learning release
+Includes 12 original guided lessons, local lesson completion and achievements, missed English-letter drills, custom text practice, a 30-second Word Sprint game and printable personal practice records. No school accounts, network services or accredited certificates. Clear learning data via Progress. Custom text is not saved in history.
