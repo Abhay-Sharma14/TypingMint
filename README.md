@@ -39,3 +39,6 @@ Exam profiles use original passages and clearly labeled practice-only scores. CG
 
 ## Release gate
 Run `npm test` (includes a production build) on Node.js 20+. Check every page at desktop and mobile widths; use the browser checklist in RELEASE-CHECKLIST.md. No production release until the tests, contact/privacy review and domain setup are verified. Canonical tags, not noindex, consolidate duration variants; personal utility pages use noindex.
+
+## Optional GA4 analytics
+Production only, opt-in, basic consent gate. Turn Enhanced measurement OFF in GA4 before validation. No advertising signals or ads consent; only sanitized page paths and allowlisted practice metrics are sent by our code. Footer Analytics settings supports rejecting or withdrawing. Review the privacy notice and GA4 settings, including child audience requirements, before broader rollout. Test via Realtime after accepting analytics, then verify no Google requests before consent or after rejection. Localhost never loads Google Analytics.

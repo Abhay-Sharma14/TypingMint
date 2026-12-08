@@ -1,10 +1,11 @@
+import {trackCompletion} from './analytics.mjs';
 import {profiles,legacy,localDate,dailyText,examText,legacyScore} from './advanced.mjs';
 import {words} from './data.mjs';
 import {score,practiceScore,graphemes,normalize,historyEntry} from './engine.mjs';
 const $=id=>document.getElementById(id);
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
-function save(mode,seconds,m){const h=read('typingmint.history.v1',[]);return write('typingmint.history.v1',[historyEntry(mode,Math.round(seconds),m),...(Array.isArray(h)?h:[])].slice(0,100))}
+function save(mode,seconds,m){trackCompletion(mode,seconds,m);const h=read('typingmint.history.v1',[]);return write('typingmint.history.v1',[historyEntry(mode,Math.round(seconds),m),...(Array.isArray(h)?h:[])].slice(0,100))}
 function block(input){input.addEventListener('paste',e=>e.preventDefault());input.addEventListener('drop',e=>e.preventDefault());}
 export function initAdvanced(mode){
  if(mode==='exam'||mode==='daily'){

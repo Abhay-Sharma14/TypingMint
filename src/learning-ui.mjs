@@ -1,3 +1,4 @@
+import {trackCompletion} from './analytics.mjs';
 import {lessons,fingerFor,missedKeys,mergeMisses,weakDrill,achievements} from './learning.mjs';
 import {practiceScore,graphemes,normalize,historyEntry} from './engine.mjs';
 import {words} from './data.mjs';
@@ -8,7 +9,7 @@ const hk='typingmint.history.v1',wk='typingmint.weak.v1',lk='typingmint.lessons.
 const history=()=>{const h=read(hk,[]);return Array.isArray(h)?h:[]};
 const completed=()=>read(lk,{});
 export function recordMisses(target,typed){return write(wk,mergeMisses(read(wk,{}),missedKeys(target,typed)));}
-function save(mode,seconds,metrics){return write(hk,[historyEntry(mode,Math.round(seconds),metrics),...history()].slice(0,100));}
+function save(mode,seconds,metrics){trackCompletion(mode,seconds,metrics);return write(hk,[historyEntry(mode,Math.round(seconds),metrics),...history()].slice(0,100));}
 export function initLearning(mode){
  if(['lessons','weak','custom'].includes(mode)){
   const input=$('learn-input'),prompt=$('learn-prompt');let target='',start=0,done=false,lesson=0;
