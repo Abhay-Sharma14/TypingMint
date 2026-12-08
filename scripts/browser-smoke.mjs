@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {pages} from '../src/data.mjs';
+let chromium;
+try {({chromium}=await import('playwright'));}catch{console.error('Install browser test tooling: npm install --no-save --package-lock=false playwright && npx playwright install chromium');process.exit(1);}
+const base='http://127.0.0.1:4175',server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:'4175'},stdio:'inherit'});
+let browser,passed=0;
+try{
+ let ready=false;for(let i=0;i<50;i++){try{const r=await fetch(base);if(r.ok){ready=true;break}}catch{}await sleep(100);}
+ assert.ok(ready,'Local test server failed to start');
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const go=async path=>{const res=await page.goto(base+path);assert.equal(res.status(),200,path);await page.locator('h1').waitFor();};
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  for(const path of [...pages.map(p=>p.slug?'/'+p.slug+'/':'/'),'/about/','/privacy/','/terms/']){
+   await go(path);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false,path+' horizontal overflow at '+width);passed++;
+  }
+ }
+ await go('/');const target=await page.locator('#prompt').innerText();await page.locator('#typing-input').pressSequentially(target.slice(0,20));assert.equal(await page.locator('#accuracy').innerText(),'100%');await page.locator('#end').click();assert.equal(await page.locator('#result').isVisible(),true);await page.locator('#restart').click();assert.equal(await page.locator('#typing-input').inputValue(),'');passed++;
+ await go('/hindi-typing-practice/');await page.locator('#typing-input').pressSequentially('niyamit abhyas ');assert.equal(await page.locator('#hindi-preview').innerText(),'नियमित अभ्यास');assert.equal(await page.locator('#accuracy').innerText(),'100%');await page.locator('#hindi-mode').selectOption('unicode');assert.equal(await page.locator('#typing-input').inputValue(),'');passed++;
+ await go('/english-to-hindi-typing/');await page.locator('#roman-input').fill('namaste mera naam');assert.equal(await page.locator('#hindi-output').inputValue(),'नमस्ते मेरा नाम');await page.locator('#clear-hindi').click();assert.equal(await page.locator('#hindi-output').inputValue(),'');passed++;
+ await go('/typing-lessons/');const lesson=await page.locator('#learn-prompt').innerText();await page.locator('#learn-input').pressSequentially(lesson);assert.ok((await page.locator('#learn-result').innerText()).includes('Lesson complete'));await go('/typing-progress/');assert.ok((await page.locator('#progress-stats').innerText()).includes('1/12'));passed++;
+ await go('/wpm-calculator/');assert.ok((await page.locator('#calc-result').innerText()).includes('48 WPM'));passed++;
+ await go('/exam-typing-practice/');await page.locator('#exam-profile').selectOption('rrb');await page.locator('#exam-language').selectOption('hi');assert.equal(await page.locator('#extra-speed-label').innerText(),'Correct graphemes');await page.locator('#extra-start').click();await page.locator('#extra-input').pressSequentially('abc');await page.locator('#extra-finish').click();assert.equal(await page.locator('#extra-result').isVisible(),true);passed++;
+ await go('/typing-accuracy-game/');await page.locator('#quest-start').click();await page.locator('#quest-input').fill(await page.locator('#quest-prompt').innerText());await page.locator('#quest-submit').click();assert.equal(await page.locator('#quest-count').innerText(),'1 / 10');passed++;
+ await go('/about/');await page.locator('#theme').click();await page.reload();assert.equal(await page.locator('body').getAttribute('data-theme'),'dark');const footer=await page.locator('footer').boundingBox();assert.ok(Math.abs(footer.y+footer.height-900)<4,'Short page footer not at viewport bottom');passed++;
+ const missing=await fetch(base+'/not-a-real-tool/');assert.equal(missing.status,404);assert.deepEqual(errors,[]);passed++;
+ console.log('Browser smoke checks passed: '+passed);
+}catch(error){console.error(error);process.exitCode=1;}finally{if(browser)await browser.close();server.kill();if(server.exitCode===null&&server.signalCode===null)await Promise.race([once(server,'exit'),sleep(1500)]);}

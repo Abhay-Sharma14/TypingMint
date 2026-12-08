@@ -2,7 +2,7 @@
 
 ## Automated
 - Node 20+; run npm test (build and all unit/static regressions).
-- Browser: run npm run dev; test at 360, 390, 768 and 1440 CSS pixels. Check console, overflow, navigation and keyboard focus.
+- Optional browser automation: `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`, `npm run test:browser`. The script starts its own local server on port 4175, checks routes and horizontal overflow at 360, 390, 768 and 1440 CSS pixels, and exercises core workflows. No production dependency added. Run manual keyboard focus, IME, print and real-device checks separately.
 - Verify 404 response and robots.txt, sitemap.xml, static assets.
 
 ## Manual functional checks
