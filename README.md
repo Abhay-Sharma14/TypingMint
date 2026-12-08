@@ -1,4 +1,4 @@
-# TypingMint v1.2.0
+# TypingMint v1.2.1
 
 Browser-only typing practice website for https://typingmint.com. No dependencies, database, keys, accounts, analytics or advertising scripts required.
 
@@ -35,4 +35,7 @@ The Hindi practice page defaults to English-to-Hindi phonetic input. Space/punct
 Includes 12 original guided lessons, local lesson completion and achievements, missed English-letter drills, custom text practice, a 30-second Word Sprint game and printable personal practice records. No school accounts, network services or accredited certificates. Clear learning data via Progress. Custom text is not saved in history.
 
 ## V1.2 quality-first expansion
-Exam profiles use original passages and clearly labeled practice-only scores. CGL/CHSL/RRB/CPCT settings are grouped on one page. Typewriter drills cover selected shared key sequences only, not full Kruti Dev or Remington input. Daily challenge uses local dates; accuracy game, grouped tool navigation and a highlighted keyboard are included. Duration variants remain directly accessible but canonicalize to the main test and are excluded from indexing and sitemap. No mass keyword pages or fabricated claims. Review official exam notices before claiming fidelity. Clear site data to remove all local records.
+Exam profiles use original passages and clearly labeled practice-only scores. CGL/CHSL/RRB/CPCT settings are grouped on one page. Typewriter drills cover selected shared key sequences only, not full Kruti Dev or Remington input. Daily challenge uses local dates; accuracy game, grouped tool navigation and a highlighted keyboard are included. Duration variants remain directly accessible but canonicalize to the main test and are excluded from the sitemap. No mass keyword pages or fabricated claims. Review official exam notices before claiming fidelity. Clear site data to remove all local records.
+
+## Release gate
+Run `npm test` (includes a production build) on Node.js 20+. Check every page at desktop and mobile widths; use the browser checklist in RELEASE-CHECKLIST.md. No production release until the tests, contact/privacy review and domain setup are verified. Canonical tags, not noindex, consolidate duration variants; personal utility pages use noindex.
