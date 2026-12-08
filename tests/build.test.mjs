@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';import {pages} from '../src/data.mjs';
 const get=s=>readFileSync(new URL('../dist/'+s,import.meta.url),'utf8');
 test('every tool has its own HTML page and canonical URL',()=>{for(const p of pages){const h=get((p.slug?p.slug+'/':'')+'index.html');assert.ok(h.includes(`https://typingmint.com/${p.mode==='words'?'':p.slug?p.slug+'/':''}`));assert.ok(h.includes('<meta name="description"'));assert.ok(h.includes('src="/app.mjs"'));}});
-test('every internal navigation link resolves to a built page or asset',()=>{for(const p of pages){const h=get((p.slug?p.slug+'/':'')+'index.html');for(const [,path] of h.matchAll(/href="(\/[^"]*)"/g)){const target=path.endsWith('/')?path+'index.html':path;assert.ok(existsSync(new URL('../dist'+target,import.meta.url)),target);}}});
+test('every internal navigation link resolves to a built page or asset',()=>{for(const p of pages){const h=get((p.slug?p.slug+'/':'')+'index.html');for(const [,path] of h.matchAll(/href="(\/[^"]*)"/g)){const pathname=path.split('#')[0];const target=pathname.endsWith('/')?pathname+'index.html':pathname;assert.ok(existsSync(new URL('../dist'+target,import.meta.url)),target);}}});
 test('sitemap lists public tools and excludes private history',()=>{const xml=get('sitemap.xml');assert.ok(xml.includes('hindi-typing-practice'));assert.ok(!xml.includes('typing-history'));assert.ok(get('robots.txt').includes('https://typingmint.com/sitemap.xml'));});
 test('legal pages and 404 are included',()=>{for(const f of ['about/index.html','privacy/index.html','terms/index.html','404.html'])assert.ok(get(f).includes('<h1>'));});
 
