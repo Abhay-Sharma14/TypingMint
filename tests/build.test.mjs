@@ -11,3 +11,5 @@ test('personal progress and certificate pages are excluded from index',()=>{for(
 
 test('duration variants are consolidated',()=>{for(const p of pages.filter(p=>p.mode==='words'&&p.slug)){const html=get(p.slug+'/index.html');assert.ok(html.includes('noindex,follow'));assert.ok(html.includes('rel="canonical" href="https://typingmint.com/"'));assert.ok(!get('sitemap.xml').includes(p.slug));}});
 test('advanced pages and scripts exist',()=>{for(const [route,id] of [['exam-typing-practice','exam-profile'],['hindi-keyboard-practice','legacy-input'],['daily-typing-challenge','daily-date'],['typing-accuracy-game','quest-start']])assert.ok(get(route+'/index.html').includes('id="'+id+'"'));for(const f of ['advanced.mjs','advanced-ui.mjs'])assert.ok(existsSync(new URL('../dist/'+f,import.meta.url)));});
+
+test('home groups tools and individual pages keep related links focused',()=>{assert.ok(get('index.html').includes('id="tools"'));const h=get('exam-typing-practice/index.html');assert.ok(h.includes('Related tools'));assert.ok(!h.includes('class="section tool-directory"'));assert.ok((h.match(/class="tile"/g)||[]).length<=4)});
