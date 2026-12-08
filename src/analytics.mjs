@@ -1,5 +1,5 @@
 // Optional first-party consent gate for GA4; no Google requests before opt-in.
-export const MEASUREMENT_ID='G-WBLJVVVEPY';
+export const MEASUREMENT_ID='G-H25X1KF31P';
 const KEY='typingmint.analytics-consent.v1';
 const modes=new Set(['words','english','hindi','java','javascript','python','sql','lessons','weak','custom','game','exam','daily','quest']);
 export function isProduction(location){return location.protocol==='https:'&&location.hostname==='typingmint.com';}
