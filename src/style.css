@@ -25,3 +25,6 @@ body>main{flex:1 0 auto;width:100%;margin:0 auto}
 
 /* Contact: useful support details without a form or third-party tracking. */
 .contact-email{background:var(--mint);border:1px solid var(--border);border-radius:14px;padding:20px;margin:24px 0}.contact-email p a{font-size:clamp(17px,3vw,24px);font-weight:700;overflow-wrap:anywhere}.contact-topics{margin:14px 0 22px}.contact-topics .tile{cursor:default}.contact-topics .tile:hover{border-color:var(--border)}
+
+/* Distinguish inline links without relying on color alone (WCAG 1.4.1). */
+main a:not(.tile):not(.btn),.analytics-choice a,.foot a{ text-decoration:underline; text-underline-offset:0.18em; text-decoration-thickness:0.08em; }
