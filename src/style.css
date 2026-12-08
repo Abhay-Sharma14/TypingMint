@@ -4,3 +4,6 @@
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body>header,body>footer{flex-shrink:0}
 body>main{flex:1 0 auto;width:100%;margin:0 auto}
+
+/* Hindi input method and converter */
+.hindi-settings{margin:16px 0}.hindi-settings label{display:block;font-weight:650;margin-bottom:5px}.hindi-settings select{max-width:420px;margin-bottom:8px}.hindi-preview{min-height:56px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);font:21px/1.75 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}.suggestions .btn{padding:5px 12px;color:var(--accent)}textarea.converter-field{min-height:210px}textarea[lang=hi],.prompt[lang=hi]{font-family:system-ui,sans-serif}

@@ -27,3 +27,6 @@ Run browser smoke tests using the checklist below. Review privacy and terms, add
 
 ## Source structure
 `src/` engine, content, styles and browser UI; `scripts/` static build and local server; `public/` icons, branding, hosting headers; `tests/` unit and static build checks. `dist/` is generated locally and not committed.
+
+## Hindi tools
+The Hindi practice page defaults to English-to-Hindi phonetic input. Space/punctuation commits the word; the preview includes the current word. Direct Unicode remains available. The separate `/english-to-hindi-typing/` page supports copy and TXT download. This is a local dictionary with approximate fallback, not a full IME or official exam keyboard.
