@@ -42,3 +42,6 @@ Run `npm test` (includes a production build) on Node.js 20+. Check every page at
 
 ## Optional GA4 analytics
 Production only, opt-in, basic consent gate. Turn Enhanced measurement OFF in GA4 before validation. No advertising signals or ads consent; only sanitized page paths and allowlisted practice metrics are sent by our code. Footer Analytics settings supports rejecting or withdrawing. Review the privacy notice and GA4 settings, including child audience requirements, before broader rollout. Test via Realtime after accepting analytics, then verify no Google requests before consent or after rejection. Localhost never loads Google Analytics.
+
+## Support
+Contact page: https://typingmint.com/contact/. Verified incoming support alias: support@typingmint.com, using Cloudflare Email Routing. The page uses a mailto link, not a submission form. Outgoing mail from the custom address is a separate configuration. Never expose the forwarding destination on the public site. The privacy notice covers support correspondence.

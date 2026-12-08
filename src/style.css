@@ -22,3 +22,6 @@ body>main{flex:1 0 auto;width:100%;margin:0 auto}
 
 /* Optional analytics: equal choices, no blocking modal. */
 .privacy-link{border:0;background:none;color:var(--accent);font:inherit;padding:5px 0;text-decoration:underline;cursor:pointer}.analytics-choice{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));z-index:10;display:flex;align-items:center;gap:16px;padding:16px;background:var(--paper);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 36px #142d3529}.analytics-choice p{font-size:13px;margin:4px 0}.analytics-choice small{color:var(--muted)}.analytics-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap}.analytics-actions .btn{font-size:13px;min-height:42px}@media(max-width:700px){.analytics-choice{flex-direction:column;align-items:stretch;gap:8px;padding:12px}.analytics-actions .btn{flex:1}}@media print{.analytics-choice{display:none!important}}
+
+/* Contact: useful support details without a form or third-party tracking. */
+.contact-email{background:var(--mint);border:1px solid var(--border);border-radius:14px;padding:20px;margin:24px 0}.contact-email p a{font-size:clamp(17px,3vw,24px);font-weight:700;overflow-wrap:anywhere}.contact-topics{margin:14px 0 22px}.contact-topics .tile{cursor:default}.contact-topics .tile:hover{border-color:var(--border)}
