@@ -4,7 +4,7 @@ import {learningModes,learningWidget} from '../src/learning-view.mjs';
 import {extraModes,extraWidget} from '../src/advanced-view.mjs';
 import {globalWidget} from '../src/global-view.mjs';
 import {studioWidget,fontWidget} from '../src/studio-view.mjs';
-const base='https://typingmint.com', out=new URL('../dist/',import.meta.url), root=new URL('../',import.meta.url);await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(new URL('public/',root),out,{recursive:true});for(const f of ['app.mjs','engine.mjs','data.mjs','hindi.mjs','learning.mjs','learning-ui.mjs','advanced.mjs','advanced-ui.mjs','analytics.mjs','assisted.mjs','global.mjs','global-ui.mjs','regional.mjs','studio-ui.mjs','practice-stats.mjs','krutidev-vendor.mjs','keyboard-layouts.mjs','style.css'])await cp(new URL('src/'+f,root),new URL(f,out));
+const base='https://typingmint.com', out=new URL('../dist/',import.meta.url), root=new URL('../',import.meta.url);await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(new URL('public/',root),out,{recursive:true});for(const f of ['app.mjs','engine.mjs','data.mjs','hindi.mjs','learning.mjs','learning-ui.mjs','advanced.mjs','advanced-ui.mjs','analytics.mjs','assisted.mjs','global.mjs','global-ui.mjs','regional.mjs','studio-ui.mjs','practice-stats.mjs','krutidev-vendor.mjs','keyboard-layouts.mjs','translation-ui.mjs','style.css'])await cp(new URL('src/'+f,root),new URL(f,out));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=s=>s?'/'+s+'/':'/';
 const tile=p=>`<a class="tile" href="${url(p.slug)}"><span class="arrow" aria-hidden="true">↗</span><b>${esc(p.title)}</b><small>${esc(p.desc)}</small></a>`;
