@@ -1,4 +1,5 @@
 import {words} from './data.mjs';
+import {certificateLevel} from './certificate-levels.mjs';
 export const PRICE=9900, CURRENCY='INR', DURATION=600, GRACE=45;
 export function paymentEnvironment(env){const mode=env.CERTIFICATE_MODE;return ['test','live'].includes(mode)&&env.RAZORPAY_KEY_ID?.startsWith('rzp_'+mode+'_')?mode:null}
 export function certificatesReady(env){return Boolean(env.CERT_DB&&env.CERTIFICATES_ENABLED==='true'&&paymentEnvironment(env)&&env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET)}
@@ -11,4 +12,4 @@ export function calculateAssessment(prompt,typed,started,now){if(now<started+DUR
 export function validName(s){return typeof s==='string'&&s.trim().length>=2&&s.trim().length<=80&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/u.test(s)}
 export function validEmail(s){return typeof s==='string'&&s.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s)}
 export function paymentMatches(p,order){return p&&typeof p.id==='string'&&/^pay_[A-Za-z0-9]+$/.test(p.id)&&p.order_id===order&&p.amount===PRICE&&p.currency===CURRENCY&&p.status==='captured'&&p.captured===true&&Number(p.amount_refunded||0)===0}
-export function publicCertificate(row){return {id:row.certificate_id,name:row.recipient,wpm:row.wpm,accuracy:row.accuracy,duration:DURATION,language:'English',issuedAt:new Date(row.issued_at).toISOString(),status:row.status,environment:row.environment,assessment:'Unproctored online assessment'}}
+export function publicCertificate(row){return {id:row.certificate_id,name:row.recipient,wpm:row.wpm,accuracy:row.accuracy,level:certificateLevel(row.wpm,row.accuracy),duration:DURATION,language:'English',issuedAt:new Date(row.issued_at).toISOString(),status:row.status,environment:row.environment,assessment:'Unproctored online assessment'}}

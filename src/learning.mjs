@@ -84,8 +84,11 @@ export const lessons=[
     "text": "Email: hello@example.com | items[0] = {name: \"Mint\", count: 3};"
   }
 ];
-const fingerRows=[["qaz","Left little finger"],["wsx","Left ring finger"],["edc","Left middle finger"],["rfvtgb","Left index finger"],["yhnujm","Right index finger"],["ik,","Right middle finger"],["ol.","Right ring finger"],["p;/'[]","Right little finger"],[" ","Thumb"]];
-export function fingerFor(char){const key=char?.toLowerCase()||"";return key?fingerRows.find(([keys])=>keys.includes(key))?.[1]||"Use the nearest appropriate finger":"";}
+// US QWERTY reference: shifted symbols use the corresponding physical key.
+const fingerRows=[["`1qaz","Left little finger"],["2wsx","Left ring finger"],["3edc","Left middle finger"],["45rfvtgb","Left index finger"],["67yhnujm","Right index finger"],["8ik,","Right middle finger"],["9ol.","Right ring finger"],["0-=[]\\p;/'","Right little finger"],[" ","Thumb"]];
+const shifted=Object.fromEntries(Array.from('~!@#$%^&*()_+{}|:"<>?').map((c,i)=>[c,Array.from('`1234567890-=[]\\;\',./')[i]]));
+export function keyGuide(char){if(!char)return {key:'',finger:'',shift:''};const key=shifted[char]||char.toLowerCase(),finger=fingerRows.find(([keys])=>keys.includes(key))?.[1]||'Use the nearest appropriate finger',needsShift=Object.hasOwn(shifted,char)||/^[A-Z]$/.test(char);return {key,finger,shift:needsShift?(finger.startsWith('Left')?'Right Shift':'Left Shift'):''};}
+export function fingerFor(char){return keyGuide(char).finger;}
 export function missedKeys(target,typed){const result={};const a=Array.from(target.toLowerCase()),b=Array.from(typed.toLowerCase());for(let i=0;i<Math.min(a.length,b.length);i++){const k=a[i];if(/^[a-z]$/.test(k)&&k!==b[i])result[k]=(result[k]||0)+1;}return result;}
 export function mergeMisses(a,b){const out={...a};for(const [k,v] of Object.entries(b))if(/^[a-z]$/.test(k)&&Number.isFinite(v)&&v>0)out[k]=(Number(out[k])||0)+v;return out;}
 export function weakDrill(counts){const keys=Object.entries(counts||{}).filter(([k,v])=>/^[a-z]$/.test(k)&&Number.isFinite(v)&&v>0).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);if(!keys.length)return "";return Array.from({length:15},(_,i)=>keys[i%keys.length]+keys[(i+1)%keys.length]+keys[i%keys.length]).join(" ");}
