@@ -29,6 +29,7 @@ try{
   await page.setViewportSize({width,height:700});await go('/about/');
   await page.evaluate(()=>{document.getElementById('analytics-choice').hidden=false;document.getElementById('analytics-settings').hidden=false;});
   const layout=await page.evaluate(()=>{const a=document.getElementById('analytics-choice').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect(),links=[...document.querySelectorAll('.footer-links a,.footer-links button')].map(x=>x.getBoundingClientRect());return {separate:a.bottom<=f.top+1,within:links.every(x=>x.left>=-1&&x.right<=innerWidth+1),overflow:document.documentElement.scrollWidth>innerWidth+2};});
+  if(width===1440){const aligned=await page.evaluate(()=>{const a=document.querySelector('.footer-brand a').getBoundingClientRect(),b=document.querySelector('.footer-brand small').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2&&b.left>=a.right;});assert.equal(aligned,true,'Desktop footer logo and copyright must share a line');}
   assert.equal(layout.separate,true,'Consent overlaps footer at '+width);assert.equal(layout.within,true,'Footer links overflow at '+width);assert.equal(layout.overflow,false,'Consent causes overflow at '+width);passed++;
  }
  await page.setViewportSize({width:1440,height:900});

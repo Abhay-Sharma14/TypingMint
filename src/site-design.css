@@ -97,10 +97,10 @@ body[data-mode=info] main>article.panel{padding:20px 0;border:0;background:trans
 body[data-mode=info] article h1{font-size:clamp(30px,4vw,42px);letter-spacing:-1.1px}
 body[data-mode=info] article p{max-width:75ch}
 footer{background:var(--paper)}
-.foot{max-width:1120px;padding:20px 24px;gap:10px 24px}
-.footer-brand{display:flex;flex-direction:column;gap:2px}
+.foot{max-width:1120px;padding:16px 24px;gap:10px 24px;align-items:center}
+.footer-brand{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 14px;max-width:100%}
 .foot .footer-brand a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:15px;font-weight:700;padding:0;margin:0;color:var(--text)}
-.footer-brand small{font-size:12px}
+.footer-brand small{font-size:12px;white-space:nowrap}
 .footer-links a,.footer-links button{font-size:12px}
 @media(max-width:760px){
 .nav{padding:9px 14px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';gap:6px}
