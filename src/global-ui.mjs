@@ -16,7 +16,7 @@ export function initGlobal(mode){
  const header=$('site-country');if(!header)return;
  const saved=validCountry(read()),cached=validCountry(read(true));let country=resolveRegion(saved,cached,locales()),manual=!!saved,apply=()=>{},interacted=false;
  const openPicker=createRegionPicker(header,choose,()=>country);
- function update(next){country=validCountry(next)||country;header.value=country;header.dataset.country=country;$('site-country-label').textContent=flagFor(country)+' '+country;header.setAttribute('aria-label','Change practice region: '+nameFor(country,'region'));applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);for(const el of document.querySelectorAll('main a[href="/exam-typing-practice/"]'))el.hidden=!showIndianExams(country);apply(country)}
+ function update(next){country=validCountry(next)||country;header.value=country;header.dataset.country=country;$('site-country-label').textContent=flagFor(country)+' '+country;header.setAttribute('aria-label','Change practice region: '+nameFor(country,'region'));applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);for(const el of document.querySelectorAll('main a[href="/exam-typing-practice/"]'))el.hidden=!showIndianExams(country);apply(country);document.dispatchEvent(new CustomEvent('typingmint:regionchange',{detail:{country}}))}
  function choose(next){manual=true;write(next);if(next!==country)update(next);}
  const home=$('home-language');if(home){apply=next=>{fillLanguages(home,next);home.value=practiceDefault(next,locales())};home.onchange=()=>{interacted=true};$('home-language-open').onclick=()=>{location.href='/multilingual-typing-practice/?lang='+encodeURIComponent(home.value)}}
  if(mode==='global'){
