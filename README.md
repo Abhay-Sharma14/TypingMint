@@ -48,3 +48,6 @@ Contact page: https://typingmint.com/contact/. Verified incoming support alias: 
 
 ## Organic search and mobile polish
 Six existing tool pages include practical guidance instead of creating duplicate keyword-targeted URLs. The optional analytics panel is in normal document flow before the footer; footer links wrap at narrow widths. The browser smoke suite checks 320px through 1440px and forces the consent UI visible locally without loading Google Analytics. Actual browser and production verification remain release steps.
+
+## Experimental global release (v.0.0)
+249 ISO country/territory options; practical CLDR-derived recommendations, not exhaustive official-language lists. India includes all 22 scheduled languages plus English and Bhojpuri. Starter texts in selected languages need native-speaker review; remaining choices support custom text. Unicode keyboard/IME required. Existing Hindi phonetic tool is separate. Indian exam links displayed for India; direct exam URLs remain accessible. No international exam profiles, no forced redirects, no per-language SEO spam. Country endpoint returns only country code, with browser fallback/manual override. Do not deploy to production until reviewed. UI localization, more passages, non-Hindi phonetic input, verified regional exam profiles remain future work.

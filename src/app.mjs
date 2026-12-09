@@ -1,3 +1,4 @@
+import {initGlobal} from './global-ui.mjs';
 import {practiceInput} from './assisted.mjs';
 import {initAnalytics,trackCompletion} from './analytics.mjs';
 import {score,normalize,graphemes,practiceScore,historyEntry} from './engine.mjs';
@@ -60,3 +61,5 @@ initLearning(mode);
 initAdvanced(mode);
 
 initAnalytics();
+
+initGlobal(mode);
