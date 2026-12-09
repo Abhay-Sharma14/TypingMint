@@ -10,3 +10,5 @@ test('ni offers niyamit',()=>assert.ok(suggestions('ni').some(x=>x.hindi==='न�
 test('select suggestion commits word',()=>assert.equal(chooseSuggestion('mera na','naam'),'mera naam '));
 test('unknown word fallback',()=>assert.equal(transliterate('kavi'),'कवि'));
 test('both complete passages score 100%',()=>{for(let i=0;i<2;i++)assert.equal(practiceScore(hindi[i],transliterate(cases[i+3][0])).accuracy,100);});
+
+test('common English sounds and case-insensitive names remain transliteration, not translation',()=>{assert.equal(transliterate('My name is ABhay sharma'),'माय नेम इज़ अभय शर्मा');assert.equal(transliterate('mera naam abhay sharma hai'),'मेरा नाम अभय शर्मा है');assert.equal(transliterate('namaste dosto'),'नमस्ते दोस्तों');assert.equal(transliterate('GOOD MORNING'),'गुड मॉर्निंग')});

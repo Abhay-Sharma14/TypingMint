@@ -324,6 +324,7 @@ const lexicon={
   "kharch": "खर्च",
   "santulan": "संतुलन"
 };
+Object.assign(lexicon,{"my":"माय","name":"नेम","is":"इज़","abhay":"अभय","sharma":"शर्मा","hello":"हेलो","good":"गुड","morning":"मॉर्निंग","thank":"थैंक","you":"यू","please":"प्लीज़","welcome":"वेलकम","friends":"फ्रेंड्स","dosto":"दोस्तों","namastey":"नमस्ते","aapki":"आपकी","mera":"मेरा","meri":"मेरी","mere":"मेरे","kaun":"कौन","kahan":"कहाँ","kab":"कब","kyun":"क्यों","kaisi":"कैसी","milenge":"मिलेंगे","milna":"मिलना","chalo":"चलो","theek":"ठीक","thik":"ठीक","bilkul":"बिल्कुल","zarur":"ज़रूर","pranam":"प्रणाम","suprabhat":"सुप्रभात","shubhkamnaye":"शुभकामनाएँ"});
 const consonants={"chh":"छ","ksh":"क्ष","gy":"ज्ञ","jn":"ज्ञ","kh":"ख","gh":"घ","ch":"च","jh":"झ","th":"थ","dh":"ध","ph":"फ","bh":"भ","sh":"श","ng":"ङ","ny":"ञ","k":"क","g":"ग","c":"क","j":"ज","t":"त","d":"द","n":"न","p":"प","b":"ब","m":"म","y":"य","r":"र","l":"ल","v":"व","w":"व","s":"स","h":"ह","f":"फ़","z":"ज़","q":"क़","x":"क्स"};
 const vowels={"aa":["आ","ा"],"ai":["ऐ","ै"],"au":["औ","ौ"],"ee":["ई","ी"],"ii":["ई","ी"],"oo":["ऊ","ू"],"uu":["ऊ","ू"],"a":["अ",""],"i":["इ","ि"],"u":["उ","ु"],"e":["ए","े"],"o":["ओ","ो"]};
 function fallback(word){let out="",pending=false;for(let i=0;i<word.length;){let k=Object.keys(vowels).find(k=>word.startsWith(k,i));if(k){out+=vowels[k][pending?1:0];pending=false;i+=k.length;continue}k=Object.keys(consonants).find(k=>word.startsWith(k,i));if(k){if(pending)out+="्";out+=consonants[k];pending=true;i+=k.length;continue}out+=word[i++];pending=false;}return out;}

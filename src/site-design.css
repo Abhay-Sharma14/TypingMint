@@ -145,3 +145,46 @@ main>.panel{padding:14px;margin-bottom:18px}
 body[data-mode=paid-certificate] .cert-center h2{font-size:clamp(22px,3vw,38px)}
 body[data-mode=paid-certificate] .cert-intro h1{font-size:clamp(32px,4.3vw,52px)}
 }
+
+/* Mint & Sunshine — original TypingMint visual identity, reserved for browsing and learning. */
+@media screen {
+.nav-tools{position:relative;margin:0;padding:0;border:0;background:transparent;flex:none}
+.nav-tools summary{display:flex;align-items:center;gap:5px;min-height:42px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);list-style:none;padding:0}
+.nav-tools summary::-webkit-details-marker{display:none}
+.nav-tools[open] summary{color:var(--accent)}
+.nav-tools-panel{position:absolute;z-index:40;top:100%;right:0;min-width:230px;padding:8px;background:var(--paper);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 25px #102a2420;display:grid;gap:2px}
+.navlinks .nav-tools-panel a{display:flex;align-items:center;min-height:40px;padding:7px 10px;box-shadow:none;border-radius:5px;font-size:14px;white-space:normal}
+.navlinks .nav-tools-panel a:hover,.navlinks .nav-tools-panel a[aria-current=page]{background:var(--mint)}
+.mint-home-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,300px);align-items:center;gap:24px;max-width:none;padding:0 2px 14px;margin-bottom:8px}
+.mint-home-heading h1{font-size:clamp(31px,4vw,46px);font-weight:760;color:var(--text);letter-spacing:-1.5px}
+.mint-home-heading p{max-width:520px}
+.mint-art{width:100%;max-height:126px;display:block}
+.tool-heading:not(.mint-home-heading){border-left:4px solid #77b99a;padding-left:15px}
+body[data-mode=lessons] .tool-heading,body[data-mode=weak] .tool-heading{border-color:#729dd7}
+body[data-mode=exam] .tool-heading,body[data-mode=legacy] .tool-heading{border-color:#e5b74d}
+body[data-mode=game] .tool-heading,body[data-mode=quest] .tool-heading{border-color:#d99078}
+body[data-mode=progress] .tool-heading,body[data-mode=certificate-verify] .tool-heading{border-color:#a892d1}
+.feature-paths{margin:32px 0 38px}
+.path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.path-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,115px);align-items:center;gap:10px;padding:19px;border-radius:12px;min-width:0;border:1px solid var(--path-border);background:var(--path-bg);color:var(--path-ink);text-decoration:none}
+.path-card:hover{border-color:var(--path-ink);text-decoration:none}
+.path-card h3{font-size:19px;line-height:1.25;margin:0 0 7px;color:inherit}
+.path-card p{color:inherit;opacity:.87;font-size:14px;line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+.path-copy>span{font-weight:700;font-size:13px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.path-art svg{display:block;width:100%;max-height:105px}
+.path-learn{--path-bg:#e8f1ff;--path-ink:#244c83;--path-border:#cfdef4}
+.path-language{--path-bg:#e2f3e9;--path-ink:#24583e;--path-border:#c4dfcc}
+.path-exam{--path-bg:#fff1cc;--path-ink:#725219;--path-border:#efdba3}
+.path-certificate{--path-bg:#f0eafa;--path-ink:#594379;--path-border:#e1d5f0}
+.path-games{--path-bg:#fcebe4;--path-ink:#8a4634;--path-border:#efd2c6}
+body[data-theme=dark] .path-learn{--path-bg:#20324b;--path-ink:#c6dfff;--path-border:#3b5475}
+body[data-theme=dark] .path-language{--path-bg:#203b2e;--path-ink:#b5e8cb;--path-border:#395b47}
+body[data-theme=dark] .path-exam{--path-bg:#3c3220;--path-ink:#ffe2a0;--path-border:#68552d}
+body[data-theme=dark] .path-certificate{--path-bg:#352b47;--path-ink:#e1d0ff;--path-border:#57476e}
+body[data-theme=dark] .path-games{--path-bg:#402d28;--path-ink:#ffd5c5;--path-border:#67453a}
+.path-card[hidden]{display:none!important}
+#free-suggestion-row{margin-top:8px}#free-suggestion-row .suggestions{margin-top:4px}
+#free-suggestion-row .btn{min-height:34px;padding:4px 10px}
+@media(max-width:760px){.nav-tools{padding:0 10px;min-width:0}.nav-tools summary{min-height:44px;font-size:14px}.nav-tools-panel{position:static;min-width:0;box-shadow:none;padding:4px;margin-bottom:8px}.navlinks .nav-tools-panel a{font-size:13px;padding:6px;overflow-wrap:anywhere}.mint-home-heading{grid-template-columns:minmax(0,1fr) 105px;gap:8px;padding:0 0 8px}.mint-home-heading h1{font-size:29px;letter-spacing:-.8px}.mint-home-heading p{font-size:13px}.path-grid{grid-template-columns:1fr}.path-card{padding:15px;grid-template-columns:minmax(0,1fr) 86px}.path-card h3{font-size:17px}.path-card p{font-size:13px}}
+@media(max-width:360px){.mint-home-heading{grid-template-columns:1fr}.mint-art{display:none}.path-card{grid-template-columns:minmax(0,1fr) 65px}.path-card h3{font-size:16px}}
+}
