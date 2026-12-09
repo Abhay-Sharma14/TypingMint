@@ -30,3 +30,8 @@ body>main{flex:1 0 auto;width:100%;margin:0 auto}
 main a:not(.tile):not(.btn),.analytics-choice a,.foot a{ text-decoration:underline; text-underline-offset:0.18em; text-decoration-thickness:0.08em; }
 
 .assisted-notice{margin:8px 0;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+
+/* Footer and consent are in normal flow, never cover one another. */
+.foot{align-items:center;gap:12px 24px}.foot>span{min-width:0;overflow-wrap:anywhere}.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-width:0;max-width:100%}.foot .footer-links a{margin:0}.footer-links a,.footer-links button{white-space:normal;overflow-wrap:anywhere;min-height:40px;display:inline-flex;align-items:center}.analytics-choice{position:static;transform:none;inset:auto;width:min(760px,calc(100% - 32px));margin:0 auto 16px;flex-shrink:0;box-shadow:none;align-items:center;z-index:auto}.analytics-choice>div{min-width:0}.analytics-actions{max-width:100%;justify-content:flex-end}.analytics-actions .btn{white-space:normal;text-align:center;min-width:0}.footer-links .privacy-link{max-width:100%;text-align:left}@media(max-width:700px){.foot{flex-direction:column;align-items:flex-start;padding:20px 16px max(20px,env(safe-area-inset-bottom));gap:8px}.footer-links{width:100%;gap:2px 16px}.footer-links a,.footer-links button{min-height:44px}.analytics-choice{align-items:stretch;margin-bottom:12px}.analytics-actions{justify-content:stretch;flex-wrap:wrap}.analytics-actions .btn{flex:1 1 120px}}@media print{.analytics-choice{display:none!important}}
+
+.practice-guide{max-width:800px}.practice-guide h3{margin-top:18px}.practice-guide .guide-links{margin-top:16px;line-height:2}

@@ -45,3 +45,6 @@ Production only, opt-in, basic consent gate. Turn Enhanced measurement OFF in GA
 
 ## Support
 Contact page: https://typingmint.com/contact/. Verified incoming support alias: support@typingmint.com, using Cloudflare Email Routing. The page uses a mailto link, not a submission form. Outgoing mail from the custom address is a separate configuration. Never expose the forwarding destination on the public site. The privacy notice covers support correspondence.
+
+## Organic search and mobile polish
+Six existing tool pages include practical guidance instead of creating duplicate keyword-targeted URLs. The optional analytics panel is in normal document flow before the footer; footer links wrap at narrow widths. The browser smoke suite checks 320px through 1440px and forces the consent UI visible locally without loading Google Analytics. Actual browser and production verification remain release steps.

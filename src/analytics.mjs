@@ -36,7 +36,7 @@ export function initAnalytics(){
  function choose(value){const wasActive=active;chosen=value;store(value);banner.hidden=true;render();if(value==='granted')start();else{window['ga-disable-'+MEASUREMENT_ID]=true;if(wasActive){gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}active=false;removeCookies();if(wasActive)location.reload();}}
  document.getElementById('analytics-accept').onclick=()=>choose('granted');
  document.getElementById('analytics-reject').onclick=()=>choose('denied');
- settings.onclick=()=>{banner.hidden=!banner.hidden;};
+ settings.onclick=()=>{banner.hidden=!banner.hidden;if(!banner.hidden){banner.scrollIntoView({block:'nearest'});document.getElementById('analytics-reject').focus({preventScroll:true});}};
  render();if(chosen==='granted')start();else if(chosen!=='denied')banner.hidden=false;
 }
 export function trackCompletion(mode,seconds,metrics){

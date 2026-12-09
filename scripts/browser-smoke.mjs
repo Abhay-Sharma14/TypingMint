@@ -15,12 +15,20 @@ try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const go=async path=>{const res=await page.goto(base+path);assert.equal(res.status(),200,path);await page.locator('h1').waitFor();};
- for(const width of [360,390,768,1440]){
+ for(const width of [320,360,390,768,1440]){
   await page.setViewportSize({width,height:900});
-  for(const path of [...pages.map(p=>p.slug?'/'+p.slug+'/':'/'),'/about/','/privacy/','/terms/']){
+  for(const path of [...pages.map(p=>p.slug?'/'+p.slug+'/':'/'),'/about/','/privacy/','/terms/','/contact/']){
    await go(path);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false,path+' horizontal overflow at '+width);passed++;
   }
  }
+ // Force the production-only consent markup visible locally to test its layout without loading GA.
+ for(const width of [320,360,390,768,1440]){
+  await page.setViewportSize({width,height:700});await go('/about/');
+  await page.evaluate(()=>{document.getElementById('analytics-choice').hidden=false;document.getElementById('analytics-settings').hidden=false;});
+  const layout=await page.evaluate(()=>{const a=document.getElementById('analytics-choice').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect(),links=[...document.querySelectorAll('.footer-links a,.footer-links button')].map(x=>x.getBoundingClientRect());return {separate:a.bottom<=f.top+1,within:links.every(x=>x.left>=-1&&x.right<=innerWidth+1),overflow:document.documentElement.scrollWidth>innerWidth+2};});
+  assert.equal(layout.separate,true,'Consent overlaps footer at '+width);assert.equal(layout.within,true,'Footer links overflow at '+width);assert.equal(layout.overflow,false,'Consent causes overflow at '+width);passed++;
+ }
+ await page.setViewportSize({width:1440,height:900});
  await go('/');const target=await page.locator('#prompt').innerText();await page.locator('#typing-input').pressSequentially(target.slice(0,20));assert.equal(await page.locator('#accuracy').innerText(),'100%');await page.locator('#end').click();assert.equal(await page.locator('#result').isVisible(),true);await page.locator('#restart').click();assert.equal(await page.locator('#typing-input').inputValue(),'');passed++;
  await go('/');const before=await page.evaluate(()=>localStorage.getItem('typingmint.history.v1'));const pasteAllowed=await page.locator('#typing-input').evaluate(el=>el.dispatchEvent(new Event('paste',{bubbles:true,cancelable:true})));assert.equal(pasteAllowed,true);await page.locator('#typing-input').fill('test');await page.locator('#end').click();assert.ok((await page.locator('#save-status').innerText()).includes('not saved'));assert.equal(await page.evaluate(()=>localStorage.getItem('typingmint.history.v1')),before);await page.locator('#restart').click();assert.equal(await page.locator('.assisted-notice').isVisible(),false);passed++;
  await go('/hindi-typing-practice/');await page.locator('#typing-input').pressSequentially('niyamit abhyas ');assert.equal(await page.locator('#hindi-preview').innerText(),'नियमित अभ्यास');assert.equal(await page.locator('#accuracy').innerText(),'100%');await page.locator('#hindi-mode').selectOption('unicode');assert.equal(await page.locator('#typing-input').inputValue(),'');passed++;
