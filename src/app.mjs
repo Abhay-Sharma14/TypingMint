@@ -1,3 +1,4 @@
+import {initCertificate} from './certificate-ui.mjs';
 import {initStudio} from './studio-ui.mjs';
 import {detailedStats,renderDetails} from './practice-stats.mjs';
 import {initGlobal} from './global-ui.mjs';
@@ -63,8 +64,10 @@ initLearning(mode);
 
 initAdvanced(mode);
 
-initAnalytics();
+if(!['paid-certificate','certificate-verify'].includes(mode))initAnalytics();
 
 initGlobal(mode);
 
 initStudio(mode);
+
+initCertificate(mode);
