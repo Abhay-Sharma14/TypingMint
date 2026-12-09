@@ -99,12 +99,14 @@ body[data-mode=info] article p{max-width:75ch}
 footer{background:var(--paper)}
 .foot{max-width:1120px;padding:16px 24px;gap:10px 24px;align-items:center}
 .footer-brand{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 14px;max-width:100%}
-.foot .footer-brand a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:15px;font-weight:700;padding:0;margin:0;color:var(--text)}
+.foot .footer-brand .brand{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:23px;font-weight:800;letter-spacing:-.8px;padding:0;margin:0;color:var(--text)}
+.foot .footer-brand .brand img{width:34px;height:34px;flex:none}
+.brand .brand-wordmark{color:var(--text)}.brand .brand-wordmark>span{color:var(--accent)}
 .footer-brand small{font-size:12px;white-space:nowrap}
 .footer-links a,.footer-links button{font-size:12px}
 @media(max-width:760px){
 .nav{padding:9px 14px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';gap:6px}
-.nav>.brand{font-size:20px}.nav>.brand img{width:28px;height:28px}
+.nav>.brand,.foot .footer-brand .brand{font-size:20px}.nav>.brand img,.foot .footer-brand .brand img{width:28px;height:28px}
 .nav-actions{gap:4px;width:auto;justify-content:flex-end}.nav-actions .btn{padding:5px 7px;min-height:40px}
 .nav-actions #theme{font-size:0;min-width:34px}.nav-actions #theme::after{font-size:16px}
 .navlinks{border-top:1px solid var(--border);padding:8px 0 2px;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
@@ -131,7 +133,7 @@ main>.panel{padding:14px;margin-bottom:18px}
 .footer-links{gap:2px 16px}
 }
 @media(max-width:420px){
-.nav>.brand{font-size:19px;gap:3px}.nav>.brand img{width:25px;height:25px}
+.nav>.brand,.foot .footer-brand .brand{font-size:19px;gap:3px}.nav>.brand img,.foot .footer-brand .brand img{width:25px;height:25px}
 .nav-actions .btn{padding:4px 5px;min-height:40px}
 .nav-actions .region-button{min-width:54px}.nav-actions #theme{min-width:32px}
 .tool-directory .tiles,.related-tools .tiles{grid-template-columns:1fr}
@@ -140,7 +142,7 @@ main>.panel{padding:14px;margin-bottom:18px}
 .home-language.language-switch select{flex:1 1 100px}
 .studio-heading{flex-wrap:wrap}
 }
-@media(max-width:340px){.nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';padding-inline:10px}.nav>.brand{font-size:18px}.nav-actions{gap:3px}.nav-actions .btn{padding-inline:4px}.nav-actions .region-button{font-size:11px;min-width:48px}.duration-settings{width:100%}.durations{max-width:100%}.durations .btn{min-width:37px}}
+@media(max-width:340px){.nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';padding-inline:10px}.nav>.brand,.foot .footer-brand .brand{font-size:18px}.nav-actions{gap:3px}.nav-actions .btn{padding-inline:4px}.nav-actions .region-button{font-size:11px;min-width:48px}.duration-settings{width:100%}.durations{max-width:100%}.durations .btn{min-width:37px}}
 /* Do not flatten issued certificates or the deliberately distinct certificate landing. */
 body[data-mode=paid-certificate] .cert-center h2{font-size:clamp(22px,3vw,38px)}
 body[data-mode=paid-certificate] .cert-intro h1{font-size:clamp(32px,4.3vw,52px)}
