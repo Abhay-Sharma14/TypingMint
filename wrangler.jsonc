@@ -7,8 +7,13 @@
     "html_handling": "auto-trailing-slash",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/api/country"
+      "/api/country",
+      "/api/certificates/*"
     ]
   },
-  "main": "src/worker.mjs"
+  "main": "src/worker.mjs",
+  "vars": {
+    "CERTIFICATES_ENABLED": "false",
+    "CERTIFICATE_MODE": "test"
+  }
 }
