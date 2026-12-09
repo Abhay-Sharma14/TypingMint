@@ -1,4 +1,4 @@
-import {countries,languages,validCountry,localeCountry,recommendedLanguages,defaultLanguage,showIndianExams,nameFor,hasSamples,samples} from './global.mjs';
+import {countries,languages,validCountry,localeCountry,recommendedLanguages,defaultLanguage,showIndianExams,nameFor,hasSamples,samples,resolveRegion,applyRegionVisibility} from './global.mjs';
 import {practiceScore,graphemes,normalize,historyEntry} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 import {trackCompletion} from './analytics.mjs';
@@ -10,9 +10,9 @@ function regionOptions(el){el.replaceChildren(...[...countries].sort((a,b)=>name
 const locales=()=>navigator.languages||[navigator.language];
 export function initGlobal(mode){
  const header=$('site-country');if(!header)return;
- const saved=validCountry(read()),cached=validCountry(read(true));let country=saved||cached||localeCountry(locales())||'US',manual=!!saved,apply=()=>{},interacted=false;
+ const saved=validCountry(read()),cached=validCountry(read(true));let country=resolveRegion(saved,cached,locales()),manual=!!saved,apply=()=>{},interacted=false;
  regionOptions(header);
- function update(next){country=validCountry(next)||country;header.value=country;for(const el of document.querySelectorAll('a[href="/exam-typing-practice/"]'))el.hidden=!showIndianExams(country);apply(country)}
+ function update(next){country=validCountry(next)||country;header.value=country;applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);for(const el of document.querySelectorAll('main a[href="/exam-typing-practice/"]'))el.hidden=!showIndianExams(country);apply(country)}
  function choose(next){manual=true;write(next);update(next)}
  header.onchange=()=>choose(header.value);
  if(mode==='global'){

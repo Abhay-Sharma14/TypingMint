@@ -5,16 +5,17 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {pages} from '../src/data.mjs';
 let chromium;
 try {({chromium}=await import('playwright'));}catch{console.error('Install browser test tooling: npm install --no-save --package-lock=false playwright && npx playwright install chromium');process.exit(1);}
-const base='http://127.0.0.1:4175',server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:'4175'},stdio:'inherit'});
+const base='http://127.0.0.1:4175',server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:'4175',TYPINGMINT_COUNTRY:'IN'},stdio:'inherit'});
 let browser,passed=0;
 try{
  let ready=false;for(let i=0;i<50;i++){try{const r=await fetch(base);if(r.ok){ready=true;break}}catch{}await sleep(100);}
  assert.ok(ready,'Local test server failed to start');
  browser=await chromium.launch({headless:true});
- const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const context=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US'});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const go=async path=>{const res=await page.goto(base+path);assert.equal(res.status(),200,path);await page.locator('h1').waitFor();};
+ await go('/');await page.waitForFunction(()=>document.getElementById('site-country').value==='IN');assert.equal(await page.locator('header [data-region-only="IN"]:visible').count(),3);await page.locator('#site-country').selectOption('US');assert.equal(await page.locator('header [data-region-only="IN"]:visible').count(),0);await page.reload();assert.equal(await page.locator('#site-country').inputValue(),'US');assert.equal(await page.locator('header [data-region-only="IN"]:visible').count(),0);await page.locator('#site-country').selectOption('IN');assert.equal(await page.locator('header [data-region-only="IN"]:visible').count(),3);passed++;
  for(const width of [320,360,390,768,1440]){
   await page.setViewportSize({width,height:900});
   for(const path of [...pages.map(p=>p.slug?'/'+p.slug+'/':'/'),'/about/','/privacy/','/terms/','/contact/']){
@@ -38,7 +39,17 @@ try{
  await go('/exam-typing-practice/');await page.locator('#exam-profile').selectOption('rrb');await page.locator('#exam-language').selectOption('hi');assert.equal(await page.locator('#extra-speed-label').innerText(),'Correct graphemes');await page.locator('#extra-start').click();await page.locator('#extra-input').pressSequentially('abc');await page.locator('#extra-finish').click();assert.equal(await page.locator('#extra-result').isVisible(),true);passed++;
  await go('/typing-accuracy-game/');await page.locator('#quest-start').click();await page.locator('#quest-input').fill(await page.locator('#quest-prompt').innerText());await page.locator('#quest-submit').click();assert.equal(await page.locator('#quest-count').innerText(),'1 / 10');passed++;
  await go('/about/');await page.locator('#theme').click();await page.reload();assert.equal(await page.locator('body').getAttribute('data-theme'),'dark');const footer=await page.locator('footer').boundingBox();assert.ok(Math.abs(footer.y+footer.height-900)<4,'Short page footer not at viewport bottom');passed++;
- await go('/multilingual-typing-practice/');await page.locator('#site-country').selectOption('IN');assert.equal(await page.locator('#global-country').inputValue(),'IN');assert.equal(await page.locator('#global-india').isVisible(),true);await page.locator('#global-language').selectOption('ta');assert.match(await page.locator('#global-prompt').innerText(),/[\u0b80-\u0bff]/);await page.locator('#global-source').fill('வணக்கம்');await page.locator('#global-custom').click();assert.equal(await page.locator('#global-prompt').innerText(),'வணக்கம்');await page.locator('#global-input').fill('வணக்கம்');assert.ok((await page.locator('#global-result').innerText()).includes('100% accuracy'));await page.locator('#global-country').selectOption('JP');assert.equal(await page.locator('#global-language').inputValue(),'ja');assert.equal(await page.locator('#global-india').isVisible(),false);await page.locator('#global-language').selectOption('sat');assert.equal(await page.locator('#global-input').isDisabled(),true);assert.ok((await page.locator('#global-note').innerText()).includes('Custom text mode'));await page.reload();assert.equal(await page.locator('#site-country').inputValue(),'JP');passed++;
+ await go('/multilingual-typing-practice/');await page.locator('#site-country').selectOption('IN');assert.equal(await page.locator('#global-country').inputValue(),'IN');assert.equal(await page.locator('#global-india').isVisible(),true);await page.locator('#global-language').selectOption('ta');assert.match(await page.locator('#global-prompt').innerText(),/[\u0b80-\u0bff]/);await page.locator('#global-source').fill('வணக்கம்');await page.locator('#global-custom').click();assert.equal(await page.locator('#global-prompt').innerText(),'வணக்கம்');await page.locator('#global-input').fill('வணக்கம்');assert.ok((await page.locator('#global-result').innerText()).includes('100% accuracy'));await page.locator('#global-country').selectOption('JP');assert.equal(await page.locator('header [data-region-only="IN"]:visible').count(),0);assert.equal(await page.locator('#global-language').inputValue(),'ja');assert.equal(await page.locator('#global-india').isVisible(),false);await page.locator('#global-language').selectOption('sat');assert.equal(await page.locator('#global-input').isDisabled(),true);assert.ok((await page.locator('#global-note').innerText()).includes('Custom text mode'));await page.reload();assert.equal(await page.locator('#site-country').inputValue(),'JP');passed++;
+ // Simulate detected region independently of browser locale and manual choice.
+ for(const [country,language] of [['US','en'],['DE','de'],['FR','fr'],['JP','ja'],['BR','pt'],['SA','ar'],['KR','ko'],['IN','hi']]){
+  const ctx=await browser.newContext({viewport:{width:360,height:800},locale:'en-US'});
+  await ctx.route('**/api/country',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({country})}));
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/multilingual-typing-practice/');await p.waitForFunction(({country,language})=>document.getElementById('site-country').value===country&&document.getElementById('global-language').value===language,{country,language});
+  assert.equal(await p.locator('header [data-region-only="IN"]:visible').count(),country==='IN'?3:0);
+  assert.equal(await p.locator('#global-india').isVisible(),country==='IN');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,country+' mobile overflow');
+  await ctx.close();passed++;
+ }
  const missing=await fetch(base+'/not-a-real-tool/');assert.equal(missing.status,404);assert.deepEqual(errors,[]);passed++;
  console.log('Browser smoke checks passed: '+passed);
 }catch(error){console.error(error);process.exitCode=1;}finally{if(browser)await browser.close();server.kill();if(server.exitCode===null&&server.signalCode===null)await Promise.race([once(server,'exit'),sleep(1500)]);}
