@@ -13,6 +13,7 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const key='typingmint.history.v1';
 function theme(t){document.body.dataset.theme=t;$('theme').textContent=t==='dark'?'☀ Light':'☾ Dark';$('theme').setAttribute('aria-pressed',String(t==='dark'));}
+const navToggle=$('nav-toggle'),navLinks=$('site-navlinks');if(navToggle&&navLinks){const nav=navToggle.closest('nav');nav.dataset.menuReady='true';navToggle.hidden=false;const close=()=>{nav.dataset.menuOpen='false';navToggle.setAttribute('aria-expanded','false');navToggle.setAttribute('aria-label','Open navigation');};close();navToggle.onclick=()=>{const open=nav.dataset.menuOpen!=='true';nav.dataset.menuOpen=String(open);navToggle.setAttribute('aria-expanded',String(open));navToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');};navLinks.addEventListener('click',e=>{if(e.target.closest('a'))close()});nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.dataset.menuOpen==='true'){close();navToggle.focus()}})}
 theme(read('typingmint.theme','light'));$('theme').onclick=()=>{let t=document.body.dataset.theme==='dark'?'light':'dark';theme(t);write('typingmint.theme',t)};
 if(mode==='words'||mode==='english'||mode==='hindi'||Object.hasOwn(code,mode)){
  let duration=Number(document.body.dataset.seconds)||60,target='',started=0,timer=null,finished=false,previous='',idx=0,tabExit=false,composing=false,backspaces=0;
