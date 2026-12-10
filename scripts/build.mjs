@@ -1,4 +1,4 @@
-import {websiteLanguages,localizedPaths,localePath,translate} from '../src/i18n.mjs';
+import {websiteLanguages,localizedPaths,localePath,translate,homePracticeLabel} from '../src/i18n.mjs';
 import {mkdir,writeFile,cp,rm} from 'node:fs/promises';
 import {pages} from '../src/data.mjs';
 import {PRESET_DURATIONS} from '../src/test-duration.mjs';
@@ -8,7 +8,7 @@ import {regionalWorkspace} from '../src/regional-test-view.mjs';
 import {globalWidget} from '../src/global-view.mjs';
 import {studioWidget,fontWidget} from '../src/studio-view.mjs';
 import {certificateWidget} from '../src/certificate-view.mjs';
-const base='https://typingmint.com', out=new URL('../dist/',import.meta.url), root=new URL('../',import.meta.url);await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(new URL('public/',root),out,{recursive:true});for(const f of ['app.mjs','i18n.mjs','engine.mjs','data.mjs','hindi.mjs','learning.mjs','learning-ui.mjs','advanced.mjs','advanced-ui.mjs','analytics.mjs','assisted.mjs','global.mjs','global-ui.mjs','picker.mjs','regional.mjs','regional-test.mjs','regional-test-ui.mjs','studio-ui.mjs','practice-stats.mjs','krutidev-vendor.mjs','keyboard-layouts.mjs','translation-ui.mjs','certificate-ui.mjs','qrcode-vendor.mjs','test-duration.mjs','certificate-levels.mjs','finger-guide.mjs','skill-games.mjs','skill-games-ui.mjs','style.css','site-design.css'])await cp(new URL('src/'+f,root),new URL(f,out));
+const base='https://typingmint.com', out=new URL('../dist/',import.meta.url), root=new URL('../',import.meta.url);await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(new URL('public/',root),out,{recursive:true});for(const f of ['app.mjs','i18n.mjs','localized-words.mjs','engine.mjs','data.mjs','hindi.mjs','learning.mjs','learning-ui.mjs','advanced.mjs','advanced-ui.mjs','analytics.mjs','assisted.mjs','global.mjs','global-ui.mjs','picker.mjs','regional.mjs','regional-test.mjs','regional-test-ui.mjs','studio-ui.mjs','practice-stats.mjs','krutidev-vendor.mjs','keyboard-layouts.mjs','translation-ui.mjs','certificate-ui.mjs','qrcode-vendor.mjs','test-duration.mjs','certificate-levels.mjs','finger-guide.mjs','skill-games.mjs','skill-games-ui.mjs','style.css','site-design.css'])await cp(new URL('src/'+f,root),new URL(f,out));
 const publisher=process.env.ADSENSE_PUBLISHER_ID||'';if(publisher&&!/^pub-[0-9]{16}$/.test(publisher))throw Error('ADSENSE_PUBLISHER_ID must be your actual pub- ID');if(publisher)await writeFile(new URL('ads.txt',out),'google.com, '+publisher+', DIRECT, f08c47fec0942fa0\n');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=s=>s?'/'+s+'/':'/';
@@ -60,6 +60,7 @@ for(const lang of Object.keys(websiteLanguages).filter(x=>x!=='en')){
    .replace(/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="'+base+route+'">')
    .replace(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+base+localized+'">');
   // Translate exact visible text and placeholders only, not markup, IDs or practice passages.
+  if(p.mode==='words')html=html.replace('English · Common words',esc(homePracticeLabel(lang)));
   html=html.replace(/>([^<>]+)</g,(all,value)=>{const trimmed=value.trim();const t=translate(lang,trimmed);return t===trimmed?all:'>'+value.replace(trimmed,esc(t))+'<'});
   html=html.replace(/(placeholder|aria-label)="([^"]+)"/g,(all,key,value)=>key+'="'+esc(translate(lang,value))+'"');
   html=html.replace(/href="(\/[^"?#]*)([^"]*)"/g,(all,path,suffix)=>localizedPaths.includes(path)?'href="'+localePath(lang,path)+suffix+'"':all);
