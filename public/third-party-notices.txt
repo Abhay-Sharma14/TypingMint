@@ -50,3 +50,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+Flag illustrations: flag-icons v7.3.2, lipis contributors, MIT. https://github.com/lipis/flag-icons/tree/v7.3.2 . License: /flags/LICENSE.txt. Local SVGs for 12 common regions, generic globe for other regions and languages without a single representative country.
