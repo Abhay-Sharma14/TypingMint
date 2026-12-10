@@ -17,7 +17,7 @@ test('localized previews have translated headings and noindex until review',asyn
    assert.ok(html.includes('<html lang="'+lang+'">'));
    assert.ok(html.includes(translate(lang,heading)));
    assert.ok(html.includes('noindex,follow'));
-   assert.ok(html.includes('id="picker-website"'));
+   assert.ok(html.includes('id="picker-website-list"'));
   }
  }
 });
