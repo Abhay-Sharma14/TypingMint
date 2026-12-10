@@ -2,6 +2,7 @@ import {initCertificate} from './certificate-ui.mjs';
 import {validDuration,customDuration,durationLabel,extendWords,PRESET_DURATIONS} from './test-duration.mjs';
 import {initStudio} from './studio-ui.mjs';
 import {detailedStats,renderDetails} from './practice-stats.mjs';
+import {createRegionalTest} from './regional-test-ui.mjs';
 import {initGlobal} from './global-ui.mjs';
 import {practiceInput} from './assisted.mjs';
 import {initAnalytics,trackCompletion} from './analytics.mjs';
@@ -19,7 +20,8 @@ const navToggle=$('nav-toggle'),navLinks=$('site-navlinks');if(navToggle&&navLin
 const toolsMenu=$('nav-tools');if(toolsMenu){const summary=toolsMenu.querySelector(':scope > summary'),panel=$('nav-tools-panel'),toggles=[...panel.querySelectorAll('.mega-group-toggle')],mobile=matchMedia('(max-width:760px)');panel.dataset.accordionReady='true';function closeTools(restore=false){toolsMenu.open=false;if(restore)summary.focus()}function syncGroups(){toggles.forEach((el,i)=>el.setAttribute('aria-expanded',String(!mobile.matches||i===0)))}syncGroups();mobile.addEventListener('change',()=>{syncGroups();closeTools()});for(const toggle of toggles)toggle.onclick=()=>{const next=toggle.getAttribute('aria-expanded')!=='true';for(const el of toggles)el.setAttribute('aria-expanded',String(el===toggle&&next))};toolsMenu.addEventListener('toggle',()=>summary.setAttribute('aria-expanded',String(toolsMenu.open)));summary.setAttribute('aria-expanded',String(toolsMenu.open));document.addEventListener('click',e=>{if(!toolsMenu.contains(e.target))closeTools()});toolsMenu.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsMenu.open){e.stopPropagation();closeTools(true)}});toolsMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeTools()});if(navToggle)navToggle.addEventListener('click',()=>{if(navToggle.getAttribute('aria-expanded')==='false')closeTools()});for(const link of panel.querySelectorAll('a[href*="?"]')){const url=new URL(link.href);if(url.pathname===location.pathname&&url.search===location.search)link.setAttribute('aria-current','page')}}
 
 theme(read('typingmint.theme','light'));$('theme').onclick=()=>{let t=document.body.dataset.theme==='dark'?'light':'dark';theme(t);write('typingmint.theme',t)};
-if(mode==='words'||mode==='english'||mode==='hindi'||Object.hasOwn(code,mode)){
+if(mode==='hindi')createRegionalTest(true).load('hi',hindi,{method:'phonetic'});
+if(mode==='words'||mode==='english'||Object.hasOwn(code,mode)){
  let duration=Number(document.body.dataset.seconds)||60,target='',started=0,timer=null,finished=false,previous='',idx=0,tabExit=false,composing=false,backspaces=0;
  const timed=mode==='words', pool=mode==='english'?english:mode==='hindi'?hindi:code[mode];
  function generate(){if(timed)return extendWords('',0,words);return pool[(idx++)%pool.length];}
