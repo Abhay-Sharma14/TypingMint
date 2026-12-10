@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {profiles,languageNames,examText,regionalPractice} from '../src/advanced.mjs';
+import {extraWidget} from '../src/advanced-view.mjs';
+test('India recruitment profiles default to English and offer explicit regional selection',()=>{
+ for(const p of Object.values(profiles)){assert.equal(p.langs[0],'en');for(const lang of p.langs)assert.ok(languageNames[lang]);}
+ assert.deepEqual(profiles.cgl.langs,['en']);
+});
+test('regional practice produces nonempty bounded passages and rejects unsupported languages',()=>{
+ for(const [id,state,lang] of regionalPractice){assert.ok(examText(id,lang).length>100,state);assert.ok(examText(id,lang).length<=profiles[id].length);assert.match(profiles[id].note,/not a verified exam format/);}
+ assert.equal(examText('cgl','hi'),'');
+ assert.equal(examText('missing','en'),'');
+});
+test('exam UI exposes free practice and all profiles',()=>{
+ const html=extraWidget({mode:'exam'});
+ assert.match(html,/100% free/);
+ assert.match(html,/value="IN"/);
+ for(const id of Object.keys(profiles))assert.ok(html.includes('value="'+id+'"'));
+});
