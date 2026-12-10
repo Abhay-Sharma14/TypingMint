@@ -51,7 +51,7 @@ textarea.field{border-radius:8px;line-height:1.65}
 .home-language.language-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:0 0 20px;margin:0 0 22px;border-bottom:1px solid var(--border)}
 .language-switch-copy label{font-size:14px;font-weight:650}
 .language-switch-copy .hint{margin:3px 0 0}
-.home-language.language-switch>div:last-child{margin:0;display:flex;flex:0 1 410px;gap:8px;flex-wrap:nowrap}
+.home-language.language-switch>div:nth-child(2){margin:0;display:flex;flex:0 1 410px;gap:8px;flex-wrap:nowrap}
 .home-language.language-switch select{flex:1 1 160px;max-width:none}
 .home-language.language-switch .btn{white-space:nowrap}
 .section{margin:34px 0}
@@ -137,7 +137,7 @@ main>.panel{padding:14px;margin-bottom:18px}
 .nav-actions .btn{padding:4px 5px;min-height:40px}
 .nav-actions .region-button{min-width:54px}.nav-actions #theme{min-width:32px}
 .tool-directory .tiles,.related-tools .tiles{grid-template-columns:1fr}
-.home-language.language-switch>div:last-child{flex-basis:100%}
+.home-language.language-switch>div:nth-child(2){flex-basis:100%}
 .home-language.language-switch .btn{font-size:12px;padding:8px}
 .home-language.language-switch select{flex:1 1 100px}
 .studio-heading{flex-wrap:wrap}
