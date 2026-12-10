@@ -493,3 +493,7 @@ Object.assign(dictionaries.bn,{"Browser storage unavailable; result not saved.":
 Object.assign(dictionaries.de,{"Browser storage unavailable; result not saved.":"Browserspeicher nicht verfügbar; Ergebnis nicht gespeichert."});
 export const homePracticeLabels={"hi":"हिंदी · सामान्य शब्द","bn":"বাংলা · প্রচলিত শব্দ","de":"Deutsch · Häufige Wörter","en":"English · Common words"};
 export function homePracticeLabel(locale){return homePracticeLabels[locale]||homePracticeLabels.en}
+
+Object.assign(dictionaries.hi,{"Indian typing practice":"भारतीय भाषा टाइपिंग अभ्यास","Regional practice opens in English until website translations are ready.":"वेबसाइट अनुवाद तैयार होने तक क्षेत्रीय अभ्यास का इंटरफ़ेस अंग्रेज़ी में खुलेगा।"});
+Object.assign(dictionaries.bn,{"Indian typing practice":"ভারতীয় ভাষায় টাইপিং অনুশীলন","Regional practice opens in English until website translations are ready.":"ওয়েবসাইটের অনুবাদ প্রস্তুত না হওয়া পর্যন্ত আঞ্চলিক অনুশীলনের ইন্টারফেস ইংরেজিতে খুলবে।"});
+Object.assign(dictionaries.de,{"Indian typing practice":"Tippübungen in indischen Sprachen","Regional practice opens in English until website translations are ready.":"Bis die Website-Übersetzungen fertig sind, öffnen sich regionale Übungen auf Englisch."});
