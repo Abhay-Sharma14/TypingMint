@@ -469,3 +469,27 @@ Object.assign(dictionaries.bn,{
   "Test your typing speed and accuracy for free. Choose 15, 30, 60, 120 or 300 seconds, practice English words and track your personal best.": "বিনামূল্যে টাইপিং গতি ও নির্ভুলতা পরীক্ষা করুন। ১৫, ৩০, ৬০, ১২০ বা ৩০০ সেকেন্ড বেছে ইংরেজি শব্দ অনুশীলন করুন ও সেরা ফলাফল দেখুন।"
 });
 export const homepageTranslationKeys=["Learn touch typing","Build muscle memory with step-by-step lessons.","Start learning","Type in your language","हिन्दी · தமிழ் · తెలుగు · বাংলা and more.","Choose a language","Prepare for India exams","Timed practice for SSC, RRB, CPCT and regional languages.","Practice for exams","Put your skills on record","Free assessment. Optional ₹99 certificate.","View certificate","Make practice fun","Short games for speed and accuracy.","Play typing games","Explore typing tools","Practice, learn or write in your language.","Measure WPM and accuracy.","A fresh one-minute challenge.","Build your skills step by step.","English passages","Practice sentences and punctuation.","Weak-key drills","Focus on your most missed keys.","Custom text","Practice with your own passage.","Multilingual practice","Type in one of 24 languages.","Write and edit regional Unicode text.","Phonetic or native Unicode input.","Hinglish to Hindi typing","Convert Roman Hindi to Unicode.","Type native letters and accents.","Kruti Dev converter","Convert Hindi legacy text both ways.","Hindi typewriter drills","Practice shared legacy key sequences.","India exam practice","SSC, RRB, CPCT and custom timed drills.","Word Sprint","A 30-second typing game.","Typing Race","Race a 30-second pace target.","Word Meteor","Type words before their timers expire.","Accuracy Quest","Practice exact phrases.","Check keys detected by your browser.","Calculate typing speed from text length.","Review saved results on this device.","Personal bests and achievements.","Print a record from local results.","Optional ₹99 assessed record.","Look up an issued record.","Hindi with English keyboard","View all tools","Help us improve TypingMint with Google Analytics. It is optional, and we do not send your typed practice text.","Free · Private · No sign-up","Test your typing speed and accuracy for free. Choose 15, 30, 60, 120 or 300 seconds, practice English words and track your personal best."];
+
+Object.assign(dictionaries.hi,{"Change duration and restart this test?":"अवधि बदलकर टेस्ट फिर शुरू करें?"});
+Object.assign(dictionaries.bn,{"Change duration and restart this test?":"সময় বদলে পরীক্ষা আবার শুরু করবেন?"});
+Object.assign(dictionaries.de,{"Change duration and restart this test?":"Dauer ändern und Test neu starten?"});
+Object.assign(dictionaries.hi,{"Enter a whole number of minutes and 0–59 seconds, totaling 10 seconds to 60 minutes.":"पूरे मिनट और 0–59 सेकंड दर्ज करें। कुल अवधि 10 सेकंड से 60 मिनट होनी चाहिए।"});
+Object.assign(dictionaries.bn,{"Enter a whole number of minutes and 0–59 seconds, totaling 10 seconds to 60 minutes.":"পূর্ণ মিনিট ও ০–৫৯ সেকেন্ড লিখুন। মোট সময় ১০ সেকেন্ড থেকে ৬০ মিনিট হতে হবে।"});
+Object.assign(dictionaries.de,{"Enter a whole number of minutes and 0–59 seconds, totaling 10 seconds to 60 minutes.":"Gib ganze Minuten und 0–59 Sekunden ein. Die Gesamtdauer muss zwischen 10 Sekunden und 60 Minuten liegen."});
+Object.assign(dictionaries.hi,{"Assisted practice (WPM not measured)":"सहायक अभ्यास (WPM नहीं मापा गया)"});
+Object.assign(dictionaries.bn,{"Assisted practice (WPM not measured)":"সহায়ক অনুশীলন (WPM মাপা হয়নি)"});
+Object.assign(dictionaries.de,{"Assisted practice (WPM not measured)":"Unterstützte Übung (WPM nicht gemessen)"});
+Object.assign(dictionaries.hi,{"accuracy":"शुद्धता"});
+Object.assign(dictionaries.bn,{"accuracy":"নির্ভুলতা"});
+Object.assign(dictionaries.de,{"accuracy":"Genauigkeit"});
+Object.assign(dictionaries.hi,{"incorrect characters":"गलत अक्षर"});
+Object.assign(dictionaries.bn,{"incorrect characters":"ভুল অক্ষর"});
+Object.assign(dictionaries.de,{"incorrect characters":"falsche Zeichen"});
+Object.assign(dictionaries.hi,{"Assisted attempt not saved. Restart and type manually for a measured result.":"सहायक प्रयास सहेजा नहीं गया। मापे गए परिणाम के लिए फिर शुरू करें और स्वयं टाइप करें।"});
+Object.assign(dictionaries.bn,{"Assisted attempt not saved. Restart and type manually for a measured result.":"সহায়ক প্রচেষ্টা সংরক্ষিত হয়নি। ফলাফল মাপতে আবার শুরু করে নিজে টাইপ করুন।"});
+Object.assign(dictionaries.de,{"Assisted attempt not saved. Restart and type manually for a measured result.":"Unterstützter Versuch nicht gespeichert. Starte erneut und tippe selbst, um ein Messergebnis zu erhalten."});
+Object.assign(dictionaries.hi,{"Browser storage unavailable; result not saved.":"ब्राउज़र स्टोरेज उपलब्ध नहीं है; परिणाम सहेजा नहीं गया।"});
+Object.assign(dictionaries.bn,{"Browser storage unavailable; result not saved.":"ব্রাউজার স্টোরেজ নেই; ফলাফল সংরক্ষিত হয়নি।"});
+Object.assign(dictionaries.de,{"Browser storage unavailable; result not saved.":"Browserspeicher nicht verfügbar; Ergebnis nicht gespeichert."});
+export const homePracticeLabels={"hi":"हिंदी · सामान्य शब्द","bn":"বাংলা · প্রচলিত শব্দ","de":"Deutsch · Häufige Wörter","en":"English · Common words"};
+export function homePracticeLabel(locale){return homePracticeLabels[locale]||homePracticeLabels.en}
