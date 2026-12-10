@@ -1,0 +1,22 @@
+import {randomHex,digest,validEmail,paymentEnvironment} from './certificate-core.mjs';
+const cookie='__Host-typingmint-cert',sessionTTL=7*86400000;
+const q=(env,sql,...args)=>env.CERT_DB.prepare(sql).bind(...args);
+const first=(env,sql,...args)=>q(env,sql,...args).first();
+const run=(env,sql,...args)=>q(env,sql,...args).run();
+const tokenValid=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+const cookieValue=request=>request.headers.get('Cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);
+const makeCookie=(value,age)=>cookie+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age;
+const json=(data,status=200,setCookie)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer',...(setCookie?{'Set-Cookie':setCookie}:{})}});
+export async function certificateSession(request,env){const token=cookieValue(request);if(!tokenValid(token)||!paymentEnvironment(env))return null;return first(env,'SELECT email FROM certificate_sessions WHERE token_hash=? AND environment=? AND expires_at>?',await digest(token),paymentEnvironment(env),Date.now())}
+async function limit(env,key,max,window){const now=Date.now(),bucket=await digest(paymentEnvironment(env)+'|'+key+'|'+Math.floor(now/window));const row=await first(env,'INSERT INTO certificate_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,(Math.floor(now/window)+1)*window);return row.count<=max}
+export async function certificateAuth(path,request,env,input,captcha,ready){const mode=paymentEnvironment(env),now=Date.now();if(!mode)return json({error:'Certificate accounts unavailable.'},503);
+ if(path==='auth/session'){const session=await certificateSession(request,env);return json({email:session?.email||null})}
+ if(path==='auth/logout'){const token=cookieValue(request);if(tokenValid(token))await run(env,'DELETE FROM certificate_sessions WHERE token_hash=? AND environment=?',await digest(token),mode);return json({ok:true},200,makeCookie('',0))}
+ if(path==='auth/request'){if(!ready)return json({error:'Certificate sign-in is not configured.'},503);const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';if(!validEmail(email))return json({error:'Enter a valid email address.'},400);if(!await captcha(env,input.turnstileToken,request,'certificate_login'))return json({error:'Complete the security check.'},403);
+ const ip=request.headers.get('CF-Connecting-IP')||'local';if(!await limit(env,'ip:'+ip,10,3600000)||!await limit(env,'email:'+email,3,3600000)||!await limit(env,'all',80,86400000))return json({error:'Too many sign-in requests. Try again later.'},429);
+ const token=randomHex(32),hash=await digest(token);await run(env,'INSERT INTO certificate_login_links(token_hash,email,environment,expires_at) VALUES(?,?,?,?)',hash,email,mode,now+15*60000);const link=new URL('/certificate-assessment/',request.url).href+'#login='+token;
+ try{const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.CERT_FROM_EMAIL,to:[email],subject:'Sign in to TypingMint',text:'Open this link within 15 minutes, then select Sign in. '+link+'\nIf you did not request this email, ignore it.'}),signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('mail')}catch{await run(env,'DELETE FROM certificate_login_links WHERE token_hash=?',hash);return json({error:'Could not send sign-in email. Try again later.'},503)}
+ return json({sent:true})}
+ if(path==='auth/redeem'){if(!tokenValid(input.token))return json({error:'Invalid or expired sign-in link.'},400);const hash=await digest(input.token);const row=await first(env,'UPDATE certificate_login_links SET used_at=? WHERE token_hash=? AND environment=? AND used_at IS NULL AND expires_at>? RETURNING email',now,hash,mode,now);if(!row)return json({error:'Invalid or expired sign-in link.'},400);const token=randomHex(32);await run(env,'INSERT INTO certificate_sessions(token_hash,email,environment,expires_at) VALUES(?,?,?,?)',await digest(token),row.email,mode,now+sessionTTL);const old=cookieValue(request);if(tokenValid(old))await run(env,'DELETE FROM certificate_sessions WHERE token_hash=? AND environment=?',await digest(old),mode);return json({email:row.email},200,makeCookie(token,sessionTTL/1000))}
+ return json({error:'Unknown account endpoint.'},404)
+}

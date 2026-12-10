@@ -2,7 +2,7 @@ import {words} from './data.mjs';
 import {certificateLevel} from './certificate-levels.mjs';
 export const PRICE=9900, CURRENCY='INR', DURATION=600, GRACE=45;
 export function paymentEnvironment(env){const mode=env.CERTIFICATE_MODE;return ['test','live'].includes(mode)&&env.RAZORPAY_KEY_ID?.startsWith('rzp_'+mode+'_')?mode:null}
-export function certificatesReady(env){return Boolean(env.CERT_DB&&env.CERTIFICATES_ENABLED==='true'&&paymentEnvironment(env)&&env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET)}
+export function certificatesReady(env){return Boolean(env.CERT_DB&&env.CERTIFICATES_ENABLED==='true'&&paymentEnvironment(env)&&env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET&&env.RESEND_API_KEY&&env.CERT_FROM_EMAIL)}
 export function randomHex(bytes=24){return [...crypto.getRandomValues(new Uint8Array(bytes))].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const enc=new TextEncoder();
 export async function digest(s){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
