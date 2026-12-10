@@ -255,3 +255,5 @@ body[data-theme=dark] .path-games{--path-bg:#402d28;--path-ink:#ffd5c5;--path-bo
  @media(max-width:480px){.nav-actions #site-country{padding:0 7px;max-width:105px;font-size:11px}#tool-region-dialog #region-results{grid-template-columns:1fr}}
  @media(max-width:340px){#site-country-label{display:none}}
 }
+
+@media screen{#picker-website-list .language-menu-heading{font-size:12px;font-weight:700;margin:8px 8px 3px;color:var(--muted);grid-column:1/-1}#picker-website-list .language-menu-note{font-size:12px;margin:8px;grid-column:1/-1}#region-dialog{width:min(350px,calc(100vw - 24px))}}
