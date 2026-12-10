@@ -333,3 +333,5 @@ export function transliterate(text){return text.replace(/[A-Za-z]+/g,convertWord
 export function committedRoman(text){return text.replace(/[A-Za-z]+$/,"");}
 export function suggestions(text){const match=text.match(/[A-Za-z]+$/);if(!match)return [];const raw=match[0],key=raw.toLowerCase();const choices=[{roman:raw,hindi:convertWord(raw)}];for(const [roman,hindi] of Object.entries(lexicon)){if(roman.startsWith(key)&&!choices.some(x=>x.hindi===hindi)){choices.push({roman,hindi});if(choices.length===5)break;}}return choices;}
 export function chooseSuggestion(text,roman){return text.replace(/[A-Za-z]+$/,roman)+" ";}
+
+export function romanHint(word){const normalized=word.normalize('NFC');return Object.entries(lexicon).find(([,value])=>value.normalize('NFC')===normalized)?.[0]||'';}
