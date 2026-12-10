@@ -36,3 +36,19 @@ test('localized homepage cards and directory do not fall back to English',async(
   }
  }
 });
+
+import {homeWords} from '../src/localized-words.mjs';
+import {homePracticeLabel} from '../src/i18n.mjs';
+import {extendWords} from '../src/test-duration.mjs';
+import {score,normalize} from '../src/engine.mjs';
+test('localized home typing pools and scoring use native words',()=>{
+ const fallback=['hello'];assert.equal(homeWords('en',fallback),fallback);
+ for(const [lang,pattern] of [['hi',/[\u0900-\u097f]/],['bn',/[\u0980-\u09ff]/],['de',/[äöüß]/]]){
+  const pool=homeWords(lang,fallback);assert.ok(pool.length>=50);assert.ok(pool.some(word=>pattern.test(word)));assert.ok(!pool.includes('hello'));
+  const text=normalize(extendWords('',0,pool,()=>0));assert.equal(score(text,text,60).accuracy,100);
+ }
+});
+test('localized home advertises its actual typing language and ships word module',async()=>{
+ for(const lang of ['hi','bn','de']){const html=await readFile(new URL('../dist/'+lang+'/index.html',import.meta.url),'utf8');assert.ok(html.includes(homePracticeLabel(lang)));assert.ok(!html.includes('English · Common words'));}
+ const app=await readFile(new URL('../dist/app.mjs',import.meta.url),'utf8');assert.ok(app.includes("uiText('Custom')"));await readFile(new URL('../dist/localized-words.mjs',import.meta.url),'utf8');
+});
