@@ -89,7 +89,7 @@ textarea.field{border-radius:8px;line-height:1.65}
 .studio-editors textarea{font-size:16px;min-height:210px}
 .studio-actions{padding-top:12px;border-top:1px solid var(--border)}
 .studio-select{margin:6px 0 10px}
-body[data-mode=game] .game-word{font-size:clamp(30px,5vw,52px);padding:26px 12px}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-word{font-size:clamp(30px,5vw,52px);padding:26px 12px}
 body[data-mode=progress] #achievement-list{gap:10px}
 body[data-mode=progress] #achievement-list .tile{border-radius:7px;box-shadow:none}
 body[data-mode=info] main{max-width:900px}
@@ -164,7 +164,7 @@ body[data-mode=paid-certificate] .cert-intro h1{font-size:clamp(32px,4.3vw,52px)
 .tool-heading:not(.mint-home-heading){border-left:4px solid #77b99a;padding-left:15px}
 body[data-mode=lessons] .tool-heading,body[data-mode=weak] .tool-heading{border-color:#729dd7}
 body[data-mode=exam] .tool-heading,body[data-mode=legacy] .tool-heading{border-color:#e5b74d}
-body[data-mode=game] .tool-heading,body[data-mode=quest] .tool-heading{border-color:#d99078}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .tool-heading,body[data-mode=quest] .tool-heading{border-color:#d99078}
 body[data-mode=progress] .tool-heading,body[data-mode=certificate-verify] .tool-heading{border-color:#a892d1}
 .feature-paths{margin:32px 0 38px}
 .path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -327,19 +327,19 @@ body[data-mode=paid-certificate] .cert-nav-signin{font-size:13px;min-height:40px
 @media print{.cert-watermark{print-color-adjust:exact;-webkit-print-color-adjust:exact}dialog#cert-account{display:none!important}}
 
 /* Word Sprint — lightweight, shared SaaS visual language. */
-body[data-mode=game]{--sprint-ink:#111827;--sprint-muted:#4b5563;--sprint-accent:#047857;--sprint-line:#e5e7eb}
-body[data-mode=game][data-theme=dark]{--sprint-ink:var(--text);--sprint-muted:var(--muted);--sprint-accent:#70e1ae;--sprint-line:var(--border)}
-body[data-mode=game] main{padding-top:28px;padding-bottom:48px}
-body[data-mode=game] .hero{max-width:none;padding:24px;border:1px solid var(--sprint-line);border-radius:12px;background:linear-gradient(110deg,#eaf7f0,#fff);margin-bottom:16px}
-body[data-mode=game][data-theme=dark] .hero{background:linear-gradient(110deg,#203a2e,var(--paper))}
-body[data-mode=game] .hero h1{color:var(--sprint-ink);font-size:clamp(32px,4vw,48px)}
-body[data-mode=game] .hero p{color:var(--sprint-muted)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]){--sprint-ink:#111827;--sprint-muted:#4b5563;--sprint-accent:#047857;--sprint-line:#e5e7eb}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark]{--sprint-ink:var(--text);--sprint-muted:var(--muted);--sprint-accent:#70e1ae;--sprint-line:var(--border)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main{padding-top:28px;padding-bottom:48px}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero{max-width:none;padding:24px;border:1px solid var(--sprint-line);border-radius:12px;background:linear-gradient(110deg,#eaf7f0,#fff);margin-bottom:16px}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .hero{background:linear-gradient(110deg,#203a2e,var(--paper))}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero h1{color:var(--sprint-ink);font-size:clamp(32px,4vw,48px)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero p{color:var(--sprint-muted)}
 
-body[data-mode=game] .cert-nav-signin{font-size:13px;white-space:nowrap}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .cert-nav-signin{font-size:13px;white-space:nowrap}
 .sprint-controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 24px}
 .sprint-controls .game-switch{margin:0;gap:6px}
 .sprint-controls .game-switch .btn{border-radius:999px;font-size:13px;padding:8px 13px}
-body[data-mode=game] .btn.primary{background:#047857;border-color:#047857;color:#fff}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .btn.primary{background:#047857;border-color:#047857;color:#fff}
 .sprint-settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sprint-segments{display:flex;gap:3px;background:var(--bg);border:1px solid var(--sprint-line);padding:4px;border-radius:9px}
 .sprint-segments button{border:1px solid transparent;background:none;color:var(--text);font-size:13px;font-weight:650;border-radius:6px;padding:7px 11px}
@@ -365,21 +365,21 @@ body[data-mode=game] .btn.primary{background:#047857;border-color:#047857;color:
 .sprint-rules article,.sprint-explore a{display:block;border:1px solid var(--sprint-line);border-radius:12px;background:var(--paper);padding:20px;color:var(--text);text-decoration:none}
 .sprint-explore a:hover{border-color:var(--sprint-accent)}.sprint-explore h3{color:var(--sprint-accent)}
 .sprint-rules p,.sprint-explore p{font-size:14px;line-height:1.6;margin:8px 0 0;color:var(--sprint-muted)}
-@media(max-width:600px){body[data-mode=game] .hero{padding:16px}.sprint-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sprint-stats>div{border:0!important;padding:4px!important}.sprint-rules,.sprint-explore{grid-template-columns:1fr}.sprint-section{margin-top:36px}.sprint-arena{padding:20px 10px}.sprint-controls{gap:10px}.sprint-actions .btn{width:100%}.sprint-settings{gap:6px}}
+@media(max-width:600px){body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero{padding:16px}.sprint-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sprint-stats>div{border:0!important;padding:4px!important}.sprint-rules,.sprint-explore{grid-template-columns:1fr}.sprint-section{margin-top:36px}.sprint-arena{padding:20px 10px}.sprint-controls{gap:10px}.sprint-actions .btn{width:100%}.sprint-settings{gap:6px}}
 
 /* One active navigation indicator, never an underline plus an inset line. */
 @media screen{
 .navlinks>a[aria-current=page]{text-decoration:none;box-shadow:inset 0 -2px var(--accent);color:var(--accent)}
 .navlinks>a[aria-current=page]:hover{text-decoration:none}
-body[data-mode=game]{background:linear-gradient(115deg,#f8fcfa,#eaf8f1) top/100% 420px no-repeat,var(--bg)}
-body[data-mode=game][data-theme=dark]{background:linear-gradient(115deg,var(--bg),#203a2e) top/100% 420px no-repeat,var(--bg)}
-body[data-mode=game] main{max-width:1120px;padding:32px 24px 40px;flex:0 0 auto}
-body[data-mode=game] .hero{background:none;border:0;border-radius:0;padding:0;margin:0 0 20px;box-shadow:none}
-body[data-mode=game] .hero h1{font-size:clamp(32px,4vw,44px);margin:10px 0 6px;letter-spacing:-.035em}
-body[data-mode=game] .sprint-controls{margin-bottom:18px}
-body[data-mode=game] .sprint-controls .game-switch .btn{border-radius:7px}
-body[data-mode=game] .sprint-segments button[aria-pressed=true]{background:#047857;color:white;border-color:#047857}
-body[data-mode=game] main>.sprint-card{max-width:none;margin:0;padding:22px;border:1px solid var(--sprint-line);border-radius:12px;box-shadow:0 2px 8px #102b2405}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]){background:linear-gradient(115deg,#f8fcfa,#eaf8f1) top/100% 420px no-repeat,var(--bg)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark]{background:linear-gradient(115deg,var(--bg),#203a2e) top/100% 420px no-repeat,var(--bg)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main{max-width:1120px;padding:32px 24px 40px;flex:0 0 auto}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero{background:none;border:0;border-radius:0;padding:0;margin:0 0 20px;box-shadow:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero h1{font-size:clamp(32px,4vw,44px);margin:10px 0 6px;letter-spacing:-.035em}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-controls{margin-bottom:18px}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-controls .game-switch .btn{border-radius:7px}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-segments button[aria-pressed=true]{background:#047857;color:white;border-color:#047857}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main>.sprint-card{max-width:none;margin:0;padding:22px;border:1px solid var(--sprint-line);border-radius:12px;box-shadow:0 2px 8px #102b2405}
 .sprint-arena{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:16px 18px 24px;margin:20px 0 16px}
 .sprint-queue{flex:1;width:100%;flex-wrap:nowrap;align-content:center;gap:18px;overflow:hidden;margin-top:8px;min-height:110px}
 #game-word{flex:none;font-size:clamp(24px,3vw,34px);font-weight:600;border:1px solid #80cbb0;border-radius:999px;box-shadow:0 0 14px #04785715;padding:8px 18px}
@@ -387,13 +387,13 @@ body[data-mode=game] main>.sprint-card{max-width:none;margin:0;padding:22px;bord
 #game-upcoming span:nth-child(2){opacity:.8}#game-upcoming span:nth-child(3){opacity:.65}#game-upcoming span:nth-child(4){opacity:.45}
 .sprint-section{margin-top:40px}.sprint-section h2{font-size:22px;margin-bottom:16px}
 .sprint-rules article,.sprint-explore a{padding:18px;border-radius:12px}
-body[data-mode=game] main .sprint-explore a{text-decoration:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a{text-decoration:none}
 .sprint-card-icon{color:var(--sprint-accent);margin-bottom:10px}
 .sprint-rules h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
 .sprint-explore h3{font-size:16px;color:var(--sprint-ink);margin:0}
 .sprint-explore .sprint-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--sprint-accent)}
-body[data-mode=game] footer{margin-top:0;background:var(--paper)}
-@media(max-width:700px){body[data-mode=game] main{padding:20px 14px 32px}body[data-mode=game] main>.sprint-card{padding:14px}.sprint-queue{justify-content:flex-start;gap:10px}.sprint-arena{min-height:180px;padding-inline:10px}#game-word{max-width:70%;overflow-wrap:anywhere;padding:6px 10px;font-size:22px}#game-upcoming{font-size:19px;gap:12px}.sprint-section{margin-top:32px}.navlinks>a[aria-current=page]{box-shadow:none;background:var(--mint)}}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) footer{margin-top:0;background:var(--paper)}
+@media(max-width:700px){body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main{padding:20px 14px 32px}body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main>.sprint-card{padding:14px}.sprint-queue{justify-content:flex-start;gap:10px}.sprint-arena{min-height:180px;padding-inline:10px}#game-word{max-width:70%;overflow-wrap:anywhere;padding:6px 10px;font-size:22px}#game-upcoming{font-size:19px;gap:12px}.sprint-section{margin-top:32px}.navlinks>a[aria-current=page]{box-shadow:none;background:var(--mint)}}
 }
 
 /* Home Bento: scoped to the landing page, leaving individual tools intact. */
@@ -491,3 +491,21 @@ body[data-home=true] .mint-center .controls{padding-top:12px;border-top:1px soli
 body[data-home=true] .mint-center #typing-hint{flex-basis:100%;text-align:center;order:-1;padding:12px 0}
 body[data-home=true] .mint-directory .practice-guide{margin:16px 0 0;padding:0;font-size:14px}
 @media(max-width:600px){body[data-home=true] .bento-hero{padding:18px 0 24px}body[data-home=true] .mint-quest{min-height:200px}body[data-home=true] .mint-quest h3{font-size:16px}}
+
+body:is([data-mode=race],[data-mode=meteor],[data-mode=quest]) .navlinks>a[aria-current=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent);text-decoration:none}
+.arcade-tracks{width:100%;text-align:left;margin-bottom:20px}
+.arcade-tracks .skill-track-label{font-size:13px;font-weight:650;margin:8px 0 6px}
+.arcade-tracks .skill-track{height:12px;background:var(--border);border-radius:999px;overflow:hidden}
+.arcade-tracks .skill-track>div{height:100%;background:#047857;border-radius:999px;transition:width 80ms linear}
+.arcade-tracks #skill-ghost{background:#d97706}
+.arcade-tracks #skill-player[data-urgency=warning]{background:#d97706}
+.arcade-tracks #skill-player[data-urgency=danger]{background:#dc2626}
+.arcade-word{flex:none;font-size:clamp(24px,3vw,34px);font-weight:600;color:var(--sprint-accent);background:var(--mint);border:1px solid #80cbb0;border-radius:999px;padding:8px 18px;box-shadow:0 0 14px #04785715;max-width:100%;overflow-wrap:anywhere}
+.arcade-upcoming{display:flex;gap:18px;overflow:hidden;white-space:nowrap;min-width:0;color:var(--muted);font-size:clamp(18px,2.7vw,30px)}
+.arcade-upcoming span:nth-child(2){opacity:.8}.arcade-upcoming span:nth-child(3){opacity:.65}.arcade-upcoming span:nth-child(4){opacity:.45}
+#skill-hearts{display:flex;gap:5px;color:#dc2626;font-size:16px}#skill-hearts .lost{opacity:.2}
+#quest-phrase-label{font-size:12px;color:var(--muted);margin:20px 0 6px}
+.quest-phrase{font-size:clamp(20px,3vw,30px);line-height:1.6;padding:8px;overflow-wrap:anywhere;max-width:100%;color:var(--sprint-ink)}
+.quest-phrase .correct{color:#047857}.quest-phrase .wrong{color:#b91c1c;background:#fee2e2}.quest-phrase .cursor{border-left:2px solid #059669}
+@media(max-width:700px){.arcade-word{font-size:22px;padding:6px 10px;max-width:70%}.arcade-upcoming{gap:12px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){.arcade-tracks .skill-track>div{transition:none}}
