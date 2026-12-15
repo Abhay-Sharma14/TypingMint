@@ -1099,3 +1099,19 @@ body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sq
 body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-section:last-of-type{margin-bottom:0;padding-bottom:0}
 @media(max-width:767px){body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript])>main{padding:20px 16px 24px}body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .dev-card .sprint-stats>div{padding:6px 9px}body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .dev-card .sprint-stats>div:nth-child(5){margin-left:0}}
 }
+
+/* Targeted certificate landing polish. */
+@media screen{
+body[data-mode=paid-certificate] .cert-policy-link{white-space:nowrap}
+body[data-mode=paid-certificate] .cert-claim-link{color:#047857;font-weight:650;text-decoration:none}
+body[data-mode=paid-certificate] .cert-claim-link:hover{text-decoration:underline;text-underline-offset:3px}
+body[data-mode=paid-certificate][data-theme=dark] .cert-claim-link{color:#6ee7b7}
+body[data-mode=paid-certificate] .cert-benefit-grid article:nth-child(3){background:linear-gradient(135deg,#f97316,#f59e0b);color:#fff;text-shadow:0 1px 2px #78350f99}
+body[data-mode=paid-certificate] .cert-benefit-grid article:nth-child(3) :is(h3,p,a,svg){color:#fff}
+body[data-mode=paid-certificate] .cert-reference-preview{display:block;width:100%;height:auto;aspect-ratio:925/648;object-fit:contain;border-radius:4px}
+body[data-mode=paid-certificate] .cert-reference-preview[hidden],body[data-mode=paid-certificate] .cert-sample[hidden]{display:none!important}
+body[data-mode=paid-certificate] #cert-faq{margin-bottom:0;padding-bottom:0}
+body[data-mode=paid-certificate] #cert-faq details:last-child{margin-bottom:0}
+body[data-mode=paid-certificate]>main{flex:0 0 auto;min-height:0;padding-bottom:32px;margin-bottom:0}
+body[data-mode=paid-certificate]>footer{margin-top:auto;padding-bottom:32px}
+}
