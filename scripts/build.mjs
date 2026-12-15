@@ -68,3 +68,6 @@ for(const lang of Object.keys(websiteLanguages).filter(x=>x!=='en')){
   await mkdir(dir,{recursive:true});await writeFile(new URL('index.html',dir),html);
  }
 }
+
+// Preserve the existing assessment URL and provide a short public entry route.
+await mkdir(new URL('certificate/',out),{recursive:true});await writeFile(new URL('certificate/index.html',out),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><link rel="canonical" href="https://typingmint.com/certificate-assessment/"><meta http-equiv="refresh" content="0;url=/certificate-assessment/"><title>TypingMint Certificate</title></head><body><a href="/certificate-assessment/">Open TypingMint certificate</a></body></html>');
