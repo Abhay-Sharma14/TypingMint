@@ -32,7 +32,7 @@ function createRegionPicker(header,choose,getCountry){
 const locales=()=>navigator.languages||[navigator.language];
 export async function initGlobal(mode){
  const header=$('site-country');if(!header)return;
- const saved=validCountry(read()),cached=validCountry(read(true));let country=supportedCountries.includes(saved)?saved:({hi:'IN',bn:'IN',de:'DE'}[localeFromPath(location.pathname)]||'US'),manual=true,apply=()=>{},interacted=false;
+ const saved=validCountry(read());let country=({hi:'IN',bn:'IN',de:'DE'}[localeFromPath(location.pathname)]|| (supportedCountries.includes(saved)?saved:'US')),manual=true,apply=()=>{},interacted=false;
  const openPicker=createRegionPicker(header,choose,()=>country);
  function update(next){country=validCountry(next)||country;header.value=country;header.dataset.country=country;if(localeFromPath(location.pathname)==='en')$('site-country-flag').src=flagPath(country);applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);for(const el of document.querySelectorAll('main a[href="/exam-typing-practice/"],main a[href$="/exam-typing-practice/"]'))el.hidden=!showIndianExams(country);apply(country);document.dispatchEvent(new CustomEvent('typingmint:regionchange',{detail:{country}}))}
  function choose(next){manual=true;write(next);if(next!==country)update(next);const locale=localeFromPath(location.pathname);if(!countryPracticeLanguages(next).includes(locale))location.assign(localePath('en',location.pathname)+location.search);}
@@ -48,5 +48,5 @@ export async function initGlobal(mode){
  }
 
  update(country);
- if(!manual&&!cached){fetch('/api/country',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(data=>{const detected=validCountry(data?.country);if(detected&&!manual){write(detected,true);if(detected!==country&&!interacted)update(detected)}}).catch(()=>{})}
+
 }
