@@ -373,7 +373,7 @@ body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) 
 .navlinks>a[aria-current=page]:hover{text-decoration:none}
 body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]){background:linear-gradient(115deg,#f8fcfa,#eaf8f1) top/100% 420px no-repeat,var(--bg)}
 body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark]{background:linear-gradient(115deg,var(--bg),#203a2e) top/100% 420px no-repeat,var(--bg)}
-body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main{max-width:1120px;padding:32px 24px 40px;flex:0 0 auto}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main{max-width:1120px;padding:32px 24px 40px}
 body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero{background:none;border:0;border-radius:0;padding:0;margin:0 0 20px;box-shadow:none}
 body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .hero h1{font-size:clamp(32px,4vw,44px);margin:10px 0 6px;letter-spacing:-.035em}
 body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-controls{margin-bottom:18px}
@@ -399,7 +399,7 @@ body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) 
 /* Home Bento: scoped to the landing page, leaving individual tools intact. */
 body[data-home=true]{background:radial-gradient(ellipse at 12% 5%,#d8f5e8 0,transparent 38%),radial-gradient(ellipse at 85% 9%,#dbeafe 0,transparent 36%),radial-gradient(ellipse at 62% 0%,#fce5db 0,transparent 30%),radial-gradient(ellipse at 42% 20%,#ede9fe 0,transparent 36%),var(--bg)}
 body[data-home=true][data-theme=dark]{background:var(--bg)}
-body[data-home=true] main{max-width:1280px;padding:34px 24px 48px;flex:1 0 auto}
+body[data-home=true] main{max-width:1280px;padding:34px 24px 48px}
 body[data-home=true] .navlinks>a[aria-current=page]{background:#047857;color:white;border-radius:8px;padding:0 12px;box-shadow:none;text-decoration:none}
 .mint-streak{white-space:nowrap;border-radius:999px;background:linear-gradient(120deg,#ffedd5,#fde68a);color:#92400e;font-size:12px;font-weight:750;padding:7px 10px}
 body[data-home=true] .bento-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 0 24px;border:0;background:none;max-width:none;margin:0}
@@ -467,7 +467,7 @@ body[data-home=true] main .mint-directory-grid a{display:flex;justify-content:sp
 body[data-home=true] main .mint-directory-grid a[hidden]{display:none}
 .mint-directory-grid a:hover{color:var(--accent)}
 .mint-language-extra{margin-top:16px;font-size:14px}
-body[data-home=true] footer{flex:0 0 auto;margin:0;padding-bottom:0;background:var(--paper)}
+
 @media(max-width:1000px){.mint-quest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mint-streak{font-size:11px;padding:5px 7px}}
 @media(max-width:600px){body[data-home=true] main{padding:20px 14px 32px}.mint-center .typing-workspace{padding:14px}.mint-directory-grid{grid-template-columns:1fr}.mint-quest-grid{gap:8px}body[data-home=true] main .mint-quest{padding:14px;min-height:190px}.mint-quest h3{font-size:17px}.mint-center .metric{padding:6px 8px}.mint-center .metric:nth-child(3){margin-left:0}.mint-center .metric span,.mint-center .metric strong{font-size:11px}.mint-streak{max-width:100px;overflow:hidden;text-overflow:ellipsis}.mint-ad-slot[data-ad-slot=below-test-leaderboard]{display:none}}
 
@@ -511,21 +511,13 @@ body:is([data-mode=race],[data-mode=meteor],[data-mode=quest]) .navlinks>a[aria-
 @media(max-width:700px){.arcade-word{font-size:22px;padding:6px 10px;max-width:70%}.arcade-upcoming{gap:12px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){.arcade-tracks .skill-track>div{transition:none}}
 
-/* Homepage document flow: no trailing space after the footer. */
-@media screen{
-body[data-home=true]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;height:auto;margin:0;padding:0}
-body[data-home=true]>main{flex:1 0 auto}
-body[data-home=true]>footer{flex-shrink:0;margin-bottom:0;padding-bottom:0}
-body[data-home=true]>[hidden]{display:none!important}
-}
+
 
 /* Bento curriculum — reuse the homepage palette without affecting other tools. */
 @media screen{
-body[data-mode=lessons]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;background:radial-gradient(ellipse at 10% 0,#d1fae5,transparent 38%),radial-gradient(ellipse at 85% 0,#dbeafe,transparent 35%),radial-gradient(ellipse at 65% 8%,#ffedd5,transparent 30%),radial-gradient(ellipse at 48% 10%,#ede9fe,transparent 38%),var(--bg)}
+body[data-mode=lessons]{background:radial-gradient(ellipse at 10% 0,#d1fae5,transparent 38%),radial-gradient(ellipse at 85% 0,#dbeafe,transparent 35%),radial-gradient(ellipse at 65% 8%,#ffedd5,transparent 30%),radial-gradient(ellipse at 48% 10%,#ede9fe,transparent 38%),var(--bg)}
 body[data-mode=lessons][data-theme=dark]{background:var(--bg)}
-body[data-mode=lessons]>main{flex:1 0 auto;max-width:1120px;width:100%;margin:0 auto;padding:32px 24px 48px}
-body[data-mode=lessons]>footer{margin:0;padding-bottom:0;flex-shrink:0}
-body[data-mode=lessons]>[hidden]{display:none!important}
+body[data-mode=lessons]>main{max-width:1120px;width:100%;margin:0 auto;padding:32px 24px 48px}
 body[data-mode=lessons] .navlinks>a[aria-current=page]{background:#047857;color:#fff;border-radius:8px;box-shadow:none;text-decoration:none;padding-inline:12px}
 .lesson-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:24px;align-items:center;margin-bottom:24px}
 .lesson-hero h1{font-size:clamp(32px,4vw,48px);line-height:1.12;letter-spacing:-.04em;margin:10px 0}
@@ -577,7 +569,7 @@ body[data-mode=lessons] main .lesson-explore a{display:flex;flex-direction:colum
 body[data-mode=lessons] main .lesson-explore a:nth-child(2){background:linear-gradient(145deg,#ea580c,#be185d)}
 body[data-mode=lessons] main .lesson-explore a:nth-child(3){background:linear-gradient(145deg,#9333ea,#5b21b6)}
 .lesson-explore h3,.lesson-explore p{color:inherit;margin:0}.lesson-explore strong{margin-top:auto}
-body[data-lesson-zen=true]>header,body[data-lesson-zen=true]>footer,body[data-lesson-zen=true]>aside,body[data-lesson-zen=true] .lesson-hero,body[data-lesson-zen=true] .lesson-curriculum,body[data-lesson-zen=true] .lesson-support{display:none!important}
+body[data-lesson-zen=true]>header,body[data-lesson-zen=true]>footer,body[data-lesson-zen=true] #analytics-choice,body[data-lesson-zen=true] .lesson-hero,body[data-lesson-zen=true] .lesson-curriculum,body[data-lesson-zen=true] .lesson-support{display:none!important}
 body[data-lesson-zen=true]>main{display:flex;flex-direction:column;justify-content:center;min-height:0;padding-block:24px}
 body[data-lesson-zen=true] .lesson-card{width:100%;margin:0 auto}
 @media(max-width:700px){body[data-mode=lessons]>main{padding:20px 14px 32px}.lesson-hero,.lesson-guide-grid,.lesson-explore{grid-template-columns:1fr}.lesson-card{padding:14px}.lesson-hud{justify-content:flex-start}.lesson-card .training-key{min-height:25px;font-size:10px}.lesson-actions>div{width:100%}.lesson-actions .btn{flex:1}.lesson-support.section{margin-top:36px}}
@@ -602,3 +594,19 @@ body[data-lesson-zen=true] .lesson-card{width:100%;margin:0 auto}
 @media(min-width:761px) and (max-width:1150px){.mega-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
 @media(max-width:760px){.nav-tools-panel{padding:14px 10px;border-radius:16px}.mega-columns{grid-template-columns:1fr;gap:12px}.mega-footer{align-items:flex-start;flex-wrap:wrap}.navlinks .nav-tools-panel .mega-links a.mega-item{padding:7px 4px}.mega-copy small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.navlinks .nav-tools-panel .mega-item{transition:none}}
+
+/* Shared screen-only document shell. Footer padding belongs INSIDE the footer. */
+@media screen{
+html,body{height:auto;min-height:100%;margin:0;padding:0}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body>header{flex:0 0 auto}
+body>main{flex:1 0 auto;min-height:0;width:100%;margin:0 auto}
+body>footer{flex:0 0 auto;margin:0;padding:0 0 32px;background:var(--paper)}
+body>footer .foot{margin:0 auto;padding-bottom:0}
+body>footer .footer-links a{color:var(--muted);text-decoration:none;font-weight:400;transition:color .15s ease;text-underline-offset:3px;text-decoration-thickness:1px}
+body>footer .footer-links a:hover,body>footer .footer-links a:focus-visible{color:#047857;text-decoration:underline}
+body[data-theme=dark]>footer .footer-links a:hover,body[data-theme=dark]>footer .footer-links a:focus-visible{color:var(--accent)}
+[hidden],dialog:not([open]),.mint-ad-slot[aria-hidden=true],.mint-ad-slot[data-enabled=false]{display:none!important}
+body>script,body>template{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){body>footer .footer-links a{transition:none}}
