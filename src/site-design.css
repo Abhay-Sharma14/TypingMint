@@ -250,7 +250,11 @@ body[data-theme=dark] .path-games{--path-bg:#402d28;--path-ink:#ffd5c5;--path-bo
  #picker-website-list{display:grid;grid-template-columns:1fr;gap:4px;max-height:none}
  #picker-website-list .region-option{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:40px}
  #picker-website-list .language-selected{margin-inline-start:auto;color:var(--accent,#087653)}
- #tool-region-dialog{width:min(430px,calc(100vw - 32px));max-height:80dvh;border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);overflow:auto}
+ #tool-region-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(430px,calc(100vw - 32px));max-height:min(80dvh,640px);border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--paper,#fff);color:var(--text);overflow:hidden;box-shadow:0 18px 60px #0003}
+ #tool-region-dialog::backdrop{background:rgba(16,36,31,.42)}
+ #tool-region-dialog .region-dialog-head{margin:0 0 12px}
+ #tool-region-dialog #region-results{max-height:calc(min(80dvh,640px) - 85px);overflow-y:auto;overscroll-behavior:contain}
+ #tool-region-dialog .region-option{min-width:0;white-space:normal;overflow-wrap:anywhere}
  #tool-region-dialog #region-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  @media(max-width:480px){.nav-actions #site-country{padding:0 7px;max-width:105px;font-size:11px}#tool-region-dialog #region-results{grid-template-columns:1fr}}
  @media(max-width:340px){#site-country-label{display:none}}
