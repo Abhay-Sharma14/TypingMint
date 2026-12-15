@@ -582,3 +582,23 @@ body[data-lesson-zen=true]>main{display:flex;flex-direction:column;justify-conte
 body[data-lesson-zen=true] .lesson-card{width:100%;margin:0 auto}
 @media(max-width:700px){body[data-mode=lessons]>main{padding:20px 14px 32px}.lesson-hero,.lesson-guide-grid,.lesson-explore{grid-template-columns:1fr}.lesson-card{padding:14px}.lesson-hud{justify-content:flex-start}.lesson-card .training-key{min-height:25px;font-size:10px}.lesson-actions>div{width:100%}.lesson-actions .btn{flex:1}.lesson-support.section{margin-top:36px}}
 }
+
+/* Shared Bento mega-menu — no external icon assets or runtime dependencies. */
+.nav-tools-panel{border-radius:16px;padding:24px;box-shadow:0 18px 48px #102a2426;border:1px solid var(--border);background:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa,#9333ea) top/100% 4px no-repeat,var(--paper)}
+.mega-columns{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.mega-heading{margin:0 0 12px;font-size:11px;letter-spacing:.07em}
+.navlinks .nav-tools-panel .mega-links a.mega-item{display:flex;align-items:center;gap:10px;padding:8px;margin:0;min-height:54px;border-radius:10px;transition:background .15s,color .15s;box-shadow:none;text-decoration:none}
+.mega-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:#d1fae5;color:#047857}
+.mega-icon.blue{background:#dbeafe;color:#1d4ed8}.mega-icon.amber{background:#fef3c7;color:#b45309}.mega-icon.rose{background:#ffe4e6;color:#be123c}.mega-icon.teal{background:#ccfbf1;color:#0f766e}.mega-icon.orange{background:#ffedd5;color:#c2410c}.mega-icon.indigo{background:#e0e7ff;color:#4338ca}.mega-icon.sky{background:#e0f2fe;color:#0369a1}.mega-icon.purple{background:#f3e8ff;color:#7e22ce}.mega-icon.coral{background:#ffe4df;color:#c2413a}.mega-icon.slate{background:#e2e8f0;color:#475569}
+.mega-copy{display:grid;gap:3px;min-width:0}.mega-copy strong{font-size:14px;font-weight:600;line-height:1.3;color:var(--text)}.mega-copy small{font-size:12px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.navlinks .nav-tools-panel .mega-item:hover,.navlinks .nav-tools-panel .mega-item:focus-visible,.navlinks .nav-tools-panel .mega-item[aria-current=page]{background:var(--mint)}
+.mega-item:hover strong,.mega-item:focus-visible strong,.mega-item[aria-current=page] strong{color:var(--accent)}
+.navlinks .nav-tools-panel .mega-item[hidden],.nav-tools-panel .mega-group[hidden]{display:none!important}
+.navlinks .nav-tools-panel a.mega-feature{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#9333ea,#5b21b6);color:white;border-radius:12px;margin:12px 0 0;padding:14px;min-height:76px;white-space:normal;text-decoration:none;box-shadow:none}
+.mega-feature-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:10px;background:#ffffff24}
+.mega-feature strong,.mega-feature small{display:block;color:white;line-height:1.4}.mega-feature strong{font-size:14px}.mega-feature small{font-size:12px;margin-top:4px}
+.navlinks .nav-tools-panel a.mega-feature:hover,.navlinks .nav-tools-panel a.mega-feature:focus-visible{background:linear-gradient(135deg,#7e22ce,#4c1d95);color:white}
+.mega-footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--border)}
+@media(min-width:761px) and (max-width:1150px){.mega-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+@media(max-width:760px){.nav-tools-panel{padding:14px 10px;border-radius:16px}.mega-columns{grid-template-columns:1fr;gap:12px}.mega-footer{align-items:flex-start;flex-wrap:wrap}.navlinks .nav-tools-panel .mega-links a.mega-item{padding:7px 4px}.mega-copy small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.navlinks .nav-tools-panel .mega-item{transition:none}}
