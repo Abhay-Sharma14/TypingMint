@@ -1,12 +1,6 @@
 import {websiteLanguages,localeFromPath,localePath,basePath,uiText,displayName} from './i18n.mjs';
 import {flagPath,languageFlag,languageName,practiceHref} from './picker.mjs';
-import {createRegionalTest} from './regional-test-ui.mjs';
-import {regionalDrill} from './regional.mjs';
-import {detailedStats,renderDetails} from './practice-stats.mjs';
 import {countryLanguages,validCountry,showIndianExams,nameFor,resolveRegion,applyRegionVisibility,priorityLanguages,practiceLanguages,practiceDefault,languagePassages,flagFor,searchCountries} from './global.mjs';
-import {practiceScore,graphemes,normalize,historyEntry} from './engine.mjs';
-import {practiceInput} from './assisted.mjs';
-import {trackCompletion} from './analytics.mjs';
 const $=id=>document.getElementById(id),key='typingmint.region.v1';
 function read(session=false){try{return (session?sessionStorage:localStorage).getItem(key)}catch{return null}}
 function write(v,session=false){try{(session?sessionStorage:localStorage).setItem(key,v)}catch{}}
@@ -32,7 +26,7 @@ function createRegionPicker(header,choose,getCountry){
 }
  
 const locales=()=>navigator.languages||[navigator.language];
-export function initGlobal(mode){
+export async function initGlobal(mode){
  const header=$('site-country');if(!header)return;
  const saved=validCountry(read()),cached=validCountry(read(true));let country=resolveRegion(saved,cached,locales()),manual=!!saved,apply=()=>{},interacted=false;
  const openPicker=createRegionPicker(header,choose,()=>country);
@@ -40,6 +34,7 @@ export function initGlobal(mode){
  function choose(next){manual=true;write(next);if(next!==country)update(next);}
  const home=$('home-language');if(home){apply=next=>{fillLanguages(home,next);home.value=practiceDefault(next,locales())};home.onchange=()=>{interacted=true};$('home-language-open').onclick=()=>{location.href=home.value==='hi'?'/hindi-typing-practice/':'/multilingual-typing-practice/?lang='+encodeURIComponent(home.value)}}
  if(mode==='global'){
+ const [{createRegionalTest},{regionalDrill}]=await Promise.all([import('./regional-test-ui.mjs'),import('./regional.mjs')]);
  const region=$('global-country'),lang=$('global-language'),source=$('global-source'),script=$('global-script'),drill=$('global-drill'),test=createRegionalTest(false,()=>{interacted=true});let selected='',passageIndex=0,initialLanguage=new URLSearchParams(location.search).get('lang'),applied=false;region.onclick=()=>openPicker(true,region);
  const passages=()=>regionalDrill(selected,drill.value,script.value);
  function load(){selected=lang.value;source.value='';passageIndex=0;$('global-script-label').hidden=selected!=='zh';const p=passages();$('global-sample').disabled=!p.length;$('global-custom-panel').open=!p.length;$('global-note').textContent=p.length?'Choose a duration and input method. Starter passages may need native-language review.':'Custom text mode: add your own passage in any language.';test.load(selected,p,{script:script.value})}
