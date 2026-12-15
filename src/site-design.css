@@ -819,3 +819,43 @@ body main .studio-explore a:nth-child(3){background:linear-gradient(145deg,#9333
 .studio-explore h3,.studio-explore p{color:inherit;margin:0}.studio-explore strong{margin-top:auto}
 @media(max-width:767px){body[data-mode=language-studio]>main{padding:20px 16px 28px}.studio-bento{padding:14px}.studio-feature-grid,.studio-explore{grid-template-columns:1fr;gap:14px}.studio-toolbar .studio-private{margin-left:0}.studio-support.section{margin-top:32px}.studio-bento #studio-output{min-height:180px}}
 }
+
+/* Arcade Bento palette: paint-only overrides, retaining shared game geometry. */
+@media screen{
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]){background:radial-gradient(ellipse at 10% 0,#d1fae5,transparent 55%) top/100% 420px no-repeat,radial-gradient(ellipse at 92% 0,#dbeafe,transparent 58%) top/100% 420px no-repeat,radial-gradient(ellipse at 65% 8%,#ffedd5,transparent 58%) top/100% 420px no-repeat,radial-gradient(ellipse at 44% 18%,#ede9fe,transparent 70%) top/100% 420px no-repeat,var(--bg)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark]{background:radial-gradient(ellipse at 12% 0,#164e3c,transparent 65%) top/100% 420px no-repeat,radial-gradient(ellipse at 85% 0,#283759,transparent 70%) top/100% 420px no-repeat,var(--bg)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) #site-navlinks>a:is([aria-current=page],[aria-current=true]){background:#047857;color:#fff;border-radius:8px;box-shadow:none;text-decoration:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a[href="/typing-games/"]:not([aria-current=page]){background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a[href="/typing-race/"]:not([aria-current=page]){background:#f0f9ff;color:#0369a1;border-color:#bae6fd}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a[href="/word-meteor/"]:not([aria-current=page]){background:#fffbeb;color:#b45309;border-color:#fde68a}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a[href="/typing-accuracy-game/"]:not([aria-current=page]){background:#faf5ff;color:#7e22ce;border-color:#e9d5ff}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a[aria-current=page]{background:#047857;color:#fff;border-color:#047857;text-decoration:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .game-switch a:hover{box-shadow:inset 0 0 0 1px currentColor}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main>.sprint-card{position:relative;overflow:hidden}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main>.sprint-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#10b981,#0ea5e9,#a855f7);pointer-events:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stats>div:nth-child(1){--stat-accent:#b45309;--stat-tint:#fef3c7}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stats>div:nth-child(2){--stat-accent:#047857;--stat-tint:#d1fae5}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stats>div:nth-child(3){--stat-accent:#e11d48;--stat-tint:#ffe4e6}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stats>div:nth-child(4){--stat-accent:#4f46e5;--stat-tint:#e0e7ff}
+body[data-mode=quest] .sprint-stats>div:nth-child(1){--stat-accent:#047857;--stat-tint:#d1fae5}
+body[data-mode=quest] .sprint-stats>div:nth-child(2){--stat-accent:#e11d48;--stat-tint:#ffe4e6}
+body[data-mode=quest] .sprint-stats>div:nth-child(3){--stat-accent:#b45309;--stat-tint:#fef3c7}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stat-label .sprint-icon{box-sizing:content-box;width:16px;height:16px;padding:3px;border-radius:7px;background:var(--stat-tint);color:var(--stat-accent);flex:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-stats strong{color:var(--stat-accent)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .sprint-stats>div:nth-child(1) strong{color:#fbbf24}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .sprint-stats>div:nth-child(2) strong{color:#6ee7b7}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .sprint-stats>div:nth-child(3) strong{color:#fda4af}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .sprint-stats>div:nth-child(4) strong{color:#a5b4fc}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-arena{background:#f8fafc}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest])[data-theme=dark] .sprint-arena{background:var(--bg)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) :is(#game-word,.arcade-word){background:#ecfdf5;border-color:#34d399;color:#047857;box-shadow:0 2px 9px #0478571c}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-rules article:first-child{background:#f0f9ff;border-color:#e0f2fe;color:#075985}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-rules article:nth-child(2){background:#faf5ff;border-color:#f3e8ff;color:#6b21a8}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-rules article h3,body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-rules article p,body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-rules article .sprint-icon{color:inherit}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a{background:linear-gradient(135deg,#2563eb,#4f46e5);border-color:transparent;color:#fff;text-decoration:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a:nth-child(2){background:linear-gradient(135deg,#047857,#0f766e)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a:nth-child(3){background:linear-gradient(135deg,#9333ea,#6d28d9)}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-explore a h3,body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-explore a p,body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) .sprint-explore .sprint-card-top{color:#fff;text-decoration:none}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a:hover{filter:brightness(.94);border-color:transparent}
+body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) main .sprint-explore a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+}
