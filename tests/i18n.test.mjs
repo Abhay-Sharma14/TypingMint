@@ -30,7 +30,7 @@ test('all website locales cover the same homepage feature and tool copy',()=>{
 test('localized homepage cards and directory do not fall back to English',async()=>{
  for(const lang of ['hi','bn','de']){
   const html=await readFile(new URL('../dist/'+lang+'/index.html',import.meta.url),'utf8');
-  for(const key of ['Learn touch typing','Type in your language','Put your skills on record','Make practice fun','Explore typing tools','Custom text','Weak-key drills','English passages','Personal bests and achievements.']){
+  for(const key of ['Touch Typing Quest','Regional Languages','TypingMint Certificate (₹99)','Arcade Games','Explore typing tools','Custom Text','Weak-key Drills','Passages','Your Stats','Level up your typing speed.']){
    assert.ok(html.includes(translate(lang,key)),lang+': '+key);
    assert.ok(!html.includes('>'+key+'<'),lang+': English fallback '+key);
   }
