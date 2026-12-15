@@ -1115,3 +1115,17 @@ body[data-mode=paid-certificate] #cert-faq details:last-child{margin-bottom:0}
 body[data-mode=paid-certificate]>main{flex:0 0 auto;min-height:0;padding-bottom:32px;margin-bottom:0}
 body[data-mode=paid-certificate]>footer{margin-top:auto;padding-bottom:32px}
 }
+
+/* Certificate FAQ: native accessible disclosure with a custom chevron. */
+@media screen{
+body[data-mode=paid-certificate] .cert-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;cursor:pointer}
+body[data-mode=paid-certificate] .cert-faq summary::-webkit-details-marker{display:none}
+body[data-mode=paid-certificate] .cert-faq summary::marker{content:""}
+body[data-mode=paid-certificate] .cert-faq summary:focus-visible{outline:2px solid #047857;outline-offset:4px;border-radius:4px}
+.cert-faq-chevron{flex:0 0 20px;color:#64748b;transition:transform .2s ease}
+.cert-faq details[open] .cert-faq-chevron{transform:rotate(180deg);color:#047857}
+body[data-mode=paid-certificate] .cert-faq-policy{color:#047857;font-weight:500;text-decoration:none}
+body[data-mode=paid-certificate] .cert-faq-policy:hover{text-decoration:underline;text-underline-offset:3px}
+body[data-theme=dark][data-mode=paid-certificate] .cert-faq-policy{color:#6ee7b7}
+@media(prefers-reduced-motion:reduce){.cert-faq-chevron{transition:none}}
+}
