@@ -1,6 +1,6 @@
 export const MIN_DURATION=10,MAX_DURATION=3600;
-export const PRESET_DURATIONS=Object.freeze([15,30,60,120,300,600]);
+export const PRESET_DURATIONS=Object.freeze([15,30,60,120,180,300,600]);
 export function validDuration(n){return Number.isInteger(n)&&n>=MIN_DURATION&&n<=MAX_DURATION}
 export function customDuration(minutes,seconds){if(typeof minutes!=='string'||typeof seconds!=='string'||!/^\d+$/.test(minutes.trim())||!/^\d+$/.test(seconds.trim()))return null;const m=Number(minutes),s=Number(seconds),n=m*60+s;return Number.isInteger(m)&&m>=0&&Number.isInteger(s)&&s>=0&&s<60&&validDuration(n)?n:null}
 export function durationLabel(n){return n<60?n+'s':n%60===0?n/60+'m':Math.floor(n/60)+'m '+n%60+'s'}
-export function extendWords(target,typedLength,pool,random=Math.random){if(target.length-typedLength>500)return target;const extra=Array.from({length:250},()=>pool[Math.floor(random()*pool.length)]).join(' ');return target?target+' '+extra:extra}
+export function extendWords(target,typedLength,pool,random=Math.random){if(target.length-typedLength>500)return target;const unique=[...new Set(pool)].filter(Boolean);if(!unique.length)return target;const recent=target.trim().split(/\s+/).filter(Boolean).slice(-15),next=[];for(let i=0;i<250;i++){let available=unique.filter(w=>!recent.includes(w));if(!available.length)available=unique.filter(w=>w!==recent.at(-1));if(!available.length)available=unique;const w=available[Math.min(available.length-1,Math.floor(random()*available.length))];next.push(w);recent.push(w);if(recent.length>15)recent.shift();}const extra=next.join(' ');return target?target+' '+extra:extra}
