@@ -28,6 +28,13 @@ export const lessons=[
     "text": "aaa ;;; a;a ;a; asdf jkl; dad; salad;"
   },
   {
+    "id": "home-center",
+    "level": "Beginner",
+    "title": "G and H – center keys",
+    "hint": "Reach G with your left index finger and H with your right index finger.",
+    "text": "ggg hhh ghg hgh fgf jhj gfj hjf"
+  },
+  {
     "id": "home-row",
     "level": "Beginner",
     "title": "Complete home row",
@@ -35,11 +42,18 @@ export const lessons=[
     "text": "asdf jkl; fdsa ;lkj a sad lad falls; add a flask"
   },
   {
+    "id": "top-middle",
+    "level": "Intermediate",
+    "title": "E and I – middle fingers",
+    "hint": "Reach E and I with your middle fingers, then return home.",
+    "text": "eee iii eie iei ded kik fie die ike"
+  },
+  {
     "id": "top-row",
     "level": "Intermediate",
-    "title": "Top row letters",
+    "title": "R and U – top row",
     "hint": "Reach upward from the home row and return after each key.",
-    "text": "qwerty uiop poiuy trewq quiet power writer type quite"
+    "text": "rrr uuu rur uru frf juj red fur rude qwerty uiop"
   },
   {
     "id": "bottom-row",
@@ -47,13 +61,6 @@ export const lessons=[
     "title": "Bottom row letters",
     "hint": "Reach downward with the assigned finger, then return home.",
     "text": "zxcv bnm mnb vcxz mix calm move vivid zoom"
-  },
-  {
-    "id": "common-words",
-    "level": "Intermediate",
-    "title": "Common words",
-    "hint": "Try to maintain a consistent rhythm across words.",
-    "text": "the quick brown fox jumps over the lazy dog and then runs home"
   },
   {
     "id": "capitals",
@@ -68,13 +75,6 @@ export const lessons=[
     "title": "Numbers and punctuation",
     "hint": "Reach the number row carefully and use the appropriate Shift key.",
     "text": "Order 128 costs $42.50; delivery is on 12/08/2026!"
-  },
-  {
-    "id": "sentences",
-    "level": "Advanced",
-    "title": "Sentence fluency",
-    "hint": "Read ahead while maintaining accuracy and a relaxed posture.",
-    "text": "A steady typing rhythm helps you work with confidence. Take a short break when your hands feel tired."
   },
   {
     "id": "symbols",
