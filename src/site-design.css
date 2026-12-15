@@ -749,3 +749,28 @@ body[data-mode=lessons][data-lesson-zen=true]>main{display:flex;justify-content:
 #site-navlinks>a:is([aria-current=page],[aria-current=true]):hover,#site-navlinks>a:is([aria-current=page],[aria-current=true]):focus-visible{background:#035e43;color:#fff;text-decoration:none;box-shadow:none}
 @media(max-width:767px){body[data-mode=lessons]>main{padding-inline:16px}.lesson-guide-grid,.lesson-explore{grid-template-columns:1fr}.lesson-hero{grid-template-columns:1fr}}
 }
+
+/* Developer reference layout: one centered content axis, light editor, compact footer. */
+@media screen{
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript])>main{box-sizing:border-box;max-width:1024px;width:100%;padding:32px 24px 28px;min-height:0;flex:1 0 auto}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript])>main>:is(.hero,.sprint-controls,.dev-card,.sprint-section){box-sizing:border-box;width:100%;max-width:none;margin-inline:auto;min-width:0}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .heading-copy,body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .heading-copy p{max-width:none}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .tool-back{color:var(--accent);text-decoration:none}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .dev-card{padding:20px;border-radius:12px}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-section{margin-top:36px}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-section:last-of-type{margin-bottom:0}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-explore a{color:var(--text);text-decoration:none}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-explore a h3,body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-explore a p{text-decoration:none}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-explore a:hover{border-color:var(--accent)}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .dev-icon{color:#047857;font-size:19px}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-card-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted)}
+.dev-editor[data-editor-theme=light]{--editor-bg:#f7faf9;--editor-bar:#f2f6f4;--editor-ink:#263b36;--editor-muted:#64748b;--editor-border:#dce5e0;--editor-keyword:#047857;--editor-string:#a16207;--editor-number:#0369a1}
+.dev-editor .dev-prompt{height:clamp(180px,28vh,260px);position:relative;z-index:0}
+.dev-editor .dev-editor-bar{padding:9px 12px}
+.dev-editor #dev-clock{background:#e7f4ed;color:#047857;border-radius:999px;padding:4px 9px;font-weight:600}
+.dev-editor .dev-line:has(.cursor){background:#e9f2ed}
+.dev-canvas #typing-input{position:absolute;inset:0;z-index:1;pointer-events:auto}
+.dev-editor-bar{position:relative;z-index:2}
+body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-controls .game-switch{margin-bottom:0}
+@media(max-width:700px){body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript])>main{padding:20px 14px 24px}body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .dev-card{padding:14px}body:is([data-mode=java],[data-mode=javascript],[data-mode=python],[data-mode=sql],[data-mode=typescript]) .sprint-section{margin-top:28px}.dev-editor .dev-prompt{height:220px}}
+}
