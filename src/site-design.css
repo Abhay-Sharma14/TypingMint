@@ -469,3 +469,25 @@ body[data-home=true] main .mint-directory-grid a[hidden]{display:none}
 body[data-home=true] footer{margin-top:0;background:var(--paper)}
 @media(max-width:1000px){.mint-quest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mint-streak{font-size:11px;padding:5px 7px}}
 @media(max-width:600px){body[data-home=true] main{padding:20px 14px 32px}.mint-center .typing-workspace{padding:14px}.mint-directory-grid{grid-template-columns:1fr}.mint-quest-grid{gap:8px}body[data-home=true] main .mint-quest{padding:14px;min-height:190px}.mint-quest h3{font-size:17px}.mint-center .metric{padding:6px 8px}.mint-center .metric:nth-child(3){margin-left:0}.mint-center .metric span,.mint-center .metric strong{font-size:11px}.mint-streak{max-width:100px;overflow:hidden;text-overflow:ellipsis}.mint-ad-slot[data-ad-slot=below-test-leaderboard]{display:none}}
+
+/* Vibrant reference refinements: shared content width, airy canvas and saturated cards. */
+body[data-home=true] .bento-hero{padding:32px 0 36px}
+body[data-home=true] .bento-hero h1{max-width:620px;margin:0 auto 12px;font-size:clamp(36px,5vw,62px);line-height:1.04;position:relative}
+body[data-home=true] .bento-hero h1::after{content:"✦";color:#eab308;font-size:.42em;vertical-align:top;margin-left:.2em}
+body[data-home=true] .mint-quests,body[data-home=true] .mint-directory{max-width:896px;margin:48px auto 0}
+.mint-quest.blue{background:linear-gradient(145deg,#468cff,#2563eb)}
+.mint-quest.teal{background:linear-gradient(145deg,#10b981,#047857)}
+.mint-quest.purple{background:linear-gradient(145deg,#a855f7,#7c3aed)}
+.mint-quest.coral{background:linear-gradient(145deg,#f97355,#db2777)}
+.mint-quest-icon{font-size:26px;line-height:1.1}
+body[data-home=true] .mint-quest h3{font-size:18px}
+body[data-home=true] .mint-quest{min-height:218px}
+.mint-inline-canvas #prompt{border:0;background:transparent;padding:12px 4px}
+.mint-center .metric{background:#047857;color:#fff}
+.mint-center .metric:nth-child(2){background:#4338ca;color:#fff}
+.mint-center .metric:nth-child(3){background:#b45309;color:#fff}
+body[data-home=true] .mint-center .controls{padding-top:12px;border-top:1px solid var(--border)}
+.mint-shortcut{font-size:12px;color:var(--muted)}
+body[data-home=true] .mint-center #typing-hint{flex-basis:100%;text-align:center;order:-1;padding:12px 0}
+body[data-home=true] .mint-directory .practice-guide{margin:16px 0 0;padding:0;font-size:14px}
+@media(max-width:600px){body[data-home=true] .bento-hero{padding:18px 0 24px}body[data-home=true] .mint-quest{min-height:200px}body[data-home=true] .mint-quest h3{font-size:16px}}
