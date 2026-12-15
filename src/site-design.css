@@ -399,14 +399,15 @@ body:is([data-mode=game],[data-mode=race],[data-mode=meteor],[data-mode=quest]) 
 /* Home Bento: scoped to the landing page, leaving individual tools intact. */
 body[data-home=true]{background:radial-gradient(ellipse at 12% 5%,#d8f5e8 0,transparent 38%),radial-gradient(ellipse at 85% 9%,#dbeafe 0,transparent 36%),radial-gradient(ellipse at 62% 0%,#fce5db 0,transparent 30%),radial-gradient(ellipse at 42% 20%,#ede9fe 0,transparent 36%),var(--bg)}
 body[data-home=true][data-theme=dark]{background:var(--bg)}
-body[data-home=true] main{max-width:1280px;padding:34px 24px 48px;flex:0 0 auto}
+body[data-home=true] main{max-width:1280px;padding:34px 24px 48px;flex:1 0 auto}
 body[data-home=true] .navlinks>a[aria-current=page]{background:#047857;color:white;border-radius:8px;padding:0 12px;box-shadow:none;text-decoration:none}
 .mint-streak{white-space:nowrap;border-radius:999px;background:linear-gradient(120deg,#ffedd5,#fde68a);color:#92400e;font-size:12px;font-weight:750;padding:7px 10px}
-body[data-home=true] .bento-hero{display:block;text-align:center;padding:14px 0 24px;border:0;background:none;max-width:none;margin:0}
-.bento-hero .heading-copy{max-width:none}
+body[data-home=true] .bento-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 0 24px;border:0;background:none;max-width:none;margin:0}
+body[data-home=true] .bento-hero .heading-copy{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:none}
 .bento-hero h1{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1.12;margin:0 0 12px;color:var(--text)}
 .bento-hero h1 span{color:#059669;font-size:.65em}
-.bento-hero p{margin:0;color:var(--muted);font-size:16px}
+body[data-home=true] .bento-hero p{width:100%;max-width:36rem;margin:0 auto;text-align:center;color:#4b5563;font-size:16px}
+body[data-home=true][data-theme=dark] .bento-hero p{color:var(--muted)}
 .mint-arena{display:flex;justify-content:center;align-items:flex-start;gap:16px}
 .mint-center{width:100%;max-width:896px;min-width:0}
 .mint-center .typing-workspace{position:relative;overflow:hidden;border-radius:16px;border:1px solid var(--border);background:var(--paper);padding:25px;box-shadow:0 12px 36px #1234250b;margin:0}
@@ -466,7 +467,7 @@ body[data-home=true] main .mint-directory-grid a{display:flex;justify-content:sp
 body[data-home=true] main .mint-directory-grid a[hidden]{display:none}
 .mint-directory-grid a:hover{color:var(--accent)}
 .mint-language-extra{margin-top:16px;font-size:14px}
-body[data-home=true] footer{margin-top:0;background:var(--paper)}
+body[data-home=true] footer{flex:0 0 auto;margin:0;padding-bottom:0;background:var(--paper)}
 @media(max-width:1000px){.mint-quest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mint-streak{font-size:11px;padding:5px 7px}}
 @media(max-width:600px){body[data-home=true] main{padding:20px 14px 32px}.mint-center .typing-workspace{padding:14px}.mint-directory-grid{grid-template-columns:1fr}.mint-quest-grid{gap:8px}body[data-home=true] main .mint-quest{padding:14px;min-height:190px}.mint-quest h3{font-size:17px}.mint-center .metric{padding:6px 8px}.mint-center .metric:nth-child(3){margin-left:0}.mint-center .metric span,.mint-center .metric strong{font-size:11px}.mint-streak{max-width:100px;overflow:hidden;text-overflow:ellipsis}.mint-ad-slot[data-ad-slot=below-test-leaderboard]{display:none}}
 
@@ -509,3 +510,11 @@ body:is([data-mode=race],[data-mode=meteor],[data-mode=quest]) .navlinks>a[aria-
 .quest-phrase .correct{color:#047857}.quest-phrase .wrong{color:#b91c1c;background:#fee2e2}.quest-phrase .cursor{border-left:2px solid #059669}
 @media(max-width:700px){.arcade-word{font-size:22px;padding:6px 10px;max-width:70%}.arcade-upcoming{gap:12px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){.arcade-tracks .skill-track>div{transition:none}}
+
+/* Homepage document flow: no trailing space after the footer. */
+@media screen{
+body[data-home=true]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;height:auto;margin:0;padding:0}
+body[data-home=true]>main{flex:1 0 auto}
+body[data-home=true]>footer{flex-shrink:0;margin-bottom:0;padding-bottom:0}
+body[data-home=true]>[hidden]{display:none!important}
+}
