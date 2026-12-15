@@ -1006,3 +1006,38 @@ body[data-mode=paid-certificate] .cert-benefit-grid article a:hover{text-decorat
 body[data-mode=paid-certificate] .cert-faq details{border:1px solid var(--border);border-radius:12px;background:var(--paper);padding:14px 16px;margin:8px 0}
 body[data-mode=paid-certificate] .cert-region-note{font-size:12px;line-height:1.5;margin:8px 0}
 }
+
+/* Shared duration pages; homepage and other practice tools retain their layout. */
+@media screen{
+body[data-mode=words]:not([data-home=true]){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 10% 0,#d1fae5,transparent 55%) top/100% 420px no-repeat,radial-gradient(ellipse at 92% 0,#dbeafe,transparent 58%) top/100% 420px no-repeat,radial-gradient(ellipse at 65% 8%,#ffedd5,transparent 58%) top/100% 420px no-repeat,radial-gradient(ellipse at 44% 18%,#ede9fe,transparent 70%) top/100% 420px no-repeat,var(--bg)}
+body[data-mode=words]:not([data-home=true])[data-theme=dark]{background:var(--bg)}
+body[data-mode=words]:not([data-home=true])>main{box-sizing:border-box;width:100%;max-width:1024px;padding:32px 24px 40px;min-height:0;flex:1 0 auto}
+body[data-mode=words]:not([data-home=true])>main>:is(.hero,.timed-bento-card,.utility-support){box-sizing:border-box;width:100%;max-width:none;margin-inline:auto}
+body[data-mode=words]:not([data-home=true])>footer{flex:0 0 auto;height:auto;overflow:visible;padding-bottom:32px;margin-bottom:0}
+.timed-hero{background:none;border:0;box-shadow:none;padding:0;margin-bottom:24px}
+.timed-hero h1{font-size:clamp(32px,4vw,44px);letter-spacing:-.035em;margin:10px 0 6px}
+.timed-bento-card{position:relative;border-radius:16px;padding:24px;background:var(--paper);overflow:hidden}
+.timed-bento-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#10b981,#0ea5e9,#a855f7);pointer-events:none}
+.timed-bento-card .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.timed-bento-card .mint-modes,.timed-bento-card .durations{display:flex;flex-wrap:wrap;gap:5px}
+.timed-bento-card .mint-mode,.timed-bento-card .durations .btn{font-size:12px;min-height:32px;padding:5px 9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);cursor:pointer}
+.timed-bento-card :is(.mint-mode,.durations .btn)[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}
+.timed-bento-card .tool-label,.timed-bento-card .test-type{display:none}
+.timed-bento-card .timed-hud{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:20px 0 12px;padding:0}
+.timed-hud .metric{display:flex;align-items:center;gap:6px;flex:0 1 auto;padding:7px 12px;border:0;border-radius:999px;background:#ecfdf5;color:#047857}
+.timed-hud .metric:nth-child(2){background:#eef2ff;color:#4338ca}
+.timed-hud .metric:nth-child(3){background:#faf5ff;color:#7e22ce}
+.timed-hud .metric.timed-clock{margin-left:auto;background:#fef3c7;color:#92400e}
+.timed-hud .metric :is(strong,span){color:inherit;font-size:14px;line-height:1.4;margin:0}
+.timed-hud .metric strong{font-variant-numeric:tabular-nums}
+.timed-bento-card .utility-inline{margin:16px 0}
+.timed-bento-card .utility-inline .prompt{height:calc(5.4em + 34px);max-height:none;min-height:0;overflow:hidden;scrollbar-width:none;font-size:clamp(21px,3vw,29px);line-height:1.8;box-sizing:border-box}
+.timed-bento-card .utility-inline textarea{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;resize:none;z-index:1;cursor:text}
+.timed-bento-card .utility-inline .correct{color:#047857}
+.timed-bento-card .utility-inline .wrong{color:#be123c;background:#ffe4e6}
+.timed-bento-card .utility-inline .cursor{box-shadow:-1px 0 #047857,-2px 0 5px #10b98180}
+.timed-bento-card #restart{background:#047857;color:white;border-color:#047857}
+.timed-faq details{padding:14px 16px;margin:8px 0;background:var(--paper);border:1px solid var(--border);border-radius:12px}
+.timed-faq summary{font-weight:650;cursor:pointer}
+@media(max-width:767px){body[data-mode=words]:not([data-home=true])>main{padding:20px 16px 28px}.timed-bento-card{padding:14px}.timed-hud .metric{padding:6px 9px}.timed-hud .metric strong,.timed-hud .metric span{font-size:12px}.timed-hud .metric.timed-clock{margin-left:0}}
+}
