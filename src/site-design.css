@@ -974,3 +974,35 @@ body:has(.legal-panel) .hero h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.
 @media(max-width:767px){body:has(.legal-panel)>main{padding:20px 16px 28px}.legal-panel,.cert-verify-panel{padding:16px}.legal-grid,.legal-three{grid-template-columns:1fr}.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.legal-document{padding:14px}}
 @media(max-width:380px){.pricing-grid{grid-template-columns:1fr}}
 }
+
+/* Certificate landing: preserve section geometry and sample/issued record styles. */
+@media screen{
+body[data-mode=paid-certificate]{height:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-y:auto}
+body[data-mode=paid-certificate]>main{flex:1 0 auto;min-height:0;height:auto}
+body[data-mode=paid-certificate]>footer{flex:0 0 auto;height:auto;max-height:none;overflow:visible;padding-bottom:32px;margin-bottom:0}
+body[data-mode=paid-certificate]>footer .foot{height:auto;max-height:none;overflow:visible;flex-wrap:wrap;margin-bottom:0}
+body[data-mode=paid-certificate] #site-navlinks>a:is([aria-current=page],[aria-current=true]){background:#047857;color:#fff}
+body[data-mode=paid-certificate] .certificate-landing{background:radial-gradient(ellipse at 0 0,#d1fae5,transparent 60%),radial-gradient(ellipse at 100% 0,#dbeafe,transparent 65%),radial-gradient(ellipse at 50% 0,#ffedd5,transparent 65%),radial-gradient(ellipse at 100% 100%,#ede9fe,transparent 70%),#fafcfb}
+body[data-mode=paid-certificate][data-theme=dark] .certificate-landing{background:radial-gradient(ellipse at 0 0,#164e3b,transparent 65%),radial-gradient(ellipse at 100% 0,#312e81,transparent 65%),var(--paper)}
+body[data-mode=paid-certificate] .cert-hero-badge{background:#faf5ff;color:#7e22ce;border:1px solid #e9d5ff}
+body[data-mode=paid-certificate] .cert-preview-switch [data-preview-level=silver][aria-pressed=true]{background:#475569;color:#fff;border-color:#475569}
+body[data-mode=paid-certificate] .cert-preview-switch [data-preview-level=gold][aria-pressed=true]{background:#b45309;color:#fff;border-color:#b45309}
+body[data-mode=paid-certificate] .cert-preview-switch [data-preview-level=platinum][aria-pressed=true]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+body[data-mode=paid-certificate] .cert-process li:nth-child(1){background:#f0f9ff;border-color:#e0f2fe;color:#075985}
+body[data-mode=paid-certificate] .cert-process li:nth-child(2){background:#ecfdf5;border-color:#d1fae5;color:#065f46}
+body[data-mode=paid-certificate] .cert-process li:nth-child(3){background:#faf5ff;border-color:#f3e8ff;color:#6b21a8}
+body[data-mode=paid-certificate] .cert-process li :is(h3,p,.cert-step-top,.cert-step-top span){color:inherit}
+body[data-mode=paid-certificate] .cert-level-item[data-level=silver]{background:linear-gradient(135deg,#f1f5f9,#e2e8f0);border-color:#cbd5e1;color:#334155}
+body[data-mode=paid-certificate] .cert-level-item[data-level=gold]{background:linear-gradient(135deg,#fef3c7,#fefce8,#fde68a);border-color:#fcd34d;color:#78350f}
+body[data-mode=paid-certificate] .cert-level-item[data-level=platinum]{background:linear-gradient(135deg,#e0f2fe,#eef2ff,#e9d5ff);border-color:#a5b4fc;color:#3730a3}
+body[data-mode=paid-certificate] .cert-level-item[data-level] :is(h3,strong,p,span:not(.level-medal)){color:inherit}
+body[data-mode=paid-certificate] .cert-benefit-grid article{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent}
+body[data-mode=paid-certificate] .cert-benefit-grid article:nth-child(2){background:linear-gradient(135deg,#047857,#0f766e)}
+body[data-mode=paid-certificate] .cert-benefit-grid article:nth-child(3){background:linear-gradient(135deg,#c2410c,#b45309)}
+body[data-mode=paid-certificate] .cert-benefit-grid article:nth-child(4){background:linear-gradient(135deg,#9333ea,#6d28d9)}
+body[data-mode=paid-certificate] .cert-benefit-grid article :is(h3,p,svg,a){color:#fff}
+body[data-mode=paid-certificate] .cert-benefit-grid article a{display:inline-block;font-size:12px;margin-top:10px;font-weight:650;text-decoration:none}
+body[data-mode=paid-certificate] .cert-benefit-grid article a:hover{text-decoration:underline}
+body[data-mode=paid-certificate] .cert-faq details{border:1px solid var(--border);border-radius:12px;background:var(--paper);padding:14px 16px;margin:8px 0}
+body[data-mode=paid-certificate] .cert-region-note{font-size:12px;line-height:1.5;margin:8px 0}
+}
