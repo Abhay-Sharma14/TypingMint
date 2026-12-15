@@ -62,3 +62,18 @@ main a:not(.tile):not(.btn),.analytics-choice a,.foot a{ text-decoration:underli
 
 /* Issued level accent survives print; the actual tier is supplied by the server. */
 .paid-certificate[data-level=silver]{border-top:5px solid #85939e}.paid-certificate[data-level=gold]{border-top:5px solid #b48a35}.paid-certificate[data-level=platinum]{border-top:5px solid #568197}.paid-certificate[data-level=standard]{border-top:5px solid #087653}.paid-certificate[data-level=gold] .cert-tag{background:#f8e7bb;color:#624719;border-color:#cfb16c}.paid-certificate[data-level=silver] .cert-tag{background:#e6e9ec;color:#35434c}.paid-certificate[data-level=platinum] .cert-tag{background:#deedf3;color:#315766}
+
+/* Shared premium certificate palette: earned level on issued records, sample level on preview. */
+.cert-sample,.paid-certificate{--cert-metal:#71808c;--cert-ink:#394653;--cert-tint:#eef1f4;--cert-edge:#c4ccd3}
+.cert-sample[data-level=gold],.paid-certificate[data-level=gold]{--cert-metal:#ab8438;--cert-ink:#79591e;--cert-tint:#fff5dc;--cert-edge:#d5bb7d}
+.cert-sample[data-level=platinum],.paid-certificate[data-level=platinum]{--cert-metal:#54788d;--cert-ink:#2c5268;--cert-tint:#e9f1f7;--cert-edge:#9db8c9}
+.paid-certificate[data-level=standard]{--cert-metal:#087653;--cert-ink:#12634c;--cert-tint:#edf7f1;--cert-edge:#b4d5c5}
+.cert-sample,.paid-certificate{background:linear-gradient(135deg,var(--cert-tint),#fff 30%,#fff 70%,var(--cert-tint));border:3px double var(--cert-metal);outline:1px solid var(--cert-edge);outline-offset:-8px;border-radius:2px;color:#17272e}
+.cert-sample .sample-center h2,.paid-certificate .cert-center h2{color:var(--cert-ink);font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.03em}
+.cert-sample .sample-stamp,.paid-certificate .cert-tag{color:var(--cert-ink);background:var(--cert-tint);border:1px solid var(--cert-edge)}
+.cert-sample .sample-footer,.paid-certificate .cert-bottom{border-top:1px solid var(--cert-edge)}
+.cert-sample .sample-scores,.paid-certificate .cert-score-grid{border-top:1px solid var(--cert-edge)}
+.cert-preview-switch{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cert-preview-switch .btn{font-size:13px;min-height:40px;flex:1;max-width:140px}
+.cert-preview-switch .btn[aria-pressed=true]{background:var(--mint);border-color:var(--accent);color:var(--accent)}
+@media print{.paid-certificate{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
