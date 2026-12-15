@@ -1129,3 +1129,10 @@ body[data-mode=paid-certificate] .cert-faq-policy:hover{text-decoration:underlin
 body[data-theme=dark][data-mode=paid-certificate] .cert-faq-policy{color:#6ee7b7}
 @media(prefers-reduced-motion:reduce){.cert-faq-chevron{transition:none}}
 }
+
+@media screen{
+#region-dialog[open]{position:fixed;inset:auto!important;top:var(--picker-top,64px)!important;right:var(--picker-right,8px)!important;bottom:auto!important;left:auto!important;margin:0!important;transform:none!important;width:min(400px,calc(100vw - 16px));max-height:calc(100dvh - var(--picker-top,64px) - 8px);height:auto;display:flex;flex-direction:column}
+#region-dialog #picker-website-list{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+#region-dialog .region-dialog-head,#region-dialog .picker-footer{flex:0 0 auto}
+@media(max-width:480px){#region-dialog[open]{right:8px!important}}
+}
