@@ -1,18 +1,12 @@
 import {uiText,homePracticeLabel} from './i18n.mjs';
 import {homeWords} from './localized-words.mjs';
-import {initCertificate} from './certificate-ui.mjs';
 import {validDuration,customDuration,durationLabel,extendWords,PRESET_DURATIONS} from './test-duration.mjs';
-import {initStudio} from './studio-ui.mjs';
 import {detailedStats,renderDetails} from './practice-stats.mjs';
-import {createRegionalTest} from './regional-test-ui.mjs';
 import {initGlobal} from './global-ui.mjs';
 import {practiceInput} from './assisted.mjs';
 import {initAnalytics,trackCompletion} from './analytics.mjs';
 import {score,normalize,graphemes,practiceScore,historyEntry} from './engine.mjs';
 import {words,english,hindi,code} from './data.mjs';
-import {transliterate,committedRoman,suggestions,chooseSuggestion} from './hindi.mjs';
-import {initLearning,recordMisses} from './learning-ui.mjs';
-import {initAdvanced} from './advanced-ui.mjs';
 const $=id=>document.getElementById(id), mode=document.body.dataset.mode;
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -22,25 +16,22 @@ const navToggle=$('nav-toggle'),navLinks=$('site-navlinks');if(navToggle&&navLin
 const toolsMenu=$('nav-tools');if(toolsMenu){const summary=toolsMenu.querySelector(':scope > summary'),panel=$('nav-tools-panel'),toggles=[...panel.querySelectorAll('.mega-group-toggle')],mobile=matchMedia('(max-width:760px)');panel.dataset.accordionReady='true';function closeTools(restore=false){toolsMenu.open=false;if(restore)summary.focus()}function syncGroups(){toggles.forEach((el,i)=>el.setAttribute('aria-expanded',String(!mobile.matches||i===0)))}syncGroups();mobile.addEventListener('change',()=>{syncGroups();closeTools()});for(const toggle of toggles)toggle.onclick=()=>{const next=toggle.getAttribute('aria-expanded')!=='true';for(const el of toggles)el.setAttribute('aria-expanded',String(el===toggle&&next))};toolsMenu.addEventListener('toggle',()=>summary.setAttribute('aria-expanded',String(toolsMenu.open)));summary.setAttribute('aria-expanded',String(toolsMenu.open));document.addEventListener('click',e=>{if(!toolsMenu.contains(e.target))closeTools()});toolsMenu.addEventListener('keydown',e=>{if(e.key==='Escape'&&toolsMenu.open){e.stopPropagation();closeTools(true)}});toolsMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeTools()});if(navToggle)navToggle.addEventListener('click',()=>{if(navToggle.getAttribute('aria-expanded')==='false')closeTools()});for(const link of panel.querySelectorAll('a[href*="?"]')){const url=new URL(link.href);if(url.pathname===location.pathname&&url.search===location.search)link.setAttribute('aria-current','page')}}
 
 theme(read('typingmint.theme','light'));$('theme').onclick=()=>{let t=document.body.dataset.theme==='dark'?'light':'dark';theme(t);write('typingmint.theme',t)};
-if(mode==='hindi')createRegionalTest(true).load('hi',hindi,{method:'phonetic'});
+if(mode==='hindi'){const {createRegionalTest}=await import('./regional-test-ui.mjs');createRegionalTest(true).load('hi',hindi,{method:'phonetic'});}
 if(mode==='words'||mode==='english'||Object.hasOwn(code,mode)){
  let duration=Number(document.body.dataset.seconds)||60,target='',started=0,timer=null,finished=false,previous='',idx=0,tabExit=false,composing=false,backspaces=0;
  const timed=mode==='words', practiceLocale=timed?document.documentElement.lang:'en', timedWords=homeWords(practiceLocale,words), pool=mode==='english'?english:mode==='hindi'?hindi:code[mode];
  function generate(){if(timed)return extendWords('',0,timedWords);return pool[(idx++)%pool.length];}
  const input=$('typing-input'), prompt=$('prompt');const assistance=practiceInput(input);if(timed){input.lang=practiceLocale;prompt.lang=practiceLocale;document.querySelector('.test-type').textContent=homePracticeLabel(practiceLocale);}
- let phonetic=mode==='hindi';
- const typedText=(final=false)=>phonetic?transliterate(final?input.value:committedRoman(input.value)):input.value;
- function updateHindi(){if(mode!=='hindi')return;const preview=$('hindi-preview'), choices=$('hindi-suggestions');preview.textContent=phonetic?(transliterate(input.value)||'Converted Hindi will appear here.'):'Direct Hindi Unicode input';choices.replaceChildren();if(phonetic&&!finished)showSuggestions(choices,input,()=>handle());}
- if(mode==='hindi')$('hindi-mode').addEventListener('change',()=>{phonetic=$('hindi-mode').value==='phonetic';$('hindi-conversion').hidden=!phonetic;input.placeholder=phonetic?'Type niyamit abhyas…':'Type Hindi Unicode here…';input.lang=phonetic?'en':'hi';reset(false,true);});
+ const typedText=()=>input.value;
  function render(){const a=timed?Array.from(target):graphemes(target),b=timed?Array.from(normalize(input.value)):graphemes(normalize(typedText(finished))),frag=document.createDocumentFragment();
  // Keep only a bounded visible window of long tests; no expensive full DOM rebuild.
  const start=timed?Math.max(0,b.length-100):0,end=timed?Math.min(a.length,b.length+330):a.length;
  for(let i=start;i<end;i++){const s=document.createElement('span');s.textContent=a[i];if(i<b.length)s.className=b[i]===a[i]?'correct':'wrong';else if(i===b.length)s.className='cursor';frag.append(s);}prompt.replaceChildren(frag);const cursor=prompt.querySelector('.cursor');if(cursor){const area=prompt.getBoundingClientRect(),caret=cursor.getBoundingClientRect();if(caret.bottom>area.bottom-12)prompt.scrollTop+=caret.bottom-area.bottom+12;else if(caret.top<area.top+12)prompt.scrollTop+=caret.top-area.top-12;}}
  function elapsed(){return started?Math.max(0,(performance.now()-started)/1000):0;}
  function metrics(){const t=timed?Math.min(duration,elapsed()):elapsed(),v=timed?score(target,input.value,t):practiceScore(target,typedText());$('wpm').textContent=timed?(assistance.assisted?'—':v.wpm):v.correct;$('accuracy').textContent=v.accuracy+'%';$('time').textContent=timed?Math.max(0,Math.ceil(duration-t))+'s':v.errors;$('progress').style.width=(timed?Math.min(100,t/duration*100):Math.min(100,v.typed/v.total*100))+'%';return v;}
- function finish(){if(finished)return;finished=true;clearInterval(timer);timer=null;const seconds=timed?Math.min(duration,elapsed()):elapsed(),v=timed?score(target,input.value,seconds):practiceScore(target,typedText(true));render();updateHindi();$('progress').style.width=(timed?Math.min(100,seconds/duration*100):Math.min(100,v.typed/v.total*100))+'%';$('wpm').textContent=timed?(assistance.assisted?'—':v.wpm):v.correct;$('accuracy').textContent=v.accuracy+'%';$('time').textContent=timed?Math.max(0,Math.ceil(duration-seconds))+'s':v.errors;input.disabled=true;$('result').hidden=false;$('result-text').textContent=timed?`${assistance.assisted?uiText('Assisted practice (WPM not measured)'):v.wpm+' WPM'} · ${v.accuracy}% ${uiText('accuracy')} · ${v.errors} ${uiText('incorrect characters')}`: `${v.correct} correct graphemes · ${v.accuracy}% accuracy · ${v.errors} errors`;renderDetails($('practice-details'),detailedStats(target,typedText(true),seconds,backspaces,assistance.assisted));if(assistance.assisted){$('save-status').textContent=uiText('Assisted attempt not saved. Restart and type manually for a measured result.');$('restart').focus();return;}if((mode==='words'&&practiceLocale==='en')||mode==='english')recordMisses(target,input.value);trackCompletion(mode,seconds,v);const hist=read(key,[]);const saved=write(key,[historyEntry(mode,Math.round(seconds),{...v,...(timed?{language:practiceLocale}:{})}),...(Array.isArray(hist)?hist:[])].slice(0,100));$('save-status').textContent=saved?uiText('Saved on this device.'):uiText('Browser storage unavailable; result not saved.');$('restart').focus();}
- function reset(newText=true,focus=false){clearInterval(timer);timer=null;started=0;finished=false;previous='';composing=false;tabExit=false;backspaces=0;assistance.reset();if(newText)target=generate();input.value='';input.disabled=false;$('result').hidden=true;prompt.scrollTop=0;updateHindi();render();metrics();if(focus)input.focus();}
- function handle(){if(finished||composing)return;let val=normalize(input.value);if(timed&&val.length>target.length)val=val.slice(0,target.length);if(val!==input.value)input.value=val;if(!started&&val.length){started=performance.now();timer=setInterval(()=>{if(timed&&elapsed()>=duration)finish();else metrics()},100);}if(timed&&started&&elapsed()>=duration){input.value=previous;finish();return;}previous=input.value;if(timed)target=extendWords(target,val.length,timedWords);updateHindi();render();metrics();if(!timed&&started&&(phonetic?normalize(typedText(true))===normalize(target):normalize(input.value).length>=target.length))finish();}
+ function finish(){if(finished||!started)return;finished=true;clearInterval(timer);timer=null;const seconds=timed?Math.min(duration,elapsed()):elapsed(),v=timed?score(target,input.value,seconds):practiceScore(target,typedText(true));render();$('progress').style.width=(timed?Math.min(100,seconds/duration*100):Math.min(100,v.typed/v.total*100))+'%';$('wpm').textContent=timed?(assistance.assisted?'—':v.wpm):v.correct;$('accuracy').textContent=v.accuracy+'%';$('time').textContent=timed?Math.max(0,Math.ceil(duration-seconds))+'s':v.errors;input.disabled=true;$('result').hidden=false;$('result-text').textContent=timed?`${assistance.assisted?uiText('Assisted practice (WPM not measured)'):v.wpm+' WPM'} · ${v.accuracy}% ${uiText('accuracy')} · ${v.errors} ${uiText('incorrect characters')}`: `${v.correct} correct graphemes · ${v.accuracy}% accuracy · ${v.errors} errors`;renderDetails($('practice-details'),detailedStats(target,typedText(true),seconds,backspaces,assistance.assisted));if(assistance.assisted){$('save-status').textContent=uiText('Assisted attempt not saved. Restart and type manually for a measured result.');$('restart').focus();return;}if((mode==='words'&&practiceLocale==='en')||mode==='english'){const finalTarget=target,finalInput=input.value;import('./learning-ui.mjs').then(({recordMisses})=>recordMisses(finalTarget,finalInput)).catch(()=>{});}trackCompletion(mode,seconds,v);const hist=read(key,[]);const saved=write(key,[historyEntry(mode,Math.round(seconds),{...v,...(timed?{language:practiceLocale}:{})}),...(Array.isArray(hist)?hist:[])].slice(0,100));$('save-status').textContent=saved?uiText('Saved on this device.'):uiText('Browser storage unavailable; result not saved.');$('restart').focus();}
+ function reset(newText=true,focus=false){clearInterval(timer);timer=null;started=0;finished=false;previous='';composing=false;tabExit=false;backspaces=0;assistance.reset();if(newText)target=generate();input.value='';input.disabled=false;$('result').hidden=true;prompt.scrollTop=0;render();metrics();if(focus)input.focus();}
+ function handle(){if(finished||composing)return;let val=normalize(input.value);if(timed&&val.length>target.length)val=val.slice(0,target.length);if(val!==input.value)input.value=val;if(!started&&val.length){started=performance.now();timer=setInterval(()=>{if(timed&&elapsed()>=duration)finish();else metrics()},100);}if(timed&&started&&elapsed()>=duration){input.value=previous;finish();return;}previous=input.value;if(timed)target=extendWords(target,val.length,timedWords);render();metrics();if(!timed&&started&&normalize(input.value).length>=target.length)finish();}
  input.addEventListener('compositionstart',()=>{composing=true});input.addEventListener('compositionend',()=>{composing=false;handle()});input.addEventListener('input',handle);
  input.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!composing)backspaces++;if(e.key==='Escape'){tabExit=true;return}if(e.key==='Tab'&&Object.hasOwn(code,mode)&&!e.shiftKey&&!tabExit){e.preventDefault();input.setRangeText('    ',input.selectionStart,input.selectionEnd,'end');handle();}else tabExit=false;});
  $('restart').onclick=()=>reset(true,true);$('same').onclick=()=>reset(false,true);$('end').onclick=()=>{if(started&&!finished)finish()};
@@ -54,8 +45,9 @@ if(mode==='words'||mode==='english'||Object.hasOwn(code,mode)){
  $('duration-cancel').onclick=()=>{closeCustom();custom.focus()};form.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCustom();custom.focus()}});syncDuration();
  }reset();
 }
-function showSuggestions(container,input,onSelect,alternativesOnly=false){const options=suggestions(input.value);for(const choice of alternativesOnly?options.slice(1):options){const b=document.createElement('button');b.type='button';b.className='btn';b.lang='hi';b.textContent=choice.hindi;b.addEventListener('click',()=>{if(input.disabled)return;input.value=chooseSuggestion(input.value,choice.roman);onSelect();if(!input.disabled)input.focus();});container.append(b);}}
 if(mode==='transliterate'){
+ const {transliterate,suggestions,chooseSuggestion}=await import('./hindi.mjs');
+function showSuggestions(container,input,onSelect,alternativesOnly=false){const options=suggestions(input.value);for(const choice of alternativesOnly?options.slice(1):options){const b=document.createElement('button');b.type='button';b.className='btn';b.lang='hi';b.textContent=choice.hindi;b.addEventListener('click',()=>{if(input.disabled)return;input.value=chooseSuggestion(input.value,choice.roman);onSelect();if(!input.disabled)input.focus();});container.append(b);}}
  const input=$('roman-input'),out=$('hindi-output'),choices=$('free-suggestions'),status=$('convert-status');
  function refresh(){out.value=transliterate(input.value);choices.replaceChildren();showSuggestions(choices,input,refresh,true);$('free-suggestion-row').hidden=!choices.childElementCount;status.textContent='';}
  input.addEventListener('input',refresh);
@@ -75,14 +67,9 @@ if(mode==='history'){
  function renderHistory(){const h=read(key,[]),body=$('history-body');body.replaceChildren();if(!Array.isArray(h)||!h.length){$('empty').hidden=false;$('history-table').hidden=true;return;}$('empty').hidden=true;$('history-table').hidden=false;for(const item of h){const tr=document.createElement('tr');for(const v of [new Date(item.date).toLocaleString(),item.mode,item.seconds+'s',item.wpm??'—',item.accuracy+'%',item.errors]){const td=document.createElement('td');td.textContent=v;tr.append(td)}body.append(tr)}}$('clear-history').onclick=()=>{if(confirm('Clear all typing results saved on this device?')){write(key,[]);renderHistory()}};renderHistory();
 }
 
-initLearning(mode);
-
-initAdvanced(mode);
-
 if(!['paid-certificate','certificate-verify'].includes(mode))initAnalytics();
-
-initGlobal(mode);
-
-initStudio(mode);
-
-initCertificate(mode);
+await initGlobal(mode);
+if(['lessons','weak','custom','game','race','meteor','progress','certificate'].includes(mode)){const {initLearning}=await import('./learning-ui.mjs');initLearning(mode);}
+if(['exam','daily','legacy','quest'].includes(mode)){const {initAdvanced}=await import('./advanced-ui.mjs');initAdvanced(mode);}
+if(['language-studio','virtual-keyboard','font-converter'].includes(mode)){const {initStudio}=await import('./studio-ui.mjs');initStudio(mode);}
+if(['paid-certificate','certificate-verify'].includes(mode)){const {initCertificate}=await import('./certificate-ui.mjs');await initCertificate(mode);}
