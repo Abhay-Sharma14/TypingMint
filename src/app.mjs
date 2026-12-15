@@ -75,7 +75,8 @@ if(mode==='history'){
 
 if(!['paid-certificate','certificate-verify'].includes(mode))initAnalytics();
 await initGlobal(mode);
-if(['game','race','meteor','quest','calculator','keyboard','progress','daily','weak','custom'].includes(mode)){const badge=document.getElementById('home-streak');if(badge){let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),key=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(key()))d.setDate(d.getDate()-1);let n=0;while(days.includes(key())&&n<366){n++;d.setDate(d.getDate()-1)}badge.textContent='🔥 '+n+' Day Streak';}}
+const {initLegal}=await import('./legal-ui.mjs');initLegal();
+if(document.getElementById('home-streak')){const badge=document.getElementById('home-streak');if(badge){let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),key=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(key()))d.setDate(d.getDate()-1);let n=0;while(days.includes(key())&&n<366){n++;d.setDate(d.getDate()-1)}badge.textContent='🔥 '+n+' Day Streak';}}
 if(['lessons','weak','custom','game','race','meteor','progress','certificate'].includes(mode)){const {initLearning}=await import('./learning-ui.mjs');initLearning(mode);}
 if(['exam','daily','legacy','quest'].includes(mode)){const {initAdvanced}=await import('./advanced-ui.mjs');initAdvanced(mode);}
 if(['language-studio','virtual-keyboard','font-converter'].includes(mode)){const {initStudio}=await import('./studio-ui.mjs');initStudio(mode);}
