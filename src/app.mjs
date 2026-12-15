@@ -17,7 +17,8 @@ const toolsMenu=$('nav-tools');if(toolsMenu){const summary=toolsMenu.querySelect
 
 theme(read('typingmint.theme','light'));$('theme').onclick=()=>{let t=document.body.dataset.theme==='dark'?'light':'dark';theme(t);write('typingmint.theme',t)};
 if(mode==='hindi'){const {createRegionalTest}=await import('./regional-test-ui.mjs');createRegionalTest(true).load('hi',hindi,{method:'phonetic'});}
-if(mode==='words'||mode==='english'||Object.hasOwn(code,mode)){
+if(Object.hasOwn(code,mode)){const {initDeveloper}=await import('./developer-ui.mjs');initDeveloper(mode);}
+if(mode==='words'||mode==='english'){
  let duration=Number(document.body.dataset.seconds)||60,target='',started=0,timer=null,finished=false,previous='',idx=0,tabExit=false,composing=false,backspaces=0;
  const home=document.body.dataset.home==='true';let textMode='words';const timed=mode==='words', practiceLocale=timed?document.documentElement.lang:'en', timedWords=homeWords(practiceLocale,words), pool=mode==='english'?english:mode==='hindi'?hindi:code[mode];
  function activePool(){if(!home||textMode==='words')return timedWords;if(textMode==='numbers')return Array.from({length:100},(_,i)=>String(i*17+3));if(textMode==='punctuation')return timedWords.map((w,i)=>w+['',',','.','?','!',';'][i%6]);if(textMode==='quotes')return english.join(' ').split(/\s+/);return Object.values(code).flat().join(' ').split(/\s+/).filter(Boolean);}
