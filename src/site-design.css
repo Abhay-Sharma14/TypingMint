@@ -1041,3 +1041,21 @@ body[data-mode=words]:not([data-home=true])>footer{flex:0 0 auto;height:auto;ove
 .timed-faq summary{font-weight:650;cursor:pointer}
 @media(max-width:767px){body[data-mode=words]:not([data-home=true])>main{padding:20px 16px 28px}.timed-bento-card{padding:14px}.timed-hud .metric{padding:6px 9px}.timed-hud .metric strong,.timed-hud .metric span{font-size:12px}.timed-hud .metric.timed-clock{margin-left:0}}
 }
+
+/* Certificate landing polish: keep the existing responsive grid and printed record. */
+@media screen{
+body[data-mode=paid-certificate] .cert-sample .sample-scores>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+body[data-mode=paid-certificate] .cert-sample .sample-scores strong{display:inline-flex;align-items:baseline;justify-content:center;gap:3px;white-space:nowrap;line-height:1.25;font-size:clamp(14px,1.8vw,21px)}
+body[data-mode=paid-certificate] .cert-sample .sample-scores #sample-wpm{display:inline;font-size:inherit;line-height:inherit;color:inherit}
+body[data-mode=paid-certificate] .cert-sample .sample-scores strong small{display:inline;font-size:.65em;line-height:1;color:inherit}
+body[data-mode=paid-certificate] .cert-sample .sample-scores>div>span{margin:0;line-height:1.3}
+body[data-mode=paid-certificate] .cert-landing-section{margin:32px 0 0;padding:0;border-bottom:0;border-top:0}
+body[data-mode=paid-certificate] .cert-landing-section h2{margin:0 0 16px}
+body[data-mode=paid-certificate] .cert-level-grid{margin-top:16px;gap:16px}
+body[data-mode=paid-certificate] .cert-levels .cert-level-note{max-width:none;width:100%;margin:12px 0 0;line-height:1.5;font-size:13px}
+body[data-mode=paid-certificate] .cert-smallprint{margin:10px 0 0;font-size:12px;line-height:1.5}
+body[data-mode=paid-certificate] .cert-region-note{margin:6px 0 10px}
+body[data-mode=paid-certificate] #cert-faq{padding-bottom:0}
+body[data-mode=paid-certificate]>main{padding-bottom:24px}
+@media(max-width:600px){body[data-mode=paid-certificate] .cert-landing-section{margin-top:28px}body[data-mode=paid-certificate] .cert-level-grid{gap:12px}}
+}
