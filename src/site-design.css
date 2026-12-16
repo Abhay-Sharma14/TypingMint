@@ -1206,3 +1206,41 @@ body[data-mode=paid-certificate] .premium-issued .cert-center h2{font-family:Geo
 @media print{body[data-mode=paid-certificate] .premium-issued{width:100%;max-width:none;box-sizing:border-box;margin:0;box-shadow:inset 0 0 0 3px #d8ba74;break-inside:avoid;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:12mm 13mm 9mm}.premium-issued .cert-center{padding:8mm 0 5mm}.premium-issued .cert-center h2{font-size:30pt}.premium-issued .cert-center h3{font-size:39pt}.premium-issued .cert-score-grid strong{font-size:24pt}.premium-issued .cert-bottom{gap:5mm}.premium-issued .cert-disclaimer{font-size:8pt}}
 
 @media print{body[data-mode=paid-certificate] .premium-issued .cert-bottom{grid-template-columns:auto minmax(0,1fr) auto}body[data-mode=paid-certificate] .premium-issued .cert-center h2{font-size:30pt}body[data-mode=paid-certificate] .premium-issued .cert-center h3{font-size:39pt}body[data-mode=paid-certificate] main{width:100%;min-height:0}body[data-mode=paid-certificate]{display:block;min-height:0}}
+
+/* English paragraph practice — dedicated responsive Bento workspace. */
+@media screen{
+body[data-mode=english]{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 8% 0,#d1fae5,transparent 56%) top/100% 390px no-repeat,radial-gradient(ellipse at 96% 0,#dbeafe,transparent 60%) top/100% 390px no-repeat,radial-gradient(ellipse at 55% 15%,#ede9fe,transparent 65%) top/100% 390px no-repeat,var(--bg)}
+body[data-mode=english][data-theme=dark]{background:var(--bg)}
+body[data-mode=english]>main{box-sizing:border-box;max-width:1024px;width:100%;margin-inline:auto;padding:32px 24px 24px;flex:1 0 auto;min-height:0}
+body[data-mode=english]>footer{flex:0 0 auto;margin-bottom:0}
+.english-practice-hero .tool-back{color:#047857;font-weight:600}
+body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
+.english-practice-card{border-radius:16px}
+.english-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.english-toolbar .exam-pills{margin:0;gap:6px}
+.english-toolbar [data-english-topic]{font-size:13px;min-height:36px;padding:7px 11px;border-color:transparent;color:#14532d;background:#dcfce7}
+.english-toolbar [data-english-topic=technology]{background:#d1fae5;color:#065f46}
+.english-toolbar [data-english-topic=business]{background:#e0f2fe;color:#075985}
+.english-toolbar [data-english-topic=literature]{background:#ede9fe;color:#5b21b6}
+.english-toolbar [data-english-topic=punctuation]{background:#fef3c7;color:#92400e}
+.english-toolbar .btn[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}
+.english-hud .metric:nth-child(3){background:#ccfbf1;color:#0f766e}
+.english-hud .metric:last-child{margin-left:auto}
+.english-inline{position:relative;border-radius:12px}
+.english-inline .prompt{height:calc(7.2em + 32px);min-height:0;max-height:none;line-height:1.8;overflow:hidden;scrollbar-width:none;font-size:clamp(18px,2.15vw,24px);padding:16px;white-space:pre-wrap;overflow-wrap:break-word}
+.english-inline .prompt::-webkit-scrollbar{display:none}
+.english-inline textarea{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;resize:none;cursor:text}
+.english-inline:focus-within{outline:2px solid #10b981;outline-offset:2px}
+.english-inline .prompt .correct{color:#047857}.english-inline .prompt .wrong{color:#dc2626;background:#fee2e2}
+.english-inline .prompt .cursor{position:relative;border:0;background:none}
+.english-inline .prompt .cursor::before{content:"";position:absolute;left:-1px;top:.04em;bottom:.04em;width:2px;border-radius:2px;background:#10b981}
+.english-actions{margin-top:16px;gap:12px;flex-wrap:wrap}
+.english-actions>div{display:flex;gap:6px;flex-wrap:wrap}
+.english-explore .utility-explore a:nth-child(1){background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
+.english-explore .utility-explore a:nth-child(2){background:linear-gradient(135deg,#047857,#0d9488);color:#fff}
+.english-explore .utility-explore a:nth-child(3){background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff}
+.english-explore .utility-explore a :is(h3,p,strong,small,span){color:inherit}
+.english-explore .utility-explore small{display:block;font-size:11px;line-height:1.4}
+.english-explore .utility-explore small[hidden]{display:none}
+@media(max-width:767px){body[data-mode=english]>main{padding:20px 16px 24px}.english-toolbar{align-items:flex-start}.english-hud .metric:last-child{margin-left:0}.english-actions>div{width:100%;justify-content:flex-end}}
+}
