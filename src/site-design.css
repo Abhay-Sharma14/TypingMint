@@ -1136,3 +1136,38 @@ body[data-theme=dark][data-mode=paid-certificate] .cert-faq-policy{color:#6ee7b7
 #region-dialog .region-dialog-head,#region-dialog .picker-footer{flex:0 0 auto}
 @media(max-width:480px){#region-dialog[open]{right:8px!important}}
 }
+
+@media screen{
+body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter]){min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 8% 0,#d1fae5,transparent 55%) top/100% 420px no-repeat,radial-gradient(ellipse at 95% 0,#dbeafe,transparent 60%) top/100% 420px no-repeat,radial-gradient(ellipse at 60% 10%,#ffedd5,transparent 55%) top/100% 420px no-repeat,radial-gradient(ellipse at 40% 20%,#ede9fe,transparent 70%) top/100% 420px no-repeat,var(--bg)}
+body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter])[data-theme=dark]{background:var(--bg)}
+body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter])>main{box-sizing:border-box;max-width:1024px;width:100%;padding:32px 24px 24px;flex:1 0 auto;min-height:0}
+body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter])>main>*{max-width:100%;box-sizing:border-box}
+.india-bento-hero{background:none;border:0;padding:0;box-shadow:none;margin-bottom:24px}
+.india-bento-hero h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em}
+.india-bento-card{position:relative;overflow:hidden;border-radius:16px;background:var(--paper);padding:24px}
+.india-bento-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#10b981,#0ea5e9,#a855f7)}
+.exam-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.exam-pills .btn[aria-pressed=true]{background:#047857;border-color:#047857;color:white}
+.exam-spec{display:inline-block;border-radius:999px;background:#eef2ff;color:#4338ca;padding:6px 12px;font-size:13px}
+.india-hud{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:16px 0}
+.india-hud .metric{flex:0 1 auto;display:flex;align-items:center;gap:6px;background:#ecfdf5;color:#047857;border:0;border-radius:999px;padding:8px 12px}
+.india-hud .metric:nth-child(2){background:#eef2ff;color:#4338ca}
+.india-hud .metric:nth-child(3){background:#faf5ff;color:#7e22ce}
+.india-hud .metric:nth-child(4){background:#f0f9ff;color:#0369a1}
+.india-hud .metric:last-child{background:#fef3c7;color:#92400e}
+.india-hud .metric :is(span,strong){color:inherit;font-size:13px;line-height:1.4;margin:0}
+.exam-inline,.legacy-inline{position:relative}
+.exam-inline .prompt{height:calc(7.2em + 32px);min-height:0;max-height:none;overflow:hidden;scrollbar-width:none;line-height:1.8}
+.legacy-inline .prompt{min-height:80px;overflow:hidden;letter-spacing:.08em}
+:is(.exam-inline,.legacy-inline) :is(input,textarea){position:absolute;inset:0;width:100%;height:100%;opacity:0;resize:none;cursor:text;margin:0}
+:is(.exam-inline,.legacy-inline):focus-within{outline:2px solid #10b981;border-radius:10px}
+.legacy-keymap{display:grid;gap:5px;justify-items:center;margin:16px 0}
+.legacy-keymap>div{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.legacy-keymap span{display:grid;place-items:center;min-width:24px;padding:6px;border:1px solid var(--border);border-radius:5px;background:var(--bg);font-size:12px}
+.legacy-keymap .active{background:#047857;border-color:#047857;color:#fff}
+.india-bento-card .font-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.india-bento-card .font-grid textarea{width:100%;min-height:230px}
+.legacy-font-preview{font-family:"Kruti Dev 010","Kruti Dev 010 Regular",monospace!important}
+body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter])>footer{height:auto;flex:0 0 auto;padding-bottom:32px;margin-bottom:0}
+@media(max-width:767px){body:is([data-mode=exam],[data-mode=legacy],[data-mode=font-converter])>main{padding:20px 16px 24px}.india-bento-card{padding:16px}.india-bento-card .font-grid{grid-template-columns:1fr}.india-hud .metric{padding:6px 9px}}
+}
