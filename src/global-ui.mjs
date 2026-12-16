@@ -12,7 +12,7 @@ function fillLanguages(el,country){el.replaceChildren();for(const code of countr
 function flagImage(src){const img=document.createElement('img');img.src=src;img.alt='';img.width=25;img.height=19;img.className='picker-flag';img.loading='lazy';return img}
 function createRegionPicker(header,choose,getCountry){
  const dialog=$('region-dialog'),toolDialog=$('tool-region-dialog'),results=$('region-results'),list=$('picker-website-list');
- const locale=localeFromPath(location.pathname),flags={en:'US',hi:'IN',bn:'IN',de:'DE'};
+ const locale=localeFromPath(location.pathname),flags={en:'US',hi:'IN',bn:'IN',de:'DE',es:'ES',fr:'FR',pt:'BR',id:'ID',ar:'SA',ja:'JP',ko:'KR',zh:'CN',mr:'IN',ta:'IN',te:'IN'};
  $('site-country-flag').src=flagPath(flags[locale]||'GB');$('site-country-label').textContent=websiteLanguages[locale];header.title=uiText('Website language');header.setAttribute('aria-label',uiText('Website language')+' · '+websiteLanguages[locale]);
  function closeOnOutside(d){d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
  const practiceKey='typingmint.practice-language.v1';
