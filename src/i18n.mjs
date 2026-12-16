@@ -2081,3 +2081,6 @@ Object.assign(dictionaries.te,{
   "What do WPM and accuracy mean?": "WPM మరియు ఖచ్చితత్వం అంటే ఏమిటి?",
   "WPM counts five correct characters as one word, scaled to a minute. Accuracy compares typed characters against the prompt.": "WPM ఐదు సరైన అక్షరాలను ఒక పదంగా తీసుకుని నిమిషానికి లెక్కిస్తుంది. ఖచ్చితత్వం టైప్ చేసిన అక్షరాలను ఇచ్చిన పాఠ్యంతో పోలుస్తుంది."
 });
+
+// Explicitly label the programming text mode in French.
+Object.assign(dictionaries.fr,{"Code":"Code source"});
