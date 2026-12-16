@@ -1244,3 +1244,40 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
 .english-explore .utility-explore small[hidden]{display:none}
 @media(max-width:767px){body[data-mode=english]>main{padding:20px 16px 24px}.english-toolbar{align-items:flex-start}.english-hud .metric:last-child{margin-left:0}.english-actions>div{width:100%;justify-content:flex-end}}
 }
+
+/* A4 credential output: physical dimensions, no viewport-dependent sizing. */
+.cert-download{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start}
+.cert-download .linkedin-share{background:#0a66c2;color:#fff;border-color:#0a66c2}
+.cert-download .linkedin-share:disabled{opacity:.55;cursor:not-allowed}
+@media print{
+ @page paid-certificate{size:A4 landscape;margin:0}
+ body[data-mode=paid-certificate]{page:paid-certificate;display:block!important;width:297mm!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+ body[data-mode=paid-certificate]>:not(main){display:none!important}
+ body[data-mode=paid-certificate] main{display:block!important;width:297mm!important;max-width:none!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
+ body[data-mode=paid-certificate] #cert-issued:not([hidden]){display:block!important;box-sizing:border-box;width:297mm!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:9mm 10mm!important;border:0!important;background:#fff!important}
+ body[data-mode=paid-certificate] #cert-issued>:not(#paid-certificate){display:none!important}
+ body[data-mode=paid-certificate] #paid-certificate{box-sizing:border-box;width:277mm!important;max-width:none!important;min-height:0!important;height:190mm!important;margin:0!important;padding:8mm 12mm!important;display:flex!important;flex-direction:column;justify-content:space-between;gap:2mm;break-inside:avoid-page;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-size:10pt;line-height:1.2;overflow:visible}
+ body[data-mode=paid-certificate] #paid-certificate .cert-top{flex-wrap:nowrap;gap:3mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-brand img{width:9mm;height:9mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-brand b{font-size:16pt}
+ body[data-mode=paid-certificate] #paid-certificate .cert-tag{font-size:9pt;padding:1.5mm 3mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-test-label{font-size:9pt;margin:0;line-height:1.2}
+ body[data-mode=paid-certificate] #paid-certificate .cert-center{padding:1mm 0;gap:1mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-center h2{font-size:28pt;line-height:1.1;margin:0}
+ body[data-mode=paid-certificate] #paid-certificate .cert-center h3{font-size:32pt;line-height:1.1;margin:1mm 0;padding:0 3mm 1mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-center p{font-size:10pt;line-height:1.2;margin:1mm 0}
+ body[data-mode=paid-certificate] #paid-certificate .cert-kicker{font-size:8pt}
+ body[data-mode=paid-certificate] #paid-certificate .cert-score-grid{gap:3mm;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-mode=paid-certificate] #paid-certificate .cert-score-grid>div{padding:2.5mm 1mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-score-grid strong{font-size:22pt;line-height:1.2}
+ body[data-mode=paid-certificate] #paid-certificate .cert-score-grid span{font-size:8pt}
+ body[data-mode=paid-certificate] #paid-certificate .premium-credential-strip{margin:0 auto;padding:1mm 3mm;font-size:8pt}
+ body[data-mode=paid-certificate] #paid-certificate .cert-bottom{margin:0;padding-top:3mm;gap:4mm;grid-template-columns:26mm minmax(0,1fr) 29mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-qr img{width:24mm;height:24mm}
+ body[data-mode=paid-certificate] #paid-certificate .cert-qr span{font-size:7pt}
+ body[data-mode=paid-certificate] #paid-certificate .cert-bottom dl{font-size:8pt;gap:1mm 2mm}
+ body[data-mode=paid-certificate] #paid-certificate .premium-issuer{grid-column:auto;font-size:9pt}
+ body[data-mode=paid-certificate] #paid-certificate .premium-medallion{width:16mm;height:16mm;font-size:21pt}
+ body[data-mode=paid-certificate] #paid-certificate .premium-issuer>span:last-child{font-size:7pt}
+ body[data-mode=paid-certificate] #paid-certificate .cert-disclaimer{font-size:7pt;line-height:1.2;margin:0}
+}
