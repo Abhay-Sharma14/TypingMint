@@ -91,7 +91,7 @@ for(const lang of Object.keys(websiteLanguages).filter(x=>x!=='en')){
  for(const p of pages.filter(p=>localizedPaths.includes(url(p.slug)))){
   const route=url(p.slug),localized=localePath(lang,route),dir=new URL(localized.slice(1),out);
   let html=layout({...p,title:translate(lang,p.title),desc:translate(lang,p.desc)},(!p.slug?bentoHome(p):hero(p)+widget(p)+(guide(p)||explanation(p))+related(p)),true);
-  html=html.replace('<html lang="en">','<html lang="'+lang+'">')
+  html=html.replace('<html lang="en">','<html lang="'+lang+'"'+(lang==='ar'?' dir="rtl"':'')+'>')
    .replace(/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="'+base+route+'">')
    .replace(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+base+localized+'">');
   // Translate exact visible text and placeholders only, not markup, IDs or practice passages.
