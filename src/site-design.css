@@ -1281,3 +1281,5 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
  body[data-mode=paid-certificate] #paid-certificate .premium-issuer>span:last-child{font-size:7pt}
  body[data-mode=paid-certificate] #paid-certificate .cert-disclaimer{font-size:7pt;line-height:1.2;margin:0}
 }
+
+@media screen{body[data-mode=paid-certificate] #cert-issued:not([hidden]) #cert-share-linkedin{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center}body[data-mode=paid-certificate] #cert-issued:not([hidden]) #cert-share-linkedin:disabled{background:#e5edf5!important;color:#35516c!important;border:1px solid #a6bad0!important;opacity:1!important;cursor:not-allowed}body[data-mode=paid-certificate] #cert-share-status{margin-top:10px}}
