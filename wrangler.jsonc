@@ -1,5 +1,5 @@
 {
-  "name": "typingmint-test",
+  "name": "typingmint",
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./dist",
@@ -19,8 +19,8 @@
   "d1_databases": [
     {
       "binding": "CERT_DB",
-      "database_name": "typingmint-test-db",
-      "database_id": "cc47f24d-1572-40a7-b544-bf827b29e92f",
+      "database_name": "typingmint-prod-db",
+      "database_id": "4f036160-8e40-487f-a38d-fcc9c5467623",
       "migrations_dir": "migrations"
     }
   ]
