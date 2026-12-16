@@ -16,7 +16,7 @@ export async function initCertificate(mode){
  $('cert-nav-signin')?.addEventListener('click',openAccount);$('cert-account-close').onclick=closeAccount;
  accountDialog.addEventListener('click',e=>{if(e.target===accountDialog){const r=accountDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeAccount();}});
  const reference=$('cert-reference-preview'),sample=$('cert-sample-preview');let referenceReady=false;
- function showReference(){const visible=referenceReady&&sample.dataset.level==='platinum';if(reference)reference.hidden=!visible;sample.hidden=visible;}
+ function showReference(){const visible=referenceReady&&sample.dataset.level==='platinum';if(reference)reference.hidden=!visible;const wrapper=$('premium-preview-wrap');if(wrapper)wrapper.hidden=!visible;sample.hidden=visible;}
  if(reference){reference.addEventListener('load',()=>{referenceReady=true;showReference()});reference.addEventListener('error',()=>{referenceReady=false;showReference()});reference.src='/certificate-preview.webp';}
  for(const button of document.querySelectorAll('[data-preview-level]'))button.onclick=()=>{const level=button.dataset.previewLevel;sample.dataset.level=level;$('sample-level').textContent='SAMPLE · '+level.toUpperCase();$('sample-wpm').textContent=button.dataset.wpm;$('sample-accuracy').textContent=button.dataset.accuracy+'%';for(const b of document.querySelectorAll('[data-preview-level]'))b.setAttribute('aria-pressed',String(b===button));showReference();};
  function focusFlow(){closeAccount();for(const id of ['cert-landing','cert-process','cert-levels','cert-benefits','cert-faq'])$(id).hidden=true;}
