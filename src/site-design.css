@@ -1303,3 +1303,17 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
  #region-dialog .picker-language-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media screen and (max-width:340px){#region-dialog .picker-language-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Mobile tools navigation: bounded single-column accordion. */
+@media screen and (max-width:760px){
+ .navlinks,.nav-tools,.nav-tools-panel,.mega-columns,.mega-column,.mega-group,.mega-links{min-width:0;max-width:100%;box-sizing:border-box}
+ .nav-tools>summary{box-sizing:border-box;white-space:normal}
+ .nav-tools-panel{position:static;width:100%;max-height:min(60dvh,520px);padding:10px 12px;overflow-y:auto;overscroll-behavior:contain}
+ .mega-columns{display:block;grid-template-columns:minmax(0,1fr)}
+ .mega-group-toggle{min-height:48px;overflow-wrap:anywhere}
+ .navlinks .nav-tools-panel .mega-links a.mega-item{min-height:48px;gap:8px;padding:7px 4px}
+ .mega-copy strong,.mega-copy small{overflow-wrap:anywhere}
+ .mega-footer{flex-wrap:wrap;gap:8px}
+ .mega-footer span{max-width:100%}
+ .navlinks .nav-tools-panel a.mega-feature{min-width:0;overflow-wrap:anywhere}
+}
