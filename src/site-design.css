@@ -1283,3 +1283,13 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
 }
 
 @media screen{body[data-mode=paid-certificate] #cert-issued:not([hidden]) #cert-share-linkedin{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center}body[data-mode=paid-certificate] #cert-issued:not([hidden]) #cert-share-linkedin:disabled{background:#e5edf5!important;color:#35516c!important;border:1px solid #a6bad0!important;opacity:1!important;cursor:not-allowed}body[data-mode=paid-certificate] #cert-share-status{margin-top:10px}}
+
+/* Country and language preferences: viewport-edge drawer, independent of header position. */
+@media screen{
+ #region-dialog[open],#tool-region-dialog[open]{position:fixed;inset:0 0 0 auto!important;margin:0!important;transform:none!important;box-sizing:border-box;width:min(400px,100%);max-width:100%;height:100vh;height:100dvh;max-height:100dvh;border-radius:16px 0 0 16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:-12px 0 48px #0f172a26}
+ #region-dialog::backdrop,#tool-region-dialog::backdrop{background:rgba(15,23,42,.28)}
+ #region-dialog #picker-website-list,#tool-region-dialog #region-results{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+ #region-dialog .region-dialog-head,#region-dialog .picker-footer,#tool-region-dialog .region-dialog-head{flex:0 0 auto}
+ #region-dialog .picker-footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ @media(max-width:480px){#region-dialog[open],#tool-region-dialog[open]{width:100%;border-radius:0}}
+}
