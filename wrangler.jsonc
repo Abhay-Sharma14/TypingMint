@@ -15,5 +15,13 @@
   "vars": {
     "CERTIFICATES_ENABLED": "false",
     "CERTIFICATE_MODE": "test"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "CERT_DB",
+      "database_name": "typingmint-test-db",
+      "database_id": "cc47f24d-1572-40a7-b544-bf827b29e92f",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
