@@ -1,3 +1,4 @@
+import {examPackPrice} from './pricing.mjs';
 import {practiceAccountsReady,practiceSession} from './practice-account-api.mjs';
 import {randomHex,digest} from './certificate-core.mjs';
 import {dodo,dodoMode,dodoSignature,checkoutURL} from './dodo-certificate.mjs';
@@ -29,7 +30,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET')return json({examPack:packReady(e)&&allowedBuyer(request,e),business:businessReady(e),mode:mode(e),price:PACK_PRICE,currency:PACK_CURRENCY});
+ if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?'IN':request.cf?.country);return json({examPack:packReady(e)&&allowedBuyer(request,e),business:businessReady(e),mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/webhook'){

@@ -9,7 +9,7 @@ export async function accountAPI(path,data={},options={}){
  let result;try{result=await response.json()}catch{throw Error('Practice accounts are unavailable. Guest practice is still free.')}
  if(!response.ok)throw Error(result.error||'Account request failed.');return result;
 }
-function nav(){for(const id of ['practice-account-nav','practice-account-mobile']){const link=document.getElementById(id);if(link)link.textContent=account?'My progress':'Sign in';}}
+function nav(){for(const id of ['practice-account-nav','practice-account-mobile']){const link=document.getElementById(id);if(link)link.textContent='My Practice';}}
 export function activeAccount(){return account;}
 function persist(){if(!account)return;put(sessionStorage,pendingKey+account.id,JSON.stringify({history:queue,lessons:completed}));}
 function scope(value){

@@ -6,3 +6,6 @@ export function regionFor(country){const c=String(country||'').toUpperCase();ret
 export function priceFor(country){const region=regionFor(country);return {region,...PRICES[region]}}
 export function requestPrice(request){return priceFor(request.cf?.country||request.headers.get('CF-IPCountry')||'')}
 export const PURCHASE_POLICY='The 10-minute typing assessment is free. Review your WPM, accuracy and earned tier (Standard, Silver, Gold or Platinum) before paying. Certificate purchases are final after successful digital delivery, except verified duplicate charges, unresolved technical delivery failures, or remedies required by applicable law. Payment-provider terms and mandatory consumer rights apply.';
+
+// Exam Pro has its own product: India is live-capable; international pricing is planned.
+export function examPackPrice(country){return String(country||'').toUpperCase()==='IN'?{amount:9900,currency:'INR',label:'₹99'}:{amount:499,currency:'USD',label:'$4.99'};}

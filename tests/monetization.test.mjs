@@ -1,3 +1,4 @@
+import {graphemes} from '../src/engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -48,7 +49,7 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc'})).status,422);
  db.prepare('UPDATE business_invites SET deadline=? WHERE id=?').run(Date.now()-1,invite.id);
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc',assisted:true})).status,422);
- const result=await (await post('business/candidate/finish',{token:invite.token,typed:start.prompt.slice(0,18)})).json();assert.equal(result.result.accuracy,100);
+ const result=await (await post('business/candidate/finish',{token:invite.token,typed:graphemes(start.prompt).slice(0,12).join('')})).json();assert.equal(result.result.accuracy,100);
  assert.deepEqual(await (await post('business/candidate/finish',{token:invite.token,typed:'different'})).json(),result);
  assert.equal((await (await post('business/dashboard',{},a)).json()).invites[0].result.accuracy,100);
  const second=await (await post('business/invite',{batchId,label:'002'},a)).json();assert.equal((await post('business/revoke',{inviteId:second.id},a)).status,200);assert.equal((await post('business/candidate/info',{token:second.token})).status,404);

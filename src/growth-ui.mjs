@@ -1,3 +1,4 @@
+import {readLocalPractice} from './local-practice.mjs';
 import {score,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 import {challengePrompt,decodeChallenge,encodeChallenge,compareChallenge,CHALLENGE_SECONDS} from './challenge-core.mjs';
@@ -49,6 +50,9 @@ export function initChallenge(){
  $('challenge-reset').onclick=()=>{reset();input.focus()};$('challenge-new').onclick=()=>{spec=newChallenge();history.replaceState(null,'',challengeLink(spec));reset();input.focus()};window.addEventListener('pagehide',()=>clearInterval(timer));reset();
 }
 export async function initAccountPage(){
+ function renderLocal(){let data;try{data=readLocalPractice(localStorage)}catch{data={bestWpm:0,lessonsCompleted:0,totalLessons:12,streak:0}}show($('local-best-wpm'),data.bestWpm);show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);show($('local-streak'),'🔥 '+data.streak+(data.streak===1?' day':' days'));}
+ renderLocal();window.addEventListener('pageshow',renderLocal);window.addEventListener('storage',renderLocal);
+ const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null;
  if(token)history.replaceState(null,'',location.pathname);
@@ -66,12 +70,12 @@ export async function initAccountPage(){
  $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display();}catch(e){show(status,e.message)}};
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show(status,e.message)}};
  try{
-  const config=await accountAPI('config');if(!config.enabled){show(status,'Free practice accounts are not available yet. Continue as a guest.');return;}
+  const config=await accountAPI('config');if(!config.enabled)return;cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;show($('cloud-sync-description'),'Sign in to sync new practice sessions and lesson progress across devices.');
   if(token){showOnly(confirm);show(status,'Confirm your email sign-in.');$('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;await display();}catch(e){show(status,e.message);b.disabled=false;}};return;}
   if(activeAccount()){await display();return;}
   showOnly(login);show(status,'Sign in with your email.');
   $('practice-login-form').onsubmit=async e=>{e.preventDefault();const btn=$('practice-send');if(!captchaToken)return;btn.disabled=true;try{await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken});show(status,'Check your inbox for a one-time sign-in link.');}catch(e){show(status,e.message);}finally{captchaToken='';globalThis.turnstile?.reset(widget);}};
   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=resolve;s.onerror=reject;document.head.append(s);});
   widget=globalThis.turnstile.render('#practice-captcha',{sitekey:config.siteKey,action:'practice_login',callback:t=>{captchaToken=t;$('practice-send').disabled=false;},'expired-callback':()=>{captchaToken='';$('practice-send').disabled=true;},'error-callback':()=>{captchaToken='';$('practice-send').disabled=true;show(status,'Security check could not load. Refresh and try again.');}});
- }catch(e){show(status,e.message||'Sign-in could not load. Please try again.');}
+ }catch(e){if(!cloud.hidden)show(status,'Cloud sign-in could not load. Local practice is still available.');}
 }
