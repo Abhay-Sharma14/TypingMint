@@ -15,3 +15,32 @@ export function benchmarkLabel(id,lang,seconds){const b=benchmark(id,lang);retur
 export function benchmarkMetrics(correct,typed,seconds){const factor=seconds>0?60/seconds:0;return {net:Math.round(correct*factor/5),gross:Math.round(typed*factor/5),kph:Math.round(correct*factor*60),accuracy:typed?Math.round(correct/typed*100):100,correct}}
 export function dataPassage(country,variant=0,length=6000){const places={US:['Example City, NY','10001'],IN:['Sample Nagar, Delhi','110001'],GB:['Sampletown, London','SW1A 1AA'],CA:['Exampleville, ON','K1A 0B1'],AU:['Sampletown, NSW','2000'],PH:['Example City, NCR','1000'],GLOBAL:['Sample City','A1000']};const [city,postal]=places[examCountry(country)];let result='';for(let i=0;result.length<length;i++){const n=variant*173+i+1;result+=(i?' ':'')+'CASE-'+String(n).padStart(6,'0')+' | '+(10+n%890)+' Example Road, '+city+' '+postal+' | REF-'+(n*37)+' | '+(n*13.27).toFixed(2)+' | QTY '+(n%97+1)+';';}return result.slice(0,length+1).replace(/\s+\S*$/,'')}
 export const frenchExamText=['Les services publics doivent fournir des informations claires et accessibles. Chaque dossier doit être vérifié avant son classement afin de faciliter le suivi des demandes.','Une bonne organisation du travail permet de respecter les délais et de réduire les erreurs. Les employés doivent protéger les renseignements personnels et communiquer avec précision.','La préparation des documents exige une attention particulière aux noms, aux dates et aux références. Un contrôle régulier améliore la qualité du service offert aux citoyens.'];
+
+// Exam resources follow the selected exam country, not the website language.
+const neutralExamResources={
+ strictLabel:'Strict Exam Mode · No corrections, fixed timer',
+ referenceNote:'Check the hiring agency’s current official notice for its typing requirements and permitted keyboard layout.',
+ keyboardTip:'Practice standard QWERTY typing and use the keyboard layout specified in your recruitment notice.',
+ references:[{label:'Standard QWERTY typing lessons',href:'/typing-lessons/'},{label:'Custom text and data entry practice',href:'/custom-typing-test/'}],
+ explore:{href:'/typing-lessons/',title:'Touch Typing Lessons'}
+};
+const indiaExamResources={
+ strictLabel:'Real Exam Mode (TCS/NTA) · No corrections, fixed practice timer',
+ referenceNote:'Verify your current recruitment notification before choosing a layout or target speed.',
+ keyboardTip:'For regional-language practice, use the keyboard layout specified in your examination notice.',
+ references:[{label:'Tamil Nadu Directorate of Technical Education',href:'https://www.dte.tn.gov.in/'},{label:'MP CPCT official portal',href:'https://cpct.mp.gov.in/'},{label:'Remington GAIL (SIL) native keyboard',href:'https://keyman.com/keyboards/remington_gail'}],
+ explore:{href:'/hindi-keyboard-practice/',title:'Hindi Typewriter Drills'}
+};
+const usExamResources={
+ ...neutralExamResources,
+ referenceNote:'Check the specific federal, state, court or postal job announcement. Typing requirements vary by position.',
+ keyboardTip:'Practice standard US QWERTY. For numeric data entry, check Num Lock and use a 10-key numeric keypad if the official assessment allows it.',
+ references:[{label:'USAJOBS — Federal job announcement requirements',href:'https://help.usajobs.gov/how-to/job-announcement'},{label:'USPS — Data Entry and Typing exams overview',href:'https://about.usps.com/careers/how-to-apply/exams.htm'},{label:'Standard US QWERTY typing lessons',href:'/typing-lessons/'},{label:'10-key numeric and custom data entry practice',href:'/custom-typing-test/'}]
+};
+export function examPageResources(country){return country==='IN'?indiaExamResources:country==='US'?usExamResources:neutralExamResources;}
+export function examInitialCountry(preset=''){return examCountry(new URLSearchParams(preset).get('country')||'GLOBAL');}
+export function examProfileIds(country,availableProfiles){
+ const region=examCountry(country),ids=[...countryProfiles[region]];
+ if(region==='IN')ids.push(...Object.keys(availableProfiles).filter(id=>!ids.includes(id)&&!id.includes('_')&&id!=='general'));
+ return ids;
+}
