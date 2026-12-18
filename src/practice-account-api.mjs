@@ -11,7 +11,7 @@ const cookie=(value,age)=>COOKIE+'='+value+'; Path=/; HttpOnly; Secure; SameSite
 const json=(data,status=200,c)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(c?{'Set-Cookie':c}:{})}});
 const error=(message,status=400)=>json({error:message},status);
 export const practiceAccountsReady=env=>env.PRACTICE_ACCOUNTS_ENABLED==='true'&&!!(env.CERT_DB&&env.RESEND_API_KEY&&(env.PRACTICE_FROM_EMAIL||env.CERT_FROM_EMAIL)&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET);
-async function session(request,env){const token=cookieToken(request);if(!tokenOK(token))return null;return first(env,'SELECT a.id,a.email FROM practice_sessions s JOIN practice_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?',await digest(token),Date.now());}
+export async function practiceSession(request,env){const token=cookieToken(request);if(!tokenOK(token))return null;return first(env,'SELECT a.id,a.email FROM practice_sessions s JOIN practice_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?',await digest(token),Date.now());}
 async function limit(env,key,max,window){const now=Date.now(),bucket=await digest('practice|'+key+'|'+Math.floor(now/window));const row=await first(env,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,(Math.floor(now/window)+1)*window);return row.count<=max;}
 async function boundedBody(request){let size=0,out='';const reader=request.body?.getReader();if(!reader)throw Error('body');const decoder=new TextDecoder('utf-8',{fatal:true});try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32000){await reader.cancel();throw Error('size');}out+=decoder.decode(value,{stream:true});}return JSON.parse(out+decoder.decode());}finally{reader.releaseLock();}}
 async function captcha(request,env,token){if(typeof token!=='string'||!token||token.length>2048)return false;const body=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token});const ip=request.headers.get('CF-Connecting-IP');if(ip)body.set('remoteip',ip);const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body,signal:AbortSignal.timeout(10000)});if(!res.ok)return false;const j=await res.json();return j.success===true&&j.action==='practice_login'&&j.hostname===new URL(request.url).hostname;}
@@ -24,7 +24,7 @@ export async function practiceAccountAPI(request,env){
  let input;try{input=await boundedBody(request);}catch{return error('Invalid request body.');}if(!input||typeof input!=='object'||Array.isArray(input))return error('Invalid request body.');
  try{
   const now=Date.now();
-  if(path==='session'){const account=await session(request,env);return json({account});}
+  if(path==='session'){const account=await practiceSession(request,env);return json({account});}
   if(path==='logout'){const t=cookieToken(request);if(tokenOK(t))await run(env,'DELETE FROM practice_sessions WHERE token_hash=?',await digest(t));return json({ok:true},200,cookie('',0));}
   if(path==='request'){
    const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
@@ -49,7 +49,7 @@ export async function practiceAccountAPI(request,env){
    if(tokenOK(old))await run(env,'DELETE FROM practice_sessions WHERE token_hash=?',await digest(old));
    return json({account},200,cookie(token,TTL/1000));
   }
-  const account=await session(request,env);if(!account||input.accountId!==account.id)return error('Sign in again to continue.',401);
+  const account=await practiceSession(request,env);if(!account||input.accountId!==account.id)return error('Sign in again to continue.',401);
   if(path==='progress'){
    const events=await q(env,'SELECT record_json FROM practice_events WHERE account_id=? ORDER BY recorded_at DESC,event_id DESC LIMIT 250',account.id).all(),done=await q(env,'SELECT lesson_id FROM practice_lessons WHERE account_id=?',account.id).all();
    return json({history:events.results.map(x=>JSON.parse(x.record_json)),lessons:done.results.map(x=>x.lesson_id)});

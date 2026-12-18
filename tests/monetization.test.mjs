@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {createHmac} from 'node:crypto';
+import {mockCatalog,mockPrompt,assessmentPrompt,businessLanguages,scoreAssessment,matchPackPayment,csvCell} from '../src/monetize-core.mjs';
+import {regionalSEO} from '../src/regional-seo.mjs';
+import {monetizationAPI} from '../src/monetize-api.mjs';
+import {digest} from '../src/certificate-core.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('25 distinct deterministic timed mocks, all 24 screening languages, native scoring and safe CSV',()=>{
+ assert.equal(mockCatalog.length,25);assert.equal(new Set(mockCatalog.map(m=>mockPrompt(m.id))).size,25);
+ for(const m of mockCatalog){assert.ok(mockPrompt(m.id).length>100);assert.equal(mockPrompt(m.id),mockPrompt(m.id));}
+ assert.equal(businessLanguages.length,24);for(const lang of businessLanguages)assert.ok(assessmentPrompt(lang,60,12).length>=840);
+ assert.equal(assessmentPrompt('xx',60),'');assert.deepEqual(scoreAssessment('hello world','hello',60),{wpm:1,accuracy:100,correct:5,errors:0,seconds:60});
+ assert.equal(scoreAssessment('abc','',60),null);assert.equal(scoreAssessment('abc','a'.repeat(30001),60),null);
+ assert.equal(csvCell(' =4+4'),'"\' =4+4"');assert.equal(csvCell('a"b'),'"a""b"');
+});
+test('regional landing pages link to existing tools, private pages excluded from sitemap',()=>{
+ const sitemap=read('dist/sitemap.xml');for(const r of regionalSEO){const html=read('dist/'+r.slug+'/index.html');assert.ok(html.includes('data-practice-language="'+r.code+'"'));assert.ok(sitemap.includes('/'+r.slug+'/'));assert.ok(html.includes(r.native));assert.ok(!html.includes('/language-writing-studio/'));}
+ for(const slug of ['business-portal','assessment']){assert.match(read('dist/'+slug+'/index.html'),/noindex,follow/);assert.ok(!sitemap.includes('/'+slug+'/'));}
+ for(const slug of ['exam-pro','for-business'])assert.ok(sitemap.includes('/'+slug+'/'));
+ assert.match(read('wrangler.certificates.example.jsonc'),/"CERTIFICATES_ENABLED": "true"/);assert.match(read('wrangler.jsonc'),/"CERTIFICATES_ENABLED": "false"/);
+});
+const origin='https://typingmint.com';
+const secret='whsec_'+Buffer.from('exam-test-secret').toString('base64');
+function fixture(){
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql'));
+ const env={PRACTICE_ACCOUNTS_ENABLED:'true',EXAM_PACK_ENABLED:'true',BUSINESS_PILOT_ENABLED:'true',CERTIFICATE_MODE:'test',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test',DODO_EXAM_WEBHOOK_KEY:secret,DODO_EXAM_PRODUCT_IN:'pdt_exam',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return{first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
+ async function account(seed){const id=seed.repeat(32),session=seed.repeat(64);db.prepare('INSERT INTO practice_accounts VALUES(?,?,?)').run(id,seed+'@example.com',Date.now());db.prepare('INSERT INTO practice_sessions VALUES(?,?,?)').run(await digest(session),id,Date.now()+3600000);return {id,session};}
+ const post=(path,data={},a=null,orig=origin)=>monetizationAPI(new Request(origin+'/api/growth/'+path,{method:'POST',headers:{Origin:orig,'Content-Type':'application/json',...(a?{Cookie:'__Host-typingmint-practice='+a.session}:{})},body:JSON.stringify({...data,...(a?{accountId:a.id}:{})})}),env);
+ return {db,env,account,post};
+}
+test('business pilot: private org isolation, consent, server timer, one result, revocation and quotas',async()=>{
+ const {db,account,post}=fixture();try{
+ const a=await account('a'),b=await account('b');
+ assert.equal((await post('business/create',{name:'X',kind:'employer',terms:true})).status,401);
+ assert.equal((await post('business/create',{name:'X',kind:'employer',terms:true},a,'https://other.example')).status,403);
+ for(const owner of [a,b])assert.equal((await post('business/create',{name:'Institute',kind:'institute',terms:true},owner)).status,200);
+ const input={title:'Hindi screening',language:'hi',seconds:60,minWpm:10,minAccuracy:90};
+ const r=await post('business/batch',input,a);assert.equal(r.status,200);const {id:batchId}=await r.json();
+ assert.equal((await post('business/invite',{batchId,label:'001'},b)).status,404);
+ const invite=await (await post('business/invite',{batchId,label:'001'},a)).json();assert.ok(invite.link.includes('#invite='));
+ assert.equal((await post('business/revoke',{inviteId:invite.id},b)).status,404);
+ assert.deepEqual((await (await post('business/dashboard',{},b)).json()).invites,[]);
+ assert.equal((await post('business/candidate/start',{token:invite.token})).status,400);
+ const start=await (await post('business/candidate/start',{token:invite.token,consent:true})).json();assert.ok(start.prompt);
+ assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc'})).status,422);
+ db.prepare('UPDATE business_invites SET deadline=? WHERE id=?').run(Date.now()-1,invite.id);
+ assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc',assisted:true})).status,422);
+ const result=await (await post('business/candidate/finish',{token:invite.token,typed:start.prompt.slice(0,18)})).json();assert.equal(result.result.accuracy,100);
+ assert.deepEqual(await (await post('business/candidate/finish',{token:invite.token,typed:'different'})).json(),result);
+ assert.equal((await (await post('business/dashboard',{},a)).json()).invites[0].result.accuracy,100);
+ const second=await (await post('business/invite',{batchId,label:'002'},a)).json();assert.equal((await post('business/revoke',{inviteId:second.id},a)).status,200);assert.equal((await post('business/candidate/info',{token:second.token})).status,404);
+ for(let i=0;i<4;i++)assert.equal((await post('business/batch',input,a)).status,200);assert.equal((await post('business/batch',input,a)).status,429);
+ assert.equal((await post('business/delete',{},a)).status,200);assert.equal((await post('business/candidate/info',{token:invite.token})).status,404);
+ }finally{db.close();}
+});
+test('paid mocks: checkout ownership and authorization, gateway verification, timed attempts and signed refund',async()=>{
+ const {db,env,account,post}=fixture();const saved=globalThis.fetch;try{
+ const a=await account('a'),b=await account('b');let payment;
+ globalThis.fetch=async(url,options)=>{if(url.endsWith('/checkouts')){const body=JSON.parse(options.body);payment={payment_id:'pay_exam',checkout_session_id:'cks_exam',metadata:body.metadata,status:'succeeded',currency:'INR',total_amount:9900,product_cart:body.product_cart};return Response.json({session_id:'cks_exam',checkout_url:'https://test.checkout.dodopayments.com/example'});}return Response.json(payment);};
+ assert.equal((await post('exam/start',{mockId:'mock-01'},a)).status,403);
+ assert.equal((await post('exam/order',{terms:true},a)).status,400);
+ assert.equal((await post('exam/order',{terms:true,purchaseAuthorized:true},a)).status,200);
+ const order=db.prepare('SELECT * FROM exam_pack_orders').get();assert.ok(matchPackPayment(payment,order));
+ assert.ok(!matchPackPayment({...payment,currency:'USD'},order));assert.ok(!matchPackPayment({...payment,total_amount:100},order));
+ assert.equal((await post('exam/reconcile',{paymentId:'pay_exam'},b)).status,400);
+ payment.currency='USD';assert.equal((await post('exam/reconcile',{paymentId:'pay_exam'},a)).status,409);
+ payment.currency='INR';assert.equal((await post('exam/reconcile',{paymentId:'pay_exam'},a)).status,200);
+ assert.equal((await (await post('exam/status',{},a)).json()).state,'paid');
+ const start=await (await post('exam/start',{mockId:'mock-01'},a)).json();assert.ok(start.prompt);
+ assert.equal((await post('exam/start',{mockId:'mock-02'},a)).status,409);
+ assert.equal((await post('exam/finish',{id:start.id,typed:'abc'},a)).status,422);
+ db.prepare('UPDATE exam_mock_attempts SET deadline=? WHERE id=?').run(Date.now()-1,start.id);
+ assert.equal((await post('exam/finish',{id:start.id,typed:'abc',assisted:true},a)).status,422);
+ assert.equal((await (await post('exam/finish',{id:start.id,typed:start.prompt.slice(0,100)},a)).json()).result.accuracy,100);
+ payment.refund_status='full';const raw=JSON.stringify({type:'refund.succeeded',data:{payment_id:'pay_exam'}}),ts=String(Math.floor(Date.now()/1000)),id='event_1',sig=createHmac('sha256',Buffer.from(secret.slice(6),'base64')).update(id+'.'+ts+'.'+raw).digest('base64');
+ const hook=signature=>monetizationAPI(new Request(origin+'/api/growth/exam/webhook',{method:'POST',body:raw,headers:{'webhook-id':id,'webhook-timestamp':ts,'webhook-signature':signature}}),env);
+ assert.equal((await hook('v1,invalid')).status,401);assert.equal((await hook('v1,'+sig)).status,200);assert.equal((await hook('v1,'+sig)).status,200);
+ assert.equal((await (await post('exam/status',{},a)).json()).state,'revoked');assert.equal((await post('exam/start',{mockId:'mock-01'},a)).status,403);
+ }finally{globalThis.fetch=saved;db.close();}
+});

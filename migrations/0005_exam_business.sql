@@ -1,0 +1,9 @@
+-- Payments intentionally survive account deletion for reconciliation; no candidate text is persisted.
+CREATE TABLE exam_pack_orders (id TEXT PRIMARY KEY,account_id TEXT NOT NULL,environment TEXT NOT NULL,product_id TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('ordering','ordered','paid','revoked')),checkout_id TEXT UNIQUE,checkout_url TEXT,payment_id TEXT UNIQUE,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,UNIQUE(account_id,environment));
+CREATE TABLE exam_pack_refunds (payment_id TEXT PRIMARY KEY,recorded_at INTEGER NOT NULL);
+CREATE TABLE exam_mock_attempts (id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES practice_accounts(id) ON DELETE CASCADE,environment TEXT NOT NULL,mock_id TEXT NOT NULL,prompt TEXT NOT NULL,started_at INTEGER NOT NULL,deadline INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'started',result_json TEXT);
+CREATE INDEX exam_mock_account ON exam_mock_attempts(account_id,environment,started_at DESC);
+CREATE TABLE business_orgs (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL UNIQUE REFERENCES practice_accounts(id) ON DELETE CASCADE,name TEXT NOT NULL,kind TEXT NOT NULL,created_at INTEGER NOT NULL);
+CREATE TABLE business_batches (id TEXT PRIMARY KEY,org_id TEXT NOT NULL REFERENCES business_orgs(id) ON DELETE CASCADE,title TEXT NOT NULL,language TEXT NOT NULL,seconds INTEGER NOT NULL,min_wpm INTEGER NOT NULL,min_accuracy INTEGER NOT NULL,prompt TEXT NOT NULL,created_at INTEGER NOT NULL);
+CREATE TABLE business_invites (id TEXT PRIMARY KEY,batch_id TEXT NOT NULL REFERENCES business_batches(id) ON DELETE CASCADE,label TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,started_at INTEGER,deadline INTEGER,result_json TEXT);
+CREATE INDEX business_invites_batch ON business_invites(batch_id,created_at DESC);

@@ -1335,3 +1335,10 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
 @media (max-width:520px){.growth-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.growth-toolbar .btn{flex:1 1 auto}.growth-history>div{display:grid}.practice-account-nav{font-size:.78rem;padding:.4rem .55rem}}
 #practice-account-mobile{display:none}
 @media(max-width:760px){#practice-account-nav{display:none}#practice-account-mobile{display:flex}}
+.regional-seo-links{display:flex;flex-wrap:wrap;gap:.5rem}
+#pro-order label,#org-form label,#candidate-form label{display:block;overflow-wrap:anywhere;line-height:1.5}
+#pro-mocks>div,#org-results>div{align-items:center;gap:.6rem}
+#pro-mocks>div strong,#org-results>div strong{flex:1 1 160px}
+#org-metrics>div strong,#business-landing .growth-metrics>div strong{font-size:clamp(1.15rem,3vw,1.65rem)}
+#org-dashboard details{padding:1rem;border:1px solid var(--border,#dce9e2);border-radius:12px}
+#org-dashboard #invite-form{margin-top:1.5rem}

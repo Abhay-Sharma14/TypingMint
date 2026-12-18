@@ -8,12 +8,18 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/api/country",
+      "/api/growth/*",
+      "/api/account/*",
       "/api/certificates/*"
     ]
   },
   "main": "src/worker.mjs",
   "vars": {
-    "CERTIFICATES_ENABLED": "false",
+    "CERTIFICATES_ENABLED": "true",
+    "PRACTICE_ACCOUNTS_ENABLED": "true",
+    "EXAM_PACK_ENABLED": "true",
+    "BUSINESS_PILOT_ENABLED": "true",
+    "DODO_PAYMENTS_ENVIRONMENT": "test_mode",
     "CERTIFICATE_MODE": "test"
   },
   "workers_dev": true,
