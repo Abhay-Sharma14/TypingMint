@@ -1,6 +1,6 @@
 import {examPackPrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
-import {mockCatalog,businessLanguages,csvCell,mockCatalogPage,mockPreviewHref} from './monetize-core.mjs';
+import {mockCatalog,mockCatalogPage,mockPreviewHref} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 const $=id=>document.getElementById(id),status=()=> $('monetize-status'),message=s=>{status().textContent=s;};
@@ -64,28 +64,7 @@ async function exam(){
  const args=new URLSearchParams(location.search),ref=args.get('payment_id');if(ref){history.replaceState(null,'',location.pathname);try{await api('exam/reconcile',{paymentId:ref})}catch{statusBadge('Payment confirmation pending. Refresh before paying again.');}}
  await refresh();
 }
-async function business(){
- const config=await api('config');if(!config.business){message('The business pilot is not available yet. Contact TypingMint to join the pilot.');return;}
- if(!activeAccount()){$('growth-login').hidden=false;message('Sign in to create or access your organization.');return;}
- let data={};$('batch-lang').replaceChildren(...businessLanguages.map(l=>option(l,lang(l))));
- async function refresh(){
-  data=await api('business/dashboard');$('org-form').hidden=!!data.organization;$('org-dashboard').hidden=!data.organization;message(data.organization?'Your private pilot dashboard':'Create your organization to begin.');if(!data.organization)return;
-  say('org-title',data.organization.name);
-  const complete=data.invites.filter(i=>i.result),pending=data.invites.length-complete.length;
-  $('org-metrics').replaceChildren(...[['Batches',data.batches.length+'/5'],['Invitations',data.invites.length+'/50'],['Completed',complete.length],['Not completed',pending]].map(([l,v])=>{const el=node('div');el.append(node('span',l),node('strong',v));return el;}));
-  const old=$('invite-batch').value;$('invite-batch').replaceChildren(...data.batches.map(b=>option(b.id,b.title+' · '+lang(b.language))));if(data.batches.some(b=>b.id===old))$('invite-batch').value=old;$('invite-create').disabled=!data.batches.length;
-  $('org-results').replaceChildren(...data.invites.map(i=>{const b=data.batches.find(b=>b.id===i.batch_id),row=node('div'),name=node('strong',i.label+' · '+(b?.title||'Assessment')),qualified=i.result&&i.result.wpm>=b.min_wpm&&i.result.accuracy>=b.min_accuracy;row.append(name,node('span',i.result?scoreLabel(i.result)+' · '+(qualified?'Meets thresholds':'Needs review'):i.expires_at<Date.now()?'Expired / revoked':i.started_at?'Started':'Invited'));if(!i.result&&i.expires_at>Date.now())row.append(button('Revoke',async()=>{try{await api('business/revoke',{inviteId:i.id});await refresh();}catch(e){message(e.message)}}));return row;}));
- }
- function submit(id,fn){$(id).onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{await fn();await refresh();}catch(e){message(e.message)}finally{if(b)b.disabled=false;}};}
- submit('org-form',()=>api('business/create',{name:$('org-name').value,kind:$('org-kind').value,terms:$('org-terms').checked}));
- submit('batch-form',()=>api('business/batch',{title:$('batch-title').value,language:$('batch-lang').value,seconds:Number($('batch-seconds').value),minWpm:Number($('batch-wpm').value),minAccuracy:Number($('batch-accuracy').value)}));
- submit('invite-form',async()=>{const d=await api('business/invite',{batchId:$('invite-batch').value,label:$('invite-label').value});$('invite-link').value=d.link;$('invite-created').hidden=false;});
- $('invite-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('invite-link').value);message('Link copied. Share privately.')}catch{$('invite-link').select();}};
- $('org-refresh').onclick=()=>refresh().catch(e=>message(e.message));
- $('org-export').onclick=()=>{const rows=[['Candidate reference','Assessment','Language','WPM','Accuracy','Errors','Review']];for(const i of data.invites||[]){const b=data.batches.find(b=>b.id===i.batch_id);rows.push([i.label,b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,i.result?(i.result.wpm>=b.min_wpm&&i.result.accuracy>=b.min_accuracy?'Meets thresholds':'Needs review'):'Not completed']);}const blob=new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TypingMint-assessment-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- $('org-delete').onclick=async()=>{if(!confirm('Delete this organization, batches and all candidate results permanently?'))return;try{await api('business/delete');$('invite-created').hidden=true;$('invite-link').value='';await refresh();}catch(e){message(e.message)}};
- await refresh();
-}
+async function business(){const {initBusinessDashboard}=await import('./business-dashboard-ui.mjs');await initBusinessDashboard(api,activeAccount);}
 async function candidate(){
  const token=/^#invite=([a-f0-9]{64})$/.exec(location.hash)?.[1];if(!token){message('Open your individual invitation link.');return;}
  const d=await api('business/candidate/info',{token},false);say('candidate-title',d.title);say('candidate-info',d.organization+' · '+lang(d.language)+' · '+d.seconds/60+' minute assessment');message(d.completed?'This invitation was completed.':d.started?'Your session has already started. Resume before the timer expires.':'Ready when you are.');if(d.completed)return;
@@ -93,4 +72,4 @@ async function candidate(){
  const run=makeRunner(async payload=>{const result=await api('business/candidate/finish',{token,...payload},false);message('Result submitted to your inviting organization.');return result.result;});
  $('candidate-form').onsubmit=async e=>{e.preventDefault();try{const d=await api('business/candidate/start',{token,consent:$('candidate-consent').checked},false);$('candidate-form').hidden=true;run(d);}catch(e){message(e.message);}};
 }
-export async function initMonetize(mode){try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'🚀 Coming Soon — Free Practice Live Now':e.message);}}
+export async function initMonetize(mode){try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'🚀 Coming Soon — Free Practice Live Now':mode==='business-portal'?'Demo preview · Sample data, read-only. Refresh to reconnect.':e.message);}}
