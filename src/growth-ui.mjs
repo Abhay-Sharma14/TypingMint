@@ -1,4 +1,4 @@
-import {readLocalPractice} from './local-practice.mjs';
+import {readLocalPractice,readPracticeAction,exportLocalPractice} from './local-practice.mjs';
 import {score,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 import {challengePrompt,decodeChallenge,encodeChallenge,compareChallenge,CHALLENGE_SECONDS} from './challenge-core.mjs';
@@ -50,7 +50,8 @@ export function initChallenge(){
  $('challenge-reset').onclick=()=>{reset();input.focus()};$('challenge-new').onclick=()=>{spec=newChallenge();history.replaceState(null,'',challengeLink(spec));reset();input.focus()};window.addEventListener('pagehide',()=>clearInterval(timer));reset();
 }
 export async function initAccountPage(){
- function renderLocal(){let data;try{data=readLocalPractice(localStorage)}catch{data={bestWpm:0,lessonsCompleted:0,totalLessons:12,streak:0}}show($('local-best-wpm'),data.bestWpm);show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);show($('local-streak'),'🔥 '+data.streak+(data.streak===1?' day':' days'));show($('local-streak-note'),data.streak===0?'Complete 1 test today to start your streak!':'Consecutive practice days');}
+ function renderLocal(){let data;try{data=readLocalPractice(localStorage)}catch{data={bestWpm:0,lessonsCompleted:0,totalLessons:12,streak:0}}show($('local-best-wpm'),data.bestWpm);show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);show($('local-streak'),data.streak+(data.streak===1?' day':' days'));show($('local-streak-note'),data.streak===0?'Complete 1 test today to start your streak!':'Consecutive practice days');try{const action=readPracticeAction(localStorage);const primary=$('local-primary-action');primary.href=action.href;primary.textContent=action.label;$('quick-lessons-link').href=action.href.startsWith('/typing-lessons/')?action.href:'/typing-lessons/';}catch{}}
+ $('local-export').onclick=()=>{try{const payload=exportLocalPractice(localStorage),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TypingMint-local-practice-'+payload.exportedAt.slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);show($('local-export-status'),'Download started.');}catch{show($('local-export-status'),'Could not export local data.');}};
  renderLocal();window.addEventListener('pageshow',renderLocal);window.addEventListener('storage',renderLocal);
  const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
@@ -70,7 +71,7 @@ export async function initAccountPage(){
  $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display();}catch(e){show(status,e.message)}};
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show(status,e.message)}};
  try{
-  const config=await accountAPI('config');if(!config.enabled)return;cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;show($('cloud-sync-description'),'Sign in to sync new practice sessions and lesson progress across devices.');
+  const config=await accountAPI('config');if(!config.enabled)return;cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;
   if(token){showOnly(confirm);show(status,'Confirm your email sign-in.');$('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;await display();}catch(e){show(status,e.message);b.disabled=false;}};return;}
   if(activeAccount()){await display();return;}
   showOnly(login);show(status,'Sign in with your email.');

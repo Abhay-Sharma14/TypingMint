@@ -1443,3 +1443,23 @@ body[data-mode=business-portal]>footer{margin:0;flex:0 0 auto}
 .biz-dialog{box-sizing:border-box;width:min(520px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--paper);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 18px 60px #10241f30}.biz-dialog::backdrop{background:#10241f70}.biz-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.biz-dialog-head h2{margin:0}.biz-form{display:grid;gap:10px}.biz-form label{font-size:13px;font-weight:650;display:grid;gap:4px}.biz-form .field{margin:0;width:100%}.biz-form .biz-check{display:block;font-weight:400}.biz-form-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.biz-demo-note{background:var(--mint-purple);border:1px solid var(--mint-purple-border);color:var(--mint-ink);border-radius:10px;padding:10px;font-size:13px}.biz-detail-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.biz-detail-list dd{margin:0;font-weight:650}.biz-detail-list dt{color:var(--muted)}#biz-dialog-status{font-size:13px;color:var(--muted);margin:10px 0 0}#biz-invite-created{margin-top:12px}#biz-live-tools{justify-self:start}body[data-theme=dark] .biz-hero-layout p{color:#cbd5e1}body[data-theme=dark] .biz-crumb{color:#6ee7b7}
 @media(max-width:860px){.biz-hero-layout{grid-template-columns:1fr}.biz-hero-actions{justify-content:flex-start;max-width:none}.biz-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biz-batch{align-items:flex-start;flex-direction:column}.biz-row-actions{justify-content:flex-start}.biz-upgrade{align-items:flex-start;flex-direction:column}}
 @media(max-width:540px){.biz-hero{padding:18px}.biz-kpi-grid{gap:8px}.biz-kpi{padding:15px 10px 11px}.biz-hero-actions .btn{flex:1 1 auto}.biz-filters{width:100%}.biz-filters .field{flex:1 1 130px;min-width:0}.biz-form-pair{grid-template-columns:1fr}.biz-tag{white-space:normal}.biz-upgrade{padding:16px}.biz-pagination .btn{padding:5px 8px}}
+
+/* Practice dashboard: consistent metric baselines, actionable next steps, no spacer. */
+body[data-mode=account]>main{flex:0 0 auto;padding-bottom:16px}
+body[data-mode=account]>footer{flex:1 0 auto}
+.mint-practice-metrics .mint-stat{grid-template-rows:1.65em auto auto;align-content:start}
+.mint-practice-metrics .mint-stat>strong{display:flex;align-items:baseline;line-height:1.2;font-variant-numeric:tabular-nums;min-height:1.2em}
+.mint-practice-metrics .mint-streak-number{position:relative;gap:6px}
+.mint-practice-metrics .mint-streak-number>span{font:inherit;opacity:1}
+.mint-practice-metrics .mint-streak-icon{font-size:.85em;line-height:1;align-self:center;flex:none}
+.mint-local-utility{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+.mint-local-export{font:inherit;font-size:13px;font-weight:650;color:var(--muted);padding:3px 0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mint-local-export:hover{color:var(--accent)}
+#local-export-status{font-size:12px;color:var(--muted)}
+.mint-quick-practice h2{margin:0 0 10px}
+.mint-quick-card{padding:15px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.mint-quick-card h3{font-size:16px;margin:0}
+.mint-quick-card p{font-size:13px;line-height:1.5;margin:0;opacity:.9}
+.mint-quick-card .mint-quick-link{font-size:13px;font-weight:700;color:var(--mint-ink);margin-top:auto}
+.mint-quick-actions{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:auto}
+@media(max-width:767px){.mint-practice-metrics .mint-stat{grid-template-rows:auto auto auto}.mint-quick-card{padding:13px}}
