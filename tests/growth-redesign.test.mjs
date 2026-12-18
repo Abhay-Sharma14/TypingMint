@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {localPracticeSummary,streakCount} from '../src/local-practice.mjs';
 import {lessons} from '../src/learning.mjs';
-import {filterMocks,mockCatalogPage,mockPreviewHref} from '../src/monetize-core.mjs';
+import {filterMocks,mockCatalogPage,mockPreviewHref,mockPrompt,catalogForRegion,examPackRegion,EXAM_PACK_REGIONS,allMockCatalog} from '../src/monetize-core.mjs';
 import {examPackPrice} from '../src/pricing.mjs';
 import {monetizationAPI} from '../src/monetize-api.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -24,7 +24,7 @@ test('Exam Pro regional display pricing is separate from supported checkout',asy
 });
 test('redesigned routes have shared navbar and local dashboard, private routes are noindex',()=>{
  for(const route of ['exam-pro','for-business','my-practice','account']){const html=read('dist/'+route+'/index.html');assert.match(html,/mint-growth-hero/);assert.match(html,/id="home-streak"/);assert.match(html,/id="practice-account-nav" href="\/my-practice\/">My Practice/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);}
- const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Checkout unavailable • Free Practice Live Now/);
+ const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Coming Soon • Free Practice Live Now/);
  const practice=read('dist/my-practice/index.html');assert.match(practice,/noindex,follow/);assert.match(practice,/Local Mode Active/);assert.match(practice,/href="\/my-certificates\//);assert.match(read('dist/my-certificates/index.html'),/certificate-assessment\/#cert-account/);
 });
 
@@ -38,4 +38,29 @@ test('business highlights, portal action and zero streak encouragement ship in H
  assert.match(business,/class="mint-pilot-link">Open Pilot Portal →/);
  assert.match(read('dist/my-practice/index.html'),/id="local-streak-note">Complete 1 test today to start your streak!/);
  assert.match(read('dist/exam-pro-policy/index.html'),/while TypingMint offers it/);
+});
+
+test('region-aware Exam Pro catalogs are isolated, complete, and deterministic',()=>{
+ const india=catalogForRegion('IN'),global=catalogForRegion('US');
+ assert.equal(india.length,25);assert.equal(global.length,25);assert.equal(new Set(allMockCatalog.map(m=>m.id)).size,50);
+ assert.deepEqual(catalogForRegion('GB'),global);assert.deepEqual(catalogForRegion(null),global);assert.equal(examPackRegion('in'),'IN');
+ assert.ok(india.every(m=>['cgl','chsl','rrb','cpct'].includes(m.profile)));
+ assert.ok(global.every(m=>['us_state','us_postal','us_court','us_admin'].includes(m.profile)&&m.language==='en'&&m.seconds===300));
+ assert.equal(new Set(global.map(m=>mockPrompt(m.id))).size,25);
+ assert.ok(global.every(m=>mockPrompt(m.id).length>100&&mockPrompt(m.id)===mockPrompt(m.id)));
+ assert.equal(mockCatalogPage('all','all',false,'US').items.length,6);
+ assert.equal(mockCatalogPage('all','all',true,'US').total,25);
+ assert.equal(filterMocks('cgl','all','US').length,0);assert.equal(filterMocks('all','hi','US').length,0);assert.equal(filterMocks('us_court','all','IN').length,0);
+ const data=filterMocks('all','data','US');assert.ok(data.length>0&&data.every(m=>m.profile==='us_postal'&&mockPrompt(m.id).startsWith('CASE-')));
+ assert.ok(filterMocks('all','prose','US').every(m=>m.profile!=='us_postal'));
+ for(const m of global)assert.equal(mockPreviewHref(m),'/exam-typing-practice/?country=US&profile='+m.profile+'&lang=en');
+ assert.deepEqual(EXAM_PACK_REGIONS.US.modes,[['all','All'],['prose','Standard Prose'],['data','Alphanumeric Data']]);
+ assert.equal(examPackPrice('IN').label,'₹99');assert.equal(examPackPrice('US').label,'$4.99');
+});
+test('static default Exam Pro is global, free preview copy is truthful, and no India-specific catalog flashes',()=>{
+ const main=read('dist/exam-pro/index.html').split('<main')[1].split('</main>')[0];
+ assert.match(main,/State Civil Service, USPS Data Conversion, Court Clerk, and Federal Admin/);
+ assert.match(main,/id="exam-price">\$4\.99/);assert.match(main,/Free Preview Mode Active/);assert.match(main,/Viewing: US Exams/);assert.match(main,/Switch to India Exams/);
+ assert.doesNotMatch(main,/SSC CGL|SSC CHSL|RRB NTPC|MP CPCT|>Hindi<|data-filter="hi"/);
+ assert.match(main,/Standard Prose/);assert.match(main,/Alphanumeric Data/);
 });

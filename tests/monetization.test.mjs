@@ -63,6 +63,7 @@ test('paid mocks: checkout ownership and authorization, gateway verification, ti
  globalThis.fetch=async(url,options)=>{if(url.endsWith('/checkouts')){const body=JSON.parse(options.body);payment={payment_id:'pay_exam',checkout_session_id:'cks_exam',metadata:body.metadata,status:'succeeded',currency:'INR',total_amount:9900,product_cart:body.product_cart};return Response.json({session_id:'cks_exam',checkout_url:'https://test.checkout.dodopayments.com/example'});}return Response.json(payment);};
  assert.equal((await post('exam/start',{mockId:'mock-01'},a)).status,403);
  assert.equal((await post('exam/order',{terms:true},a)).status,400);
+ assert.equal((await post('exam/order',{terms:true,purchaseAuthorized:true,expectedCurrency:'USD'},a)).status,409);
  assert.equal((await post('exam/order',{terms:true,purchaseAuthorized:true},a)).status,200);
  const order=db.prepare('SELECT * FROM exam_pack_orders').get();assert.ok(matchPackPayment(payment,order));
  assert.ok(!matchPackPayment({...payment,currency:'USD'},order));assert.ok(!matchPackPayment({...payment,total_amount:100},order));
@@ -76,6 +77,7 @@ test('paid mocks: checkout ownership and authorization, gateway verification, ti
  db.prepare('UPDATE exam_mock_attempts SET deadline=? WHERE id=?').run(Date.now()-1,start.id);
  assert.equal((await post('exam/finish',{id:start.id,typed:'abc',assisted:true},a)).status,422);
  assert.equal((await (await post('exam/finish',{id:start.id,typed:start.prompt.slice(0,100)},a)).json()).result.accuracy,100);
+ const global=await (await post('exam/start',{mockId:'us-mock-02'},a)).json();assert.equal(global.seconds,300);assert.equal(global.language,'en');assert.match(global.prompt,/^CASE-/);db.prepare('UPDATE exam_mock_attempts SET deadline=? WHERE id=?').run(Date.now()-1,global.id);assert.equal((await (await post('exam/finish',{id:global.id,typed:global.prompt.slice(0,100)},a)).json()).result.accuracy,100);
  payment.refund_status='full';const raw=JSON.stringify({type:'refund.succeeded',data:{payment_id:'pay_exam'}}),ts=String(Math.floor(Date.now()/1000)),id='event_1',sig=createHmac('sha256',Buffer.from(secret.slice(6),'base64')).update(id+'.'+ts+'.'+raw).digest('base64');
  const hook=signature=>monetizationAPI(new Request(origin+'/api/growth/exam/webhook',{method:'POST',body:raw,headers:{'webhook-id':id,'webhook-timestamp':ts,'webhook-signature':signature}}),env);
  assert.equal((await hook('v1,invalid')).status,401);assert.equal((await hook('v1,'+sig)).status,200);assert.equal((await hook('v1,'+sig)).status,200);

@@ -5,7 +5,7 @@ import {examPackPrice} from './pricing.mjs';
 import {practiceAccountsReady,practiceSession} from './practice-account-api.mjs';
 import {randomHex,digest,hmacValid} from './certificate-core.mjs';
 import {dodo,dodoMode,dodoSignature,checkoutURL} from './dodo-certificate.mjs';
-import {PACK_PRICE,PACK_CURRENCY,mockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
+import {PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
 const q=(e,s,...a)=>e.CERT_DB.prepare(s).bind(...a),first=(e,s,...a)=>q(e,s,...a).first(),run=(e,s,...a)=>q(e,s,...a).run(),all=async(e,s,...a)=>(await q(e,s,...a).all()).results||[];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
@@ -98,6 +98,7 @@ export async function monetizationAPI(request,e){
    if(path==='exam/order'){
     if(!allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true)return err('Regional checkout is not configured or purchase terms have not been confirmed.');
     if(row?.status==='paid')return json({state:'paid'});
+    const expectedCurrency=row?.status==='ordered'?row.pay_currency:examPackPrice(buyerCountry(request,e)).currency;if(input.expectedCurrency!==undefined&&input.expectedCurrency!==expectedCurrency)return err('The checkout currency differs from your selected preview. Switch regions and refresh before purchasing.',409);
     if(row?.status==='ordered')return row.pay_provider==='razorpay'?json({state:'ordered',orderId:row.checkout_id,keyId:e.RAZORPAY_KEY_ID,amount:row.pay_amount,currency:row.pay_currency}):json({state:'ordered',checkoutUrl:checkoutURL(row.checkout_url)});
     if(row)return err('This purchase needs support or reconciliation. Contact support.',409);
     const id=randomHex(16),payProvider=provider(request,e),product=payProvider==='razorpay'?'razorpay-exam-v1':buyerProduct(request,e),quote=examPackPrice(buyerCountry(request,e));
@@ -116,7 +117,7 @@ export async function monetizationAPI(request,e){
    }
    if(row?.status!=='paid')return err('Purchase the mock pack first.',403);
    if(path==='exam/start'){
-    const mock=mockCatalog.find(x=>x.id===input.mockId);if(!mock)return err('Unknown mock.');
+    const mock=allMockCatalog.find(x=>x.id===input.mockId);if(!mock)return err('Unknown mock.');
     const id=randomHex(16),prompt=mockPrompt(mock.id);
     if(!prompt)return err('Mock is unavailable.',503);
     const active=await first(e,"SELECT * FROM exam_mock_attempts WHERE account_id=? AND environment=? AND status='started' AND deadline>? ORDER BY started_at DESC LIMIT 1",account.id,mode(e),now);
@@ -131,7 +132,7 @@ export async function monetizationAPI(request,e){
     const a=await first(e,'SELECT * FROM exam_mock_attempts WHERE account_id=? AND environment=? AND id=?',account.id,mode(e),input.id);if(!a)return err('Attempt not found.',404);
     if(a.result_json)return json({result:JSON.parse(a.result_json)});
     if(now<a.deadline-1000||now>a.deadline+60000||input.assisted===true)return err('Finish the full timer manually. Assisted or expired attempts are not scored.',422);
-    const mock=mockCatalog.find(x=>x.id===a.mock_id),score=scoreAssessment(a.prompt,input.typed,mock.seconds);if(!score)return err('Invalid result.',422);
+    const mock=allMockCatalog.find(x=>x.id===a.mock_id),score=scoreAssessment(a.prompt,input.typed,mock.seconds);if(!score)return err('Invalid result.',422);
     await run(e,"UPDATE exam_mock_attempts SET status='finished',result_json=?,prompt='' WHERE id=? AND status='started'",JSON.stringify({...score,report:examReport(a.prompt,input.typed,mock.seconds)}),a.id);
     return json({result:JSON.parse((await first(e,'SELECT result_json FROM exam_mock_attempts WHERE id=?',a.id)).result_json)});
    }
