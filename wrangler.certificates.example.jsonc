@@ -10,7 +10,7 @@
       "/api/country",
       "/api/growth/*",
       "/api/account/*",
-      "/api/certificates/*"
+      "/api/certificates/*", "/api/badge/*", "/challenge/*", "/invite/*", "/verify/*"
     ]
   },
   "main": "src/worker.mjs",

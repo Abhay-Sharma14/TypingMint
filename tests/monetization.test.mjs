@@ -26,7 +26,7 @@ test('regional landing pages link to existing tools, private pages excluded from
 const origin='https://typingmint.com';
 const secret='whsec_'+Buffer.from('exam-test-secret').toString('base64');
 function fixture(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql'));
  const env={PRACTICE_ACCOUNTS_ENABLED:'true',EXAM_PACK_ENABLED:'true',BUSINESS_PILOT_ENABLED:'true',CERTIFICATE_MODE:'test',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test',DODO_EXAM_WEBHOOK_KEY:secret,DODO_EXAM_PRODUCT_IN:'pdt_exam',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return{first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
  async function account(seed){const id=seed.repeat(32),session=seed.repeat(64);db.prepare('INSERT INTO practice_accounts VALUES(?,?,?)').run(id,seed+'@example.com',Date.now());db.prepare('INSERT INTO practice_sessions VALUES(?,?,?)').run(await digest(session),id,Date.now()+3600000);return {id,session};}
  const post=(path,data={},a=null,orig=origin)=>monetizationAPI(new Request(origin+'/api/growth/'+path,{method:'POST',headers:{Origin:orig,'Content-Type':'application/json',...(a?{Cookie:'__Host-typingmint-practice='+a.session}:{})},body:JSON.stringify({...data,...(a?{accountId:a.id}:{})})}),env);
@@ -80,5 +80,35 @@ test('paid mocks: checkout ownership and authorization, gateway verification, ti
  const hook=signature=>monetizationAPI(new Request(origin+'/api/growth/exam/webhook',{method:'POST',body:raw,headers:{'webhook-id':id,'webhook-timestamp':ts,'webhook-signature':signature}}),env);
  assert.equal((await hook('v1,invalid')).status,401);assert.equal((await hook('v1,'+sig)).status,200);assert.equal((await hook('v1,'+sig)).status,200);
  assert.equal((await (await post('exam/status',{},a)).json()).state,'revoked');assert.equal((await post('exam/start',{mockId:'mock-01'},a)).status,403);
+ }finally{globalThis.fetch=saved;db.close();}
+});
+test('public batch invitation is opt-in, consented, scoped to owner and counts toward quota',async()=>{
+ const {db,account,post}=fixture();try{
+ const a=await account('a'),b=await account('b');
+ for(const owner of [a,b])await post('business/create',{name:'Institute',kind:'institute',terms:true},owner);
+ const {id}=await (await post('business/batch',{title:'Batch',language:'en',seconds:60,minWpm:20,minAccuracy:90},a)).json();
+ assert.equal((await post('business/public/info',{batchId:id})).status,404);
+ assert.equal((await post('business/settings',{batchId:id,publicEnabled:true},b)).status,404);
+ assert.equal((await post('business/settings',{batchId:id,publicEnabled:true,brandName:'Institute'},a)).status,200);
+ assert.equal((await post('business/public/info',{batchId:id})).status,200);
+ assert.equal((await post('business/public/join',{batchId:id,name:'A'})).status,400);
+ const r=await post('business/public/join',{batchId:id,name:'A',consent:true});assert.equal(r.status,200);assert.match((await r.json()).link,/#invite=[a-f0-9]{64}$/);
+ assert.equal((await (await post('business/dashboard',{},a)).json()).invites.length,1);
+ assert.equal((await (await post('business/dashboard',{},b)).json()).invites.length,0);
+ await post('business/settings',{batchId:id,publicEnabled:false},a);
+ assert.equal((await post('business/public/join',{batchId:id,name:'B',consent:true})).status,404);
+ }finally{db.close();}
+});
+test('Razorpay exam purchase requires trusted order, callback HMAC and captured amount',async()=>{
+ const {db,env,account,post}=fixture(),saved=globalThis.fetch;try{
+ Object.assign(env,{RAZORPAY_KEY_ID:'rzp_test_abc',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_EXAM_WEBHOOK_SECRET:'hook'});
+ const a=await account('a');let captured=false;
+ globalThis.fetch=async(url,options)=>url.endsWith('/orders')?Response.json({id:'order_abc',amount:9900,currency:'INR'}):Response.json({id:'pay_abc',order_id:'order_abc',amount:9900,currency:'INR',status:captured?'captured':'authorized',captured});
+ const order=await (await post('exam/order',{terms:true,purchaseAuthorized:true},a)).json();assert.equal(order.orderId,'order_abc');assert.equal(order.amount,9900);
+ const signature=createHmac('sha256','secret').update('order_abc|pay_abc').digest('hex');
+ assert.equal((await post('exam/reconcile',{orderId:'order_abc',paymentId:'pay_abc',signature:'bad'},a)).status,403);
+ assert.equal((await post('exam/reconcile',{orderId:'order_abc',paymentId:'pay_abc',signature},a)).status,409);
+ captured=true;assert.equal((await post('exam/reconcile',{orderId:'order_abc',paymentId:'pay_abc',signature},a)).status,200);
+ assert.equal((await (await post('exam/status',{},a)).json()).state,'paid');
  }finally{globalThis.fetch=saved;db.close();}
 });

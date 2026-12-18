@@ -1463,3 +1463,4 @@ body[data-mode=account]>footer{flex:1 0 auto}
 .mint-quick-card .mint-quick-link{font-size:13px;font-weight:700;color:var(--mint-ink);margin-top:auto}
 .mint-quick-actions{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:auto}
 @media(max-width:767px){.mint-practice-metrics .mint-stat{grid-template-rows:auto auto auto}.mint-quick-card{padding:13px}}
+.growth-report{border-top:4px solid transparent;border-image:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa) 1;margin-top:1rem}.growth-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem}.growth-speed-chart{height:100px;display:flex;gap:3px;align-items:end;background:#ecfdf5;padding:8px;border-radius:12px}.growth-speed-chart span{flex:1;background:#047857;border-radius:4px 4px 0 0;min-width:2px}

@@ -24,7 +24,7 @@ test('Exam Pro regional display pricing is separate from supported checkout',asy
 });
 test('redesigned routes have shared navbar and local dashboard, private routes are noindex',()=>{
  for(const route of ['exam-pro','for-business','my-practice','account']){const html=read('dist/'+route+'/index.html');assert.match(html,/mint-growth-hero/);assert.match(html,/id="home-streak"/);assert.match(html,/id="practice-account-nav" href="\/my-practice\/">My Practice/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);}
- const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Coming Soon — Free Practice Live Now/);
+ const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Checkout unavailable • Free Practice Live Now/);
  const practice=read('dist/my-practice/index.html');assert.match(practice,/noindex,follow/);assert.match(practice,/Local Mode Active/);assert.match(practice,/href="\/my-certificates\//);assert.match(read('dist/my-certificates/index.html'),/certificate-assessment\/#cert-account/);
 });
 

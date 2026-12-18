@@ -35,7 +35,7 @@ export async function practiceAccountAPI(request,env){
    await env.CERT_DB.batch([q(env,'DELETE FROM practice_login_links WHERE expires_at<?',now),q(env,'DELETE FROM practice_sessions WHERE expires_at<?',now),q(env,'DELETE FROM practice_login_limits WHERE expires_at<?',now)]);
    const token=randomHex(32),hash=await digest(token);
    await run(env,'INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)',hash,email,now+15*60000);
-   const link=url.origin+'/account/#login='+token;
+   const purpose=['checkout','business'].includes(input.purpose)?input.purpose:null;const link=url.origin+'/account/'+(purpose?'?purpose='+purpose:'')+'#login='+token;
    try{const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.PRACTICE_FROM_EMAIL||env.CERT_FROM_EMAIL,to:[email],subject:'Sign in to TypingMint practice',text:'Open this link within 15 minutes and confirm sign-in: '+link+'\nIgnore this message if you did not request it.'}),signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('mail');}catch{await run(env,'DELETE FROM practice_login_links WHERE token_hash=?',hash);return error('Email could not be sent. Try again later.',503);}
    return json({sent:true});
   }
