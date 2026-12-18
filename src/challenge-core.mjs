@@ -1,0 +1,8 @@
+// Versioned, fixed pool: a shared seed always produces exactly the same prompt.
+const POOL='practice focus steady rhythm accuracy speed green mint typing smooth repeat small steps useful words learn create clear daily movement keyboard progress future build right today hand skill patient quiet easy read write keep improve time goal work simple test bright grow begin world light calm strong action effort habit letter warm friend together routine quick mind'.split(' ');
+export const CHALLENGE_SECONDS=60;
+export function validChallenge(x){return !!x&&x.v===1&&Number.isInteger(x.seed)&&x.seed>=0&&x.seed<=0xffffffff&&((x.wpm===undefined&&x.accuracy===undefined)||(Number.isInteger(x.wpm)&&x.wpm>=0&&x.wpm<=2000&&Number.isInteger(x.accuracy)&&x.accuracy>=0&&x.accuracy<=100));}
+export function challengePrompt(seed){let state=seed>>>0;const out=[];for(let i=0;i<500;i++){state=(Math.imul(1664525,state)+1013904223)>>>0;let w=POOL[state%POOL.length];if(w===out.at(-1))w=POOL[(state%POOL.length+1)%POOL.length];out.push(w);}return out.join(' ');}
+export function encodeChallenge(x){if(!validChallenge(x))throw Error('Invalid challenge');return [1,x.seed,...(x.wpm===undefined?[]:[x.wpm,x.accuracy])].join('.');}
+export function decodeChallenge(raw){if(typeof raw!=='string'||!/^1\.\d{1,10}(?:\.\d{1,4}\.\d{1,3})?$/.test(raw))return null;const [v,seed,wpm,accuracy]=raw.split('.').map(Number);const x={v,seed,...(wpm===undefined?{}:{wpm,accuracy})};return validChallenge(x)?x:null;}
+export function compareChallenge(a,b){if(a.wpm!==b.wpm)return Math.sign(a.wpm-b.wpm);return Math.sign(a.accuracy-b.accuracy);}

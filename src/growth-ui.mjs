@@ -1,0 +1,77 @@
+import {score,normalize} from './engine.mjs';
+import {practiceInput} from './assisted.mjs';
+import {challengePrompt,decodeChallenge,encodeChallenge,compareChallenge,CHALLENGE_SECONDS} from './challenge-core.mjs';
+import {historyEntry,activeAccount,accountAPI,redeemAccount,signOut,flushProgress,fetchProgress,importLocalProgress} from './account-client.mjs';
+const $=id=>document.getElementById(id);
+const challengeLink=x=>location.origin+'/typing-challenge/#challenge='+encodeChallenge(x);
+const show=(el,text)=>{if(el)el.textContent=text;};
+function button(text,handler){const el=document.createElement('button');el.type='button';el.className='btn';el.textContent=text;el.onclick=handler;return el;}
+async function copy(value,status){try{await navigator.clipboard.writeText(value);show(status,'Copied!');}catch{const input=document.createElement('input');input.className='field';input.readOnly=true;input.value=value;status.replaceChildren(input);input.select();}}
+async function share(data,status){try{if(navigator.share){await navigator.share(data);return;}}catch(e){if(e.name==='AbortError')return;}await copy(data.url||data.text,status);}
+function languageName(code){try{return new Intl.DisplayNames(['en'],{type:'language'}).of(code)||code;}catch{return code||'English';}}
+function resultCard(result){
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext('2d');
+ const gradient=ctx.createLinearGradient(0,0,1080,1080);gradient.addColorStop(0,'#062e26');gradient.addColorStop(1,'#076648');ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1080);
+ ctx.textAlign='center';function text(s,y,size,color='#fff',weight=700){ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui,sans-serif';ctx.fillText(s,540,y,950);}
+ text('TypingMint',130,60,'#80f5bd');text('MY TYPING RESULT',255,38,'#c7eadd');text(String(result.wpm),465,190,'#80f5bd');text('WORDS PER MINUTE',530,40);
+ ctx.fillStyle='#dff8ea';ctx.fillRect(90,610,900,190);text(result.accuracy+'% accuracy  ·  '+result.seconds+' seconds',690,46,'#064b35');text(languageName(result.language||'en'),755,38,'#064b35',500);
+ text('Can you beat my score?',895,47);text('typingmint.com',968,39,'#80f5bd');text('Personal practice • not a verified certificate',1040,25,'#c7eadd',500);
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Image export unavailable.')),'image/png'));
+}
+async function downloadCard(result,status){try{const blob=await resultCard(result),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TypingMint-scorecard.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);show(status,'Scorecard downloaded.');}catch{show(status,'Could not export scorecard.');}}
+async function shareCard(result,status){try{const blob=await resultCard(result),file=new File([blob],'TypingMint-scorecard.png',{type:'image/png'}),data={files:[file],title:'My TypingMint score',text:'I typed '+result.wpm+' WPM with '+result.accuracy+'% accuracy. Try typingmint.com!'};
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share(data);return;}catch(e){if(e.name==='AbortError')return;}}
+ await copy(data.text,status);await downloadCard(result,status);show(status,'Scorecard downloaded. Upload it to your social app.');
+ }catch{show(status,'Could not share scorecard.');}}
+export function clearResultShare(){document.getElementById('growth-result-actions')?.remove();}
+export function addResultShare(container,result){
+ clearResultShare();if(!container||!Number.isInteger(result.wpm)||result.wpm<0||result.seconds<10)return;
+ const wrap=document.createElement('div');wrap.id='growth-result-actions';wrap.className='growth-toolbar';const status=document.createElement('p');status.setAttribute('role','status');
+ wrap.append(button('Share score',()=>shareCard(result,status)),button('Download scorecard',()=>downloadCard(result,status)));
+ const friend=document.createElement('a');friend.className='btn primary';friend.href='/typing-challenge/';friend.textContent='Challenge a friend';wrap.append(friend,status);container.append(wrap);
+}
+function newChallenge(){return {v:1,seed:crypto.getRandomValues(new Uint32Array(1))[0]};}
+export function initChallenge(){
+ const input=$('challenge-input'),prompt=$('challenge-prompt'),assist=practiceInput(input);let spec=decodeChallenge(location.hash.slice('#challenge='.length))||newChallenge(),target,start=null,timer=null,finished=false,composing=false,final=null,previous='';
+ const status=$('growth-share-status');
+ function render(){const text=normalize(input.value),offset=Math.max(0,text.length-80),fragment=document.createDocumentFragment();for(let i=offset;i<Math.min(target.length,text.length+260);i++){const span=document.createElement('span');span.textContent=target[i];if(i<text.length)span.className=text[i]===target[i]?'correct':'wrong';else if(i===text.length)span.className='cursor';fragment.append(span);}prompt.replaceChildren(fragment);const cursor=prompt.querySelector('.cursor');if(cursor){const a=prompt.getBoundingClientRect(),b=cursor.getBoundingClientRect();if(b.bottom>a.bottom-8)prompt.scrollTop+=b.bottom-a.bottom+8;else if(b.top<a.top+8)prompt.scrollTop+=b.top-a.top-8;}}
+ function update(){const elapsed=start===null?0:Math.min(CHALLENGE_SECONDS,(performance.now()-start)/1000),result=score(target,normalize(input.value),elapsed);show($('challenge-time'),Math.ceil(CHALLENGE_SECONDS-elapsed)+'s');show($('challenge-wpm'),assist.assisted?'—':String(result.wpm));show($('challenge-accuracy'),result.accuracy+'%');return result;}
+ function reset(){clearInterval(timer);prompt.scrollTop=0;target=challengePrompt(spec.seed);finished=false;start=null;final=null;composing=false;previous='';assist.reset();input.disabled=false;input.value='';$('challenge-result').hidden=true;show($('challenge-opponent'),spec.wpm===undefined?'Create your score, then send the same challenge to a friend.':'Friend’s self-reported score: '+spec.wpm+' WPM · '+spec.accuracy+'% accuracy');show(status,'');render();update();}
+ function finish(){if(finished||start===null)return;finished=true;clearInterval(timer);input.disabled=true;update();final=score(target,normalize(input.value),CHALLENGE_SECONDS);$('challenge-result').hidden=false;show($('challenge-result-text'),assist.assisted?'Assisted practice — score not shared':final.wpm+' WPM · '+final.accuracy+'% accuracy');show($('challenge-compare'),!assist.assisted&&spec.wpm!==undefined?['Your friend scored higher.','It’s a tie!','You beat your friend!'][compareChallenge(final,spec)+1]:'');for(const id of ['challenge-share','challenge-copy','challenge-image'])$(id).disabled=assist.assisted||!final.typed;
+ if(!assist.assisted&&final.typed){const h=historyEntry('challenge',60,{...final,language:'en'});try{const old=JSON.parse(localStorage.getItem('typingmint.history.v1')||'[]');localStorage.setItem('typingmint.history.v1',JSON.stringify([h,...(Array.isArray(old)?old:[])].slice(0,100)))}catch{}}
+ }
+ function handle(){if(finished||composing)return;const value=normalize(input.value).slice(0,target.length);if(start!==null&&performance.now()-start>=60000){input.value=previous;finish();return;}input.value=value;if(start===null&&value){start=performance.now();timer=setInterval(()=>{if(performance.now()-start>=60000){if(composing)input.value=previous;finish();}else update();},100);}previous=value;render();update();}
+ input.addEventListener('input',handle);input.addEventListener('compositionstart',()=>composing=true);input.addEventListener('compositionend',()=>{composing=false;handle()});prompt.onclick=()=>input.focus();
+ const link=()=>challengeLink({v:1,seed:spec.seed,wpm:final.wpm,accuracy:final.accuracy});
+ $('challenge-share').onclick=()=>{if(final&&!assist.assisted)void share({title:'TypingMint challenge',text:'Can you beat my '+final.wpm+' WPM? Same words, 60 seconds.',url:link()},status)};
+ $('challenge-copy').onclick=()=>{if(final&&!assist.assisted)void copy(link(),status)};
+ $('challenge-image').onclick=()=>{if(final&&!assist.assisted)void downloadCard({...final,seconds:60,language:'en'},status)};
+ $('challenge-reset').onclick=()=>{reset();input.focus()};$('challenge-new').onclick=()=>{spec=newChallenge();history.replaceState(null,'',challengeLink(spec));reset();input.focus()};window.addEventListener('pagehide',()=>clearInterval(timer));reset();
+}
+export async function initAccountPage(){
+ const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
+ let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null;
+ if(token)history.replaceState(null,'',location.pathname);
+ function showOnly(element){for(const el of [login,confirm,dashboard])el.hidden=el!==element;}
+ async function display(){
+  const account=activeAccount();if(!account)return;
+  showOnly(dashboard);show($('practice-user'),account.email);show(status,'Loading your progress…');
+  try{const synced=await flushProgress(),data=await fetchProgress(),h=data.history||[],ls=data.lessons||[];show(status,synced?'Your account progress is up to date.':'Cloud sync pending. Refresh to retry.');
+   const timed=h.filter(x=>['words','challenge'].includes(x.mode)&&Number.isFinite(x.wpm)),avg=h.length?Math.round(h.reduce((n,x)=>n+x.accuracy,0)/h.length):0;
+   $('practice-metrics').replaceChildren(...[['Recent sessions',h.length],['Best timed WPM',Math.max(0,...timed.map(x=>x.wpm))],['Average accuracy',avg+'%'],['Lessons completed',ls.length+'/12']].map(([label,value])=>{const div=document.createElement('div'),l=document.createElement('span'),v=document.createElement('strong');l.textContent=label;v.textContent=value;div.append(l,v);return div;}));
+   const area=$('practice-history');area.replaceChildren();if(!h.length){area.textContent='No synced sessions yet. Take your first test.';return;}for(const x of h.slice(0,100)){const row=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('span');title.textContent=({words:'Typing test',global:'Multilingual',lessons:'Lesson',challenge:'Friend challenge',game:'Word Sprint',race:'Typing Race',meteor:'Word Meteor'})[x.mode]||x.mode;detail.textContent=[new Date(x.date).toLocaleDateString(),x.seconds+'s',Number.isFinite(x.wpm)?x.wpm+' WPM':'',x.accuracy+'% accuracy'].filter(Boolean).join(' · ');row.append(title,detail);area.append(row);}
+  }catch(e){show(status,e.message);}
+ }
+ $('practice-refresh').onclick=display;
+ $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display();}catch(e){show(status,e.message)}};
+ for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show(status,e.message)}};
+ try{
+  const config=await accountAPI('config');if(!config.enabled){show(status,'Free practice accounts are not available yet. Continue as a guest.');return;}
+  if(token){showOnly(confirm);show(status,'Confirm your email sign-in.');$('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;await display();}catch(e){show(status,e.message);b.disabled=false;}};return;}
+  if(activeAccount()){await display();return;}
+  showOnly(login);show(status,'Sign in with your email.');
+  $('practice-login-form').onsubmit=async e=>{e.preventDefault();const btn=$('practice-send');if(!captchaToken)return;btn.disabled=true;try{await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken});show(status,'Check your inbox for a one-time sign-in link.');}catch(e){show(status,e.message);}finally{captchaToken='';globalThis.turnstile?.reset(widget);}};
+  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=resolve;s.onerror=reject;document.head.append(s);});
+  widget=globalThis.turnstile.render('#practice-captcha',{sitekey:config.siteKey,action:'practice_login',callback:t=>{captchaToken=t;$('practice-send').disabled=false;},'expired-callback':()=>{captchaToken='';$('practice-send').disabled=true;},'error-callback':()=>{captchaToken='';$('practice-send').disabled=true;show(status,'Security check could not load. Refresh and try again.');}});
+ }catch(e){show(status,e.message||'Sign-in could not load. Please try again.');}
+}

@@ -10,7 +10,7 @@ let browser,passed=0;
 try{
  let ready=false;for(let i=0;i<50;i++){try{const r=await fetch(base);if(r.ok){ready=true;break}}catch{}await sleep(100);}
  assert.ok(ready,'Local test server failed to start');
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.TYPINGMINT_CHROMIUM?{executablePath:process.env.TYPINGMINT_CHROMIUM}:{})});
  const context=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US'});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));

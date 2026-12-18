@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {challengePrompt,encodeChallenge,decodeChallenge,compareChallenge} from '../src/challenge-core.mjs';
+import {cleanPractice} from '../src/practice-account-core.mjs';
+import {practiceAccountAPI} from '../src/practice-account-api.mjs';
+import {digest} from '../src/certificate-core.mjs';
+import {lessons} from '../src/learning.mjs';
+const rec={mode:'words',seconds:60,wpm:50,accuracy:98,errors:2,date:new Date().toISOString(),language:'en'};
+test('same friend challenge seed is deterministic and includes enough words',()=>{assert.equal(challengePrompt(42),challengePrompt(42));assert.notEqual(challengePrompt(42),challengePrompt(43));assert.equal(challengePrompt(42).split(' ').length,500);});
+test('challenge links validate version, unsigned seed and bounded metrics',()=>{const x={v:1,seed:0xffffffff,wpm:50,accuracy:98};assert.deepEqual(decodeChallenge(encodeChallenge(x)),x);for(const invalid of ['1.4294967296','1.42.50.101','1.42.2001.99','1.-5','2.42','1.42.5','1.2.5.1.extra','1.42.<script>'])assert.equal(decodeChallenge(invalid),null);assert.equal(compareChallenge({wpm:50,accuracy:99},x),1);assert.equal(compareChallenge(x,x),0);});
+test('progress saves only allowlisted score fields; no text, PII or assisted attempts',()=>{assert.deepEqual(cleanPractice({...rec,text:'secret',email:'user@foo.com',typed:'private',token:'private'}),rec);assert.equal(cleanPractice({...rec,assisted:true}),null);assert.equal(cleanPractice({...rec,accuracy:101}),null);assert.equal(cleanPractice({...rec,mode:'certificate'}),null);assert.equal(cleanPractice({...rec,date:'nonsense'}),null);});
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('account and challenge pages are noindex with no sitemap entries; feature modules shipped',()=>{for(const route of ['account','typing-challenge']){assert.match(read('dist/'+route+'/index.html'),/noindex,follow/);assert.ok(!read('dist/sitemap.xml').includes('/'+route+'/'));}for(const f of ['account-client','challenge-core','growth-ui','practice-account-core'])assert.ok(read('dist/'+f+'.mjs'));assert.ok(read('dist/index.html').includes('id="practice-account-nav"'));assert.ok(read('dist/privacy/index.html').includes('Optional free practice accounts'));});
+const origin='https://typingmint.com';
+function req(path,body={},token='',sameOrigin=true){return new Request(origin+'/api/account/'+path,{method:'POST',headers:{Origin:sameOrigin?origin:'https://other.example','Content-Type':'application/json',...(token?{Cookie:'__Host-typingmint-practice='+token}:{})},body:JSON.stringify(body)});}
+const api=(request,env)=>practiceAccountAPI(request,env);
+test('account API disabled independently from certificates; rejects cross-origin POST',async()=>{assert.equal((await api(req('session'),{})).status,503);assert.equal((await api(req('session',{},'',false),{})).status,403);const c=await api(new Request(origin+'/api/account/config'),{});assert.deepEqual(await c.json(),{enabled:false,siteKey:null});assert.match(c.headers.get('cache-control'),/no-store/);});
+let sqlite;try{sqlite=await import('node:sqlite');}catch{}
+test('D1-compatible migration, magic link single use, private cross-account progress, dedup and deletion',{skip:!sqlite},async()=>{
+ const db=new sqlite.DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql'));
+ const env={PRACTICE_ACCOUNTS_ENABLED:'true',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})};}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
+ async function login(email,seed){const token=seed.repeat(64);db.prepare('INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)').run(await digest(token),email,Date.now()+60000);const res=await api(req('redeem',{token}),env);assert.equal(res.status,200);assert.match(res.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);const session=res.headers.get('set-cookie').split(';')[0].split('=')[1],account=(await res.json()).account;assert.equal((await api(req('redeem',{token}),env)).status,400);return {session,account};}
+ const a=await login('a@example.com','a'),b=await login('b@example.com','b');
+ const expired='e'.repeat(64);db.prepare('INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)').run(await digest(expired),'e@example.com',Date.now()-1);assert.equal((await api(req('redeem',{token:expired}),env)).status,400);
+ const body={accountId:a.account.id,history:[{...rec,text:'not saved'}],lessons:[lessons[0].id]};
+ assert.equal((await api(req('save',body,b.session),env)).status,401);assert.equal((await api(req('save',body,a.session),env)).status,200);assert.equal((await api(req('save',body,a.session),env)).status,200);
+ const p=await api(req('progress',{accountId:a.account.id},a.session),env);assert.equal(p.status,200);assert.deepEqual(await p.json(),{history:[rec],lessons:[lessons[0].id]});
+ assert.equal((await api(req('progress',{accountId:a.account.id},b.session),env)).status,401);
+ assert.deepEqual(await (await api(req('progress',{accountId:b.account.id},b.session),env)).json(),{history:[],lessons:[]});
+ assert.equal((await api(req('save',{...body,history:[{...rec,assisted:true}]},a.session),env)).status,400);
+ assert.equal((await api(req('delete',{accountId:a.account.id},a.session),env)).status,200);assert.equal((await api(req('progress',{accountId:a.account.id},a.session),env)).status,401);assert.equal(db.prepare('SELECT count(*) AS n FROM practice_events').get().n,0);assert.equal(db.prepare('SELECT count(*) AS n FROM practice_accounts').get().n,1);db.close();
+});

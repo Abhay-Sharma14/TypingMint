@@ -5,7 +5,8 @@ import {practiceInput} from './assisted.mjs';
 import {trackCompletion} from './analytics.mjs';
 import {profiles,legacy,localDate,dailyText,examText,legacyScore} from './advanced.mjs';
 import {words} from './data.mjs';
-import {score,practiceScore,graphemes,normalize,historyEntry} from './engine.mjs';
+import {score,practiceScore,graphemes,normalize} from './engine.mjs';
+import {historyEntry} from './account-client.mjs';
 const $=id=>document.getElementById(id);
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}

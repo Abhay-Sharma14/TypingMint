@@ -1,4 +1,5 @@
-import {score,historyEntry,normalize} from './engine.mjs';
+import {score,normalize} from './engine.mjs';
+import {historyEntry} from './account-client.mjs';
 import {practiceInput} from './assisted.mjs';
 import {trackCompletion} from './analytics.mjs';
 const $=id=>document.getElementById(id);

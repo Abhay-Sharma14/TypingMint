@@ -1,5 +1,6 @@
 import {practiceParagraph,extendParagraph,correctWords,englishCountdown,ENGLISH_TOPICS,ENGLISH_DURATIONS} from './english-practice.mjs';
-import {score,normalize,historyEntry} from './engine.mjs';
+import {score,normalize} from './engine.mjs';
+import {historyEntry} from './account-client.mjs';
 import {practiceInput} from './assisted.mjs';
 import {detailedStats,renderDetails} from './practice-stats.mjs';
 import {trackCompletion} from './analytics.mjs';

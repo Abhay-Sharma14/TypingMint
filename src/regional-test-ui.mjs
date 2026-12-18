@@ -1,4 +1,5 @@
-import {graphemes,normalize,historyEntry} from './engine.mjs';
+import {graphemes,normalize} from './engine.mjs';
+import {historyEntry} from './account-client.mjs';
 import {practiceInput} from './assisted.mjs';
 import {detailedStats,renderDetails} from './practice-stats.mjs';
 import {trackCompletion} from './analytics.mjs';

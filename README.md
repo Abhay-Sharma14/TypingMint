@@ -81,3 +81,6 @@ All generated pages now share a compact product header, neutral typography, flat
 
 ### Mint & Sunshine visual identity
 Original lightweight SVG keyboard and feature illustrations, with blue for learning, mint for language, warm yellow for India exam practice, lavender for certificates and coral for games. The English test remains immediately available above the feature paths, with neutral scoring and typing controls. Tools opens a compact in-page link menu rather than a full explorer or another page. Programming practice is removed from prominent home discovery while its existing routes remain available. Hindi writing is clearly labeled phonetic transliteration; common English sound/name examples are improved, suggestions only show alternatives, and output is editable. No full translation accuracy or complete dictionary is claimed. No production deployment or payment changes.
+
+## v0.2 growth (preview)
+Manual timed result scorecards, guest friend challenge links and optional free practice accounts with email sign-in and recent cloud progress. See [PRACTICE-ACCOUNT-SETUP.md](PRACTICE-ACCOUNT-SETUP.md) for the isolated database migration, staging configuration, privacy details and release gates. Account functionality remains disabled by default; existing free tools and certificate settings are unchanged.
