@@ -26,7 +26,7 @@ test('regional landing pages link to existing tools, private pages excluded from
 const origin='https://typingmint.com';
 const secret='whsec_'+Buffer.from('exam-test-secret').toString('base64');
 function fixture(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0001_certificates.sql')+read('migrations/0002_certificate_accounts.sql')+read('migrations/0003_dodo_checkout.sql')+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql')+read('migrations/0007_pilot_commerce.sql'));
  const env={PRACTICE_ACCOUNTS_ENABLED:'true',EXAM_PACK_ENABLED:'true',BUSINESS_PILOT_ENABLED:'true',CERTIFICATE_MODE:'test',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test',DODO_EXAM_WEBHOOK_KEY:secret,DODO_EXAM_PRODUCT_IN:'pdt_exam',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return{first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
  async function account(seed){const id=seed.repeat(32),session=seed.repeat(64);db.prepare('INSERT INTO practice_accounts VALUES(?,?,?)').run(id,seed+'@example.com',Date.now());db.prepare('INSERT INTO practice_sessions VALUES(?,?,?)').run(await digest(session),id,Date.now()+3600000);return {id,session};}
  const post=(path,data={},a=null,orig=origin)=>monetizationAPI(new Request(origin+'/api/growth/'+path,{method:'POST',headers:{Origin:orig,'Content-Type':'application/json',...(a?{Cookie:'__Host-typingmint-practice='+a.session}:{})},body:JSON.stringify({...data,...(a?{accountId:a.id}:{})})}),env);
@@ -41,7 +41,7 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  const input={title:'Hindi screening',language:'hi',seconds:60,minWpm:10,minAccuracy:90};
  const r=await post('business/batch',input,a);assert.equal(r.status,200);const {id:batchId}=await r.json();
  assert.equal((await post('business/invite',{batchId,label:'001'},b)).status,404);
- const invite=await (await post('business/invite',{batchId,label:'001'},a)).json();assert.ok(invite.link.includes('#invite='));
+ const invite=await (await post('business/invite',{batchId,label:'001'},a)).json();assert.ok(invite.link.includes('/invite/'));
  assert.equal((await post('business/revoke',{inviteId:invite.id},b)).status,404);
  assert.deepEqual((await (await post('business/dashboard',{},b)).json()).invites,[]);
  assert.equal((await post('business/candidate/start',{token:invite.token})).status,400);
@@ -94,7 +94,7 @@ test('public batch invitation is opt-in, consented, scoped to owner and counts t
  assert.equal((await post('business/settings',{batchId:id,publicEnabled:true,brandName:'Institute'},a)).status,200);
  assert.equal((await post('business/public/info',{batchId:id})).status,200);
  assert.equal((await post('business/public/join',{batchId:id,name:'A'})).status,400);
- const r=await post('business/public/join',{batchId:id,name:'A',consent:true});assert.equal(r.status,200);assert.match((await r.json()).link,/#invite=[a-f0-9]{64}$/);
+ const r=await post('business/public/join',{batchId:id,name:'A',consent:true});assert.equal(r.status,200);assert.match((await r.json()).link,/\/invite\/[a-f0-9]{64}$/);
  assert.equal((await (await post('business/dashboard',{},a)).json()).invites.length,1);
  assert.equal((await (await post('business/dashboard',{},b)).json()).invites.length,0);
  await post('business/settings',{batchId:id,publicEnabled:false},a);
@@ -113,4 +113,44 @@ test('Razorpay exam purchase requires trusted order, callback HMAC and captured 
  captured=true;assert.equal((await post('exam/reconcile',{orderId:'order_abc',paymentId:'pay_abc',signature},a)).status,200);
  assert.equal((await (await post('exam/status',{},a)).json()).state,'paid');
  }finally{globalThis.fetch=saved;db.close();}
+});
+
+test('manual payment references never grant access until verified by operator',async()=>{
+ const {db,env,account,post}=fixture();try{
+  delete env.DODO_PAYMENTS_API_KEY;env.MANUAL_PAYMENTS_ENABLED='true';env.MANUAL_UPI_ID='merchant@bank';
+  const a=await account('a'),b=await account('b');
+  const terms={reference:'UTR123456789',terms:true,purchaseAuthorized:true};
+  assert.equal((await post('exam/manual',terms,a)).status,200);
+  assert.equal((await (await post('exam/status',{},a)).json()).manualPending,true);
+  assert.equal((await post('exam/start',{mockId:mockCatalog[0].id},a)).status,403);
+  assert.notEqual((await post('exam/manual',terms,b)).status,200);
+  assert.equal((await (await post('exam/status',{},b)).json()).state,'unpaid');
+  db.prepare("UPDATE manual_payment_requests SET status='approved',reviewed_at=? WHERE reference=? AND status='pending'").run(Date.now(),terms.reference);
+  assert.equal((await (await post('exam/status',{},a)).json()).state,'paid');
+  assert.equal((await post('exam/start',{mockId:mockCatalog[0].id},a)).status,200);
+  assert.equal(db.prepare('SELECT status FROM exam_pack_entitlements WHERE email=?').get('a@example.com').status,'active');
+ }finally{db.close();}
+});
+test('early access lead is saved without requiring a login',async()=>{
+ const {db,post}=fixture();try{
+  assert.equal((await post('leads',{product:'business',email:'owner@example.com',orgName:'Institute',contactName:'Owner'})).status,200);
+  assert.equal(db.prepare('SELECT email FROM pro_leads').get().email,'owner@example.com');
+  assert.equal((await post('leads',{product:'business',email:'invalid'})).status,400);
+ }finally{db.close();}
+});
+
+test('certificate manual approval issues a persistent, uniquely verifiable certificate only after approval',async()=>{
+ const {db,env}=fixture();try{
+  const {certificateAPI}=await import('../src/certificate-api.mjs');
+  env.CERTIFICATES_ENABLED='true';delete env.DODO_PAYMENTS_ENVIRONMENT;delete env.DODO_PAYMENTS_API_KEY;env.MANUAL_PAYMENTS_ENABLED='true';env.MANUAL_UPI_ID='merchant@bank';
+  const id='e'.repeat(32),token='f'.repeat(64),now=Date.now();
+  db.prepare("INSERT INTO certificate_attempts(id,token_hash,environment,prompt,started_at,deadline,status,wpm,accuracy,correct,typed,updated_at) VALUES(?,?,?,?,?,?,'scored',70,100,3500,3500,?)").run(id,await digest(token),'test','',now-600000,now,now);
+  const post=(path,body={})=>certificateAPI(new Request(origin+'/api/certificates/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({id,...body})}),env);
+  const r=await post('manual',{name:'Test Learner',email:'learner@example.com',reference:'CERTUTR123456',publicConsent:true,purchaseAuthorized:true,terms:true});
+  assert.equal(r.status,200);assert.equal((await r.json()).manualPending,true);
+  assert.equal(db.prepare('SELECT certificate_id FROM certificate_attempts WHERE id=?').get(id).certificate_id,null);
+  db.prepare("UPDATE manual_payment_requests SET status='approved',reviewed_at=? WHERE product='certificate' AND subject_id=?").run(now,id);
+  const result=await (await post('status')).json();assert.equal(result.status,'issued');assert.equal(result.certificate.level,'Platinum');assert.match(result.certificate.id,/^[a-f0-9]{32}$/);
+  const verification=await certificateAPI(new Request(origin+'/api/certificates/verify?id='+result.certificate.id),env);assert.equal(verification.status,200);
+ }finally{db.close();}
 });

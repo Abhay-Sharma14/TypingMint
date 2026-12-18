@@ -2,8 +2,10 @@ import {dodoMode,dodoReady} from './dodo-certificate.mjs';
 import {words} from './data.mjs';
 import {certificateLevel} from './certificate-levels.mjs';
 export const PRICE=9900, CURRENCY='INR', DURATION=600, GRACE=45;
-export function paymentEnvironment(env){const mode=env.CERTIFICATE_MODE;if(env.DODO_PAYMENTS_ENVIRONMENT)return dodoReady(env)?dodoMode(env):null;return ['test','live'].includes(mode)&&env.RAZORPAY_KEY_ID?.startsWith('rzp_'+mode+'_')?mode:null}
-export function certificatesReady(env){return Boolean(env.CERT_DB&&env.CERTIFICATES_ENABLED==='true'&&paymentEnvironment(env)&&(env.DODO_PAYMENTS_ENVIRONMENT?dodoReady(env):env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET)&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET&&env.RESEND_API_KEY&&env.CERT_FROM_EMAIL)}
+export function paymentEnvironment(env){const mode=env.CERTIFICATE_MODE;if(!['test','live'].includes(mode))return null;if(env.RAZORPAY_KEY_ID&&!env.RAZORPAY_KEY_ID.startsWith('rzp_'+mode+'_'))return null;if(env.DODO_PAYMENTS_ENVIRONMENT&&dodoMode(env)!==mode)return null;return mode}
+export function assessmentReady(env){return Boolean(env.CERT_DB&&env.CERTIFICATES_ENABLED==='true'&&paymentEnvironment(env)&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET)}
+export function certificateAccountReady(env){return assessmentReady(env)&&!!(env.RESEND_API_KEY&&env.CERT_FROM_EMAIL)}
+export function certificatesReady(env){return Boolean(assessmentReady(env)&&(env.DODO_PAYMENTS_ENVIRONMENT?dodoReady(env)&&dodoMode(env)===paymentEnvironment(env):env.RAZORPAY_KEY_ID?.startsWith('rzp_'+paymentEnvironment(env)+'_')&&env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET))}
 export function randomHex(bytes=24){return [...crypto.getRandomValues(new Uint8Array(bytes))].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const enc=new TextEncoder();
 export async function digest(s){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}

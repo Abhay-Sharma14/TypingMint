@@ -22,7 +22,7 @@ test('sample export is marked and real data is escaped in HTML and CSV',()=>{
  const d=demoBusiness();assert.match(businessCSV(d,true),/DEMO \/ SAMPLE/);assert.doesNotMatch(businessCSV(d,false),/DEMO \/ SAMPLE/);
  d.invites[0].label='=<img src=x onerror=alert(1)>';d.batches[0].title='<script>alert(1)</script>';assert.doesNotMatch(dashboardRows(d).html,/<img|<script>/);assert.doesNotMatch(dashboardBatchOptions(d),/<script>/);assert.match(businessCSV(d),/"'=<img/);
 });
-test('both dashboard paths ship read-only sample, noindex and dashboard modules',()=>{
- for(const route of ['dashboard/business','business-portal']){const html=read('dist/'+route+'/index.html');assert.match(html,/Business Pilot Dashboard/);assert.match(html,/Demo preview · Sample data, read-only/);assert.match(html,/48.2 WPM/);assert.match(html,/id="biz-search"/);assert.match(html,/noindex,follow/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);assert.ok(!read('dist/sitemap.xml').includes('/'+route+'/'));}
- assert.match(read('dist/for-business/index.html'),/href="\/dashboard\/business\/"/);assert.match(read('dist/business-dashboard-ui.mjs'),/preview only/);
+test('both dashboard paths ship an empty private dashboard, noindex and dashboard modules',()=>{
+ for(const route of ['dashboard/business','business-portal']){const html=read('dist/'+route+'/index.html');assert.match(html,/Business Pilot Dashboard/);assert.match(html,/Connect your organization/);assert.doesNotMatch(html,/Demo preview|48.2 WPM/);assert.match(html,/id="biz-search"/);assert.match(html,/noindex,follow/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);assert.ok(!read('dist/sitemap.xml').includes('/'+route+'/'));}
+ assert.match(read('dist/for-business/index.html'),/href="\/dashboard\/business\/"/);assert.doesNotMatch(read('dist/business-dashboard-ui.mjs'),/preview only|read-only demo/);
 });

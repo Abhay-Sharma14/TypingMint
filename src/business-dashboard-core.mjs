@@ -11,10 +11,11 @@ export function demoBusiness(){
  const recent=[0,12,10,26,1,13,2,14].map(i=>invites[i]);
  return {organization:{id:'demo',name:'Sample organization',kind:'institute'},batches,invites:[...recent,...invites.filter(i=>!recent.includes(i))]};
 }
+export const reviewLabel=(r,b)=>!r||!b?'—':r.wpm>=b.min_wpm&&r.accuracy>=b.min_accuracy?'Pass':r.wpm>=b.min_wpm*.9&&r.accuracy>=b.min_accuracy-3?'Needs review':'Fail';
 export function summarizeBusiness(data,batchId){
  const invites=(data.invites||[]).filter(i=>!batchId||i.batch_id===batchId),completed=invites.filter(i=>i.result&&Number.isFinite(i.result.wpm)&&Number.isFinite(i.result.accuracy));
  const average=key=>completed.length?completed.reduce((sum,i)=>sum+i.result[key],0)/completed.length:null;
- return {batches:data.batches.length,invited:invites.length,completed:completed.length,wpm:average('wpm'),accuracy:average('accuracy')};
+ return {batches:data.batches.length,invited:invites.length,completed:completed.length,wpm:average('wpm'),accuracy:average('accuracy'),passRate:completed.length?100*completed.filter(i=>reviewLabel(i.result,data.batches.find(b=>b.id===i.batch_id))==='Pass').length/completed.length:null};
 }
 export const displayAverage=(value,suffix)=>value===null?'—':value.toFixed(1)+suffix;
 export function candidateStatus(i,now=Date.now()){return i.result?'Completed':i.expires_at<=now?'Expired / revoked':i.started_at?'In progress':'Pending';}
@@ -26,6 +27,6 @@ export function businessCSV(data,demo=false){
  const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review'];
  if(demo)headers.unshift('Data source');
  const rows=[headers];
- for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[i.label,b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),i.result&&b?(i.result.wpm>=b.min_wpm&&i.result.accuracy>=b.min_accuracy?'Meets thresholds':'Needs review'):''];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
+ for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[i.label,b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b)];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }

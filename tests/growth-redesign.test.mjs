@@ -24,7 +24,7 @@ test('Exam Pro regional display pricing is separate from supported checkout',asy
 });
 test('redesigned routes have shared navbar and local dashboard, private routes are noindex',()=>{
  for(const route of ['exam-pro','for-business','my-practice','account']){const html=read('dist/'+route+'/index.html');assert.match(html,/mint-growth-hero/);assert.match(html,/id="home-streak"/);assert.match(html,/id="practice-account-nav" href="\/my-practice\/">My Practice/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);}
- const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Coming Soon • Free Practice Live Now/);
+ const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Early Access • Free Practice Live Now/);
  const practice=read('dist/my-practice/index.html');assert.match(practice,/noindex,follow/);assert.match(practice,/Local Mode Active/);assert.match(practice,/href="\/my-certificates\//);assert.match(read('dist/my-certificates/index.html'),/certificate-assessment\/#cert-account/);
 });
 
@@ -60,7 +60,7 @@ test('region-aware Exam Pro catalogs are isolated, complete, and deterministic',
 test('static default Exam Pro is global, free preview copy is truthful, and no India-specific catalog flashes',()=>{
  const main=read('dist/exam-pro/index.html').split('<main')[1].split('</main>')[0];
  assert.match(main,/State Civil Service, USPS Data Conversion, Court Clerk, and Federal Admin/);
- assert.match(main,/id="exam-price">\$4\.99/);assert.match(main,/Free Preview Mode Active/);assert.match(main,/Viewing: US Exams/);assert.match(main,/Switch to India Exams/);
+ assert.match(main,/id="exam-price">\$4\.99/);assert.match(main,/Join Early Access/);assert.equal((main.match(/Start Preview →/g)||[]).length,3);assert.match(main,/Viewing: US Exams/);assert.match(main,/Switch to India Exams/);
  assert.doesNotMatch(main,/SSC CGL|SSC CHSL|RRB NTPC|MP CPCT|>Hindi<|data-filter="hi"/);
  assert.match(main,/Standard Prose/);assert.match(main,/Alphanumeric Data/);
 });

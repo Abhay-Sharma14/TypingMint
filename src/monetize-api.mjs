@@ -1,3 +1,5 @@
+import {manualInstructions,validReference} from './manual-commerce.mjs';
+import {benchmark,internationalProfiles} from './exam-benchmarks.mjs';
 import {examText,profiles} from './advanced.mjs';
 import {dataPassage} from './exam-benchmarks.mjs';
 import {examReport} from './exam-report.mjs';
@@ -15,7 +17,7 @@ const bounded=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.trim().length<=
 const within=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const razorReady=e=>!!(e.RAZORPAY_KEY_ID&&e.RAZORPAY_KEY_SECRET&&e.RAZORPAY_EXAM_WEBHOOK_SECRET&&e.RAZORPAY_KEY_ID.startsWith('rzp_'+e.CERTIFICATE_MODE+'_'));
 const dodoPackReady=e=>!!(dodoMode(e)===e.CERTIFICATE_MODE&&dodoMode(e)&&e.DODO_PAYMENTS_API_KEY&&e.DODO_EXAM_WEBHOOK_KEY&&[e.DODO_EXAM_PRODUCT_IN,e.DODO_EXAM_PRODUCT_USD].some(p=>/^pdt_[A-Za-z0-9_-]+$/.test(p||'')));
-export const packReady=e=>!!(e.EXAM_PACK_ENABLED==='true'&&practiceAccountsReady(e)&&(razorReady(e)||dodoPackReady(e)));
+export const packReady=e=>!!(e.EXAM_PACK_ENABLED==='true'&&practiceAccountsReady(e)&&!!mode(e));
 async function razor(e,path,options={}){const r=await fetch('https://api.razorpay.com/v1/'+path,{...options,headers:{Authorization:'Basic '+btoa(e.RAZORPAY_KEY_ID+':'+e.RAZORPAY_KEY_SECRET),'Content-Type':'application/json'},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('gateway');return r.json();}
 async function settleRazor(e,paymentId){if(!/^pay_[A-Za-z0-9]+$/.test(paymentId||''))return false;const p=await razor(e,'payments/'+paymentId);if(p.id!==paymentId)return false;const row=await first(e,"SELECT * FROM exam_pack_orders WHERE checkout_id=? AND environment=? AND pay_provider='razorpay'",p.order_id,mode(e));if(!row||p.currency!==row.pay_currency||p.amount!==row.pay_amount)return false;
  if(Number(p.amount_refunded||0)>=row.pay_amount){await e.CERT_DB.batch([q(e,'INSERT OR IGNORE INTO exam_pack_refunds(payment_id,recorded_at) VALUES(?,?)',paymentId,Date.now()),q(e,"UPDATE exam_pack_orders SET status='revoked',updated_at=? WHERE id=? AND (payment_id=? OR status='ordered')",Date.now(),row.id,paymentId)]);return true;}
@@ -27,6 +29,7 @@ async function raw(request,limit=100000){const reader=request.body?.getReader();
 async function body(r){const x=JSON.parse(await raw(r));if(!x||typeof x!=='object'||Array.isArray(x))throw Error('body');return x;}
 const changed=r=>Number(r.meta?.changes??r.changes??0)>0;
 const buyerCountry=(request,e)=>mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country;const buyerProduct=(request,e)=>buyerCountry(request,e)==='IN'?e.DODO_EXAM_PRODUCT_IN:e.DODO_EXAM_PRODUCT_USD;const provider=(request,e)=>buyerCountry(request,e)==='IN'&&razorReady(e)?'razorpay':'dodo';const allowedBuyer=(request,e)=>/^[A-Z]{2}$/.test(buyerCountry(request,e)||'')&&(provider(request,e)==='razorpay'||(dodoPackReady(e)&&/^pdt_[A-Za-z0-9_-]+$/.test(buyerProduct(request,e)||'')));
+const mockPass=(mock,score)=>{const b=benchmark(mock.profile,mock.language);return (!b.chars||score.correct>=b.chars)&&(!b.wpm||score.wpm>=b.wpm)&&(!b.accuracy||score.accuracy>=b.accuracy)&&(!b.kph||score.correct*3600/mock.seconds>=b.kph);};
 const owner=(e,id)=>first(e,'SELECT * FROM business_orgs WHERE owner_id=?',id);
 async function settle(e,paymentId,payment){
  const p=payment||await dodo(e,'payments/'+encodeURIComponent(paymentId));if(p.payment_id!==paymentId)return false;
@@ -40,7 +43,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&allowedBuyer(request,e),examService:packReady(e),business:businessReady(e),mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
+ if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/razorpay-webhook'){
@@ -59,21 +62,33 @@ export async function monetizationAPI(request,e){
   if(path.startsWith('business/')&&!businessReady(e))return err('Business pilot is not available yet.',503);
   let input;try{input=await body(request)}catch{return err('Invalid request body.')}
   const now=Date.now();
+  if(path==='leads'){
+   if(!e.CERT_DB)return err('Early access submissions are not connected yet.',503);
+   const email=String(input.email||'').trim().toLowerCase(),product=input.product;
+   if(!['business','exam_pack','certificate'].includes(product)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return err('Enter a valid email.');
+   for(const [k,max] of [['orgName',80],['contactName',80],['whatsapp',40],['message',500]])if(input[k]!=null&&(typeof input[k]!=='string'||input[k].length>max))return err('Invalid contact details.');
+   const bucket=await digest('lead|'+(request.headers.get('CF-Connecting-IP')||email)+'|'+Math.floor(now/3600000));
+   const rate=await first(e,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,now+3600000);
+   if(rate.count>10)return err('Please try again later.',429);
+   await run(e,'INSERT INTO pro_leads(id,product,org_name,contact_name,email,whatsapp,message,created_at) VALUES(?,?,?,?,?,?,?,?)',randomHex(16),product,input.orgName||'',input.contactName||'',email,input.whatsapp||'',input.message||'',now);
+   return json({ok:true});
+  }
   if(path==='business/public/info'||path==='business/public/join'){
    if(!idOK(input.batchId))return err('Invalid batch link.',404);
    const b=await first(e,'SELECT b.*,o.name AS organization FROM business_batches b JOIN business_orgs o ON o.id=b.org_id WHERE b.id=? AND b.public_enabled=1',input.batchId);
    if(!b)return err('Batch link unavailable.',404);
    if(path.endsWith('/info'))return json({title:b.title,organization:b.organization,language:b.language,seconds:b.seconds});
-   if(!bounded(input.name,60)||input.consent!==true)return err('Enter a name and consent to sharing your score.');
+   if((input.name&&!bounded(input.name,60))||input.consent!==true)return err('Enter a name and consent to sharing your score.');
    const id=randomHex(16),token=randomHex(32),hash=await digest(token);
-   const r=await run(e,'INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=?)<50',id,b.id,input.name.trim(),hash,now,now+7*86400000,b.id,b.org_id);
-   return changed(r)?json({link:url.origin+'/assessment/#invite='+token}):err('Invitation limit reached or batch closed.',429);
+   const r=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<50",id,b.id,(input.name?.trim()||"Candidate "+id.slice(0,8)),hash,now,now+7*86400000,b.id,b.org_id);
+   return changed(r)?json({link:url.origin+'/invite/'+token}):err('Invitation limit reached or batch closed.',429);
   }
   if(path.startsWith('business/candidate/')){
    if(!tokenOK(input.token))return err('Invalid invitation.',404);
    const invitation=await first(e,'SELECT i.*,b.title,b.language,b.seconds,b.prompt,b.brand_name,b.brand_logo,o.name AS org_name FROM business_invites i JOIN business_batches b ON b.id=i.batch_id JOIN business_orgs o ON o.id=b.org_id WHERE i.token_hash=?',await digest(input.token));
    if(!invitation||invitation.expires_at<=now)return err('Invitation expired or unavailable.',404);
    if(path==='business/candidate/info')return json({title:invitation.title,organization:invitation.org_name,language:invitation.language,seconds:invitation.seconds,completed:!!invitation.result_json,started:!!invitation.started_at});
+   if(path==='business/candidate/prepare'){if(input.consent!==true||invitation.result_json)return err('Confirm consent and use an unused invitation.',409);return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:invitation.deadline,serverNow:now});}
    if(path==='business/candidate/start'){
     if(input.consent!==true)return err('Confirm that your performance metrics will be shared with the inviting organization.');
     if(invitation.result_json)return err('This invitation has already been completed.',409);
@@ -86,7 +101,7 @@ export async function monetizationAPI(request,e){
     if(!invitation.started_at||now<invitation.deadline-1000||now>invitation.deadline+60000)return err('Submit when the timer ends, within one minute.',422);
     if(input.assisted===true)return err('Assisted attempt is not eligible. Request a new invitation.',422);
     const score=scoreAssessment(invitation.prompt,input.typed,invitation.seconds);if(!score)return err('Invalid typing attempt.',422);
-    await run(e,'UPDATE business_invites SET result_json=? WHERE id=? AND result_json IS NULL',JSON.stringify(score),invitation.id);
+    await run(e,'UPDATE business_invites SET result_json=?,completed_at=? WHERE id=? AND result_json IS NULL',JSON.stringify(score),now,invitation.id);
     return json({result:JSON.parse((await first(e,'SELECT result_json FROM business_invites WHERE id=?',invitation.id)).result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.label}:null});
    }
    return err('Unknown candidate endpoint.',404);
@@ -94,11 +109,19 @@ export async function monetizationAPI(request,e){
   const account=await practiceSession(request,e);if(!account||input.accountId!==account.id)return err('Sign in again to continue.',401);
   if(path.startsWith('exam/')){
    const row=await first(e,'SELECT * FROM exam_pack_orders WHERE account_id=? AND environment=?',account.id,mode(e));
-   if(path==='exam/status'){const attempts=row?.status==='paid'?await all(e,"SELECT mock_id,started_at,status,result_json,id FROM exam_mock_attempts WHERE account_id=? AND environment=? ORDER BY started_at DESC LIMIT 100",account.id,mode(e)):[];return json({state:row?.status||'unpaid',checkoutUrl:row?.status==='ordered'?checkoutURL(row.checkout_url):null,attempts:attempts.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});}
+   if(path==='exam/status'){const attempts=row?.status==='paid'?await all(e,"SELECT mock_id,started_at,status,result_json,id FROM exam_mock_attempts WHERE account_id=? AND environment=? ORDER BY started_at DESC LIMIT 100",account.id,mode(e)):[];return json({state:row?.status||'unpaid',manualPending:row?.status==='ordered'&&row.pay_provider==='manual',checkoutUrl:row?.status==='ordered'?checkoutURL(row.checkout_url):null,attempts:attempts.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});}
+   if(path==='exam/manual'){
+    if(!manualInstructions(e,buyerCountry(request,e))||allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true||!validReference(input.reference))return err('Valid manual payment reference and terms required.');
+    if(row)return err('An order already exists. Refresh status before paying again.',409);
+    const id=randomHex(16);
+    await e.CERT_DB.batch([q(e,"INSERT INTO exam_pack_orders(id,account_id,environment,product_id,status,created_at,updated_at,pay_currency,pay_amount,pay_provider) VALUES(?,?,?,?,?,?,?,?,?,?)",id,account.id,mode(e),'manual-exam-v1','ordered',now,now,'INR',9900,'manual'),q(e,"INSERT INTO manual_payment_requests(id,product,subject_id,email,environment,reference,currency,amount,created_at) VALUES(?,?,?,?,?,?,?,?,?)",randomHex(16),'exam_pack',id,account.email,mode(e),input.reference.trim(),'INR',9900,now)]);
+    return json({state:'ordered'});
+   }
    if(path==='exam/order'){
     if(!allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true)return err('Regional checkout is not configured or purchase terms have not been confirmed.');
     if(row?.status==='paid')return json({state:'paid'});
     const expectedCurrency=row?.status==='ordered'?row.pay_currency:examPackPrice(buyerCountry(request,e)).currency;if(input.expectedCurrency!==undefined&&input.expectedCurrency!==expectedCurrency)return err('The checkout currency differs from your selected preview. Switch regions and refresh before purchasing.',409);
+    if(row?.status==='ordered'&&row.pay_provider==='manual')return json({state:'ordered'});
     if(row?.status==='ordered')return row.pay_provider==='razorpay'?json({state:'ordered',orderId:row.checkout_id,keyId:e.RAZORPAY_KEY_ID,amount:row.pay_amount,currency:row.pay_currency}):json({state:'ordered',checkoutUrl:checkoutURL(row.checkout_url)});
     if(row)return err('This purchase needs support or reconciliation. Contact support.',409);
     const id=randomHex(16),payProvider=provider(request,e),product=payProvider==='razorpay'?'razorpay-exam-v1':buyerProduct(request,e),quote=examPackPrice(buyerCountry(request,e));
@@ -111,7 +134,7 @@ export async function monetizationAPI(request,e){
     await run(e,"UPDATE exam_pack_orders SET status='ordered',checkout_id=?,checkout_url=?,updated_at=? WHERE id=? AND status='ordering'",c.session_id,link,now,id);return json({state:'ordered',checkoutUrl:link});
    }
    if(path==='exam/reconcile'){
-    if(!row||!paymentOK(input.paymentId))return err('Invalid payment reference.');
+    if(!row||row.pay_provider==='manual'||!paymentOK(input.paymentId))return err('Invalid payment reference.');
     if(row.pay_provider==='razorpay'){if(input.orderId!==row.checkout_id||!await hmacValid(e.RAZORPAY_KEY_SECRET,row.checkout_id+'|'+input.paymentId,input.signature))return err('Invalid payment signature.',403);if(!await settleRazor(e,input.paymentId))return err('Payment not captured yet.',409);return json({ok:true});}const payment=await dodo(e,'payments/'+encodeURIComponent(input.paymentId));if(payment.metadata?.exam_order_id!==row.id||payment.checkout_session_id!==row.checkout_id)return err('Payment not found.',404);
     if(!await settle(e,input.paymentId,payment))return err('Payment is not yet verified.',409);return json({ok:true});
    }
@@ -133,7 +156,7 @@ export async function monetizationAPI(request,e){
     if(a.result_json)return json({result:JSON.parse(a.result_json)});
     if(now<a.deadline-1000||now>a.deadline+60000||input.assisted===true)return err('Finish the full timer manually. Assisted or expired attempts are not scored.',422);
     const mock=allMockCatalog.find(x=>x.id===a.mock_id),score=scoreAssessment(a.prompt,input.typed,mock.seconds);if(!score)return err('Invalid result.',422);
-    await run(e,"UPDATE exam_mock_attempts SET status='finished',result_json=?,prompt='' WHERE id=? AND status='started'",JSON.stringify({...score,report:examReport(a.prompt,input.typed,mock.seconds)}),a.id);
+    await run(e,"UPDATE exam_mock_attempts SET status='finished',result_json=?,prompt='' WHERE id=? AND status='started'",JSON.stringify({...score,passed:mockPass(mock,score),completedAt:now,report:examReport(a.prompt,input.typed,mock.seconds)}),a.id);
     return json({result:JSON.parse((await first(e,'SELECT result_json FROM exam_mock_attempts WHERE id=?',a.id)).result_json)});
    }
    return err('Unknown exam endpoint.',404);
@@ -143,20 +166,21 @@ export async function monetizationAPI(request,e){
    if(path==='business/create'){
     if(org)return err('An organization already exists.',409);
     if(!bounded(input.name,80)||!['institute','employer'].includes(input.kind)||input.terms!==true)return err('Enter an organization name and accept the pilot terms.');
-    const id=randomHex(16);await run(e,'INSERT OR IGNORE INTO business_orgs(id,owner_id,name,kind,created_at) VALUES(?,?,?,?,?)',id,account.id,input.name.trim(),input.kind,now);return json({ok:true});
+    const id=randomHex(16);await run(e,'INSERT OR IGNORE INTO business_orgs(id,owner_id,name,kind,created_at,contact_email,contact_whatsapp) VALUES(?,?,?,?,?,?,?)',id,account.id,input.name.trim(),input.kind,now,account.email,typeof input.whatsapp==="string"?input.whatsapp.slice(0,40):null);return json({ok:true});
    }
    if(path==='business/dashboard'){
     if(!org)return json({organization:null,batches:[],invites:[]});
-    const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
-    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.started_at,i.expires_at,i.result_json FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC',org.id);
-    return json({organization:{id:org.id,name:org.name,kind:org.kind},batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
+    const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
+    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC',org.id);
+    return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
    if(!org)return err('Create your organization first.',403);
    if(path==='business/batch'){
     if(!bounded(input.title,80)||!businessLanguages.includes(input.language)||![60,180,300,600,900].includes(input.seconds)||!within(input.minWpm,0,200)||!within(input.minAccuracy,0,100))return err('Invalid assessment settings.');
-    const id=randomHex(16),seed=crypto.getRandomValues(new Uint32Array(1))[0],preset=profiles[input.preset];const prompt=preset&&preset.langs.includes(input.language)&&preset.seconds===input.seconds?(input.preset==='us_postal'?dataPassage('US',seed%10,preset.length):examText(input.preset,input.language,seed%10)):assessmentPrompt(input.language,input.seconds,seed);if(!prompt)return err('Language unavailable.');
-    const result=await run(e,'INSERT INTO business_batches(id,org_id,title,language,seconds,min_wpm,min_accuracy,prompt,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_batches WHERE org_id=?)<5',id,org.id,input.title.trim(),input.language,input.seconds,input.minWpm,input.minAccuracy,prompt,now,org.id);
-    if(!changed(result))return err('Pilot limit: five assessments.',429);if(input.publicEnabled===true)await run(e,'UPDATE business_batches SET public_enabled=1 WHERE id=? AND org_id=?',id,org.id);return json({id,link:input.publicEnabled===true?url.origin+'/invite/'+id:null});
+    if(input.preset&&!Object.hasOwn(profiles,input.preset)&&!Object.hasOwn(internationalProfiles,input.preset)&&input.preset!=='regional')return err('Invalid exam preset.');
+    const id=randomHex(16),seed=crypto.getRandomValues(new Uint32Array(1))[0],preset=profiles[input.preset]||internationalProfiles[input.preset];if(preset&&(!preset.langs.includes(input.language)||preset.seconds!==input.seconds))return err('Choose the preset duration and supported language, or General typing.');const prompt=preset&&preset.langs.includes(input.language)&&preset.seconds===input.seconds?(input.preset==='us_postal'?dataPassage('US',seed%10,preset.length):profiles[input.preset]?examText(input.preset,input.language,seed%10):assessmentPrompt(input.language,input.seconds,seed)):assessmentPrompt(input.language,input.seconds,seed);if(!prompt)return err('Language unavailable.');
+    const result=await run(e,"INSERT INTO business_batches(id,org_id,title,language,seconds,min_wpm,min_accuracy,prompt,created_at,exam_preset,public_enabled) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ((SELECT plan FROM business_orgs WHERE id=?)='pro' OR (SELECT COUNT(*) FROM business_batches WHERE org_id=?)<5)",id,org.id,input.title.trim(),input.language,input.seconds,input.minWpm,input.minAccuracy,prompt,now,input.preset||"general",+!!input.publicEnabled,org.id,org.id);
+    if(!changed(result))return err('Pilot limit: five assessments.',429);return json({id,link:input.publicEnabled===true?url.origin+'/invite/'+id:null});
    }
    if(path==='business/settings'){
     if(!idOK(input.batchId)||typeof input.publicEnabled!=='boolean'||(input.brandName&&!bounded(input.brandName,80)))return err('Invalid batch settings.');
@@ -168,8 +192,8 @@ export async function monetizationAPI(request,e){
     if(!idOK(input.batchId)||!bounded(input.label,60))return err('Use a candidate or student reference (not sensitive PII).');
     const batch=await first(e,'SELECT id FROM business_batches WHERE id=? AND org_id=?',input.batchId,org.id);if(!batch)return err('Assessment not found.',404);
     const token=randomHex(32),hash=await digest(token),id=randomHex(16);
-    const result=await run(e,'INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=?)<50',id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id);
-    return changed(result)?json({id,token,link:url.origin+'/assessment/#invite='+token}):err('Pilot limit: 50 invitations.',429);
+    const result=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<50",id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id);
+    return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err('Pilot limit: 50 invitations.',429);
    }
    if(path==='business/revoke'){
     if(!idOK(input.inviteId))return err('Invalid invitation.');

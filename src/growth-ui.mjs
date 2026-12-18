@@ -57,7 +57,7 @@ export async function initAccountPage(){
  const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null;
- const purpose=new URLSearchParams(location.search).get('purpose');if(token)history.replaceState(null,'',location.pathname+location.search);if(!token&&!['checkout','business'].includes(purpose))return;const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
+ const purpose=new URLSearchParams(location.search).get('purpose');if(token)history.replaceState(null,'',location.pathname+location.search);const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
  function showOnly(element){for(const el of [login,confirm,dashboard])el.hidden=el!==element;}
  async function display(){
   const account=activeAccount();if(!account)return;
@@ -72,7 +72,7 @@ export async function initAccountPage(){
  $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display();}catch(e){show(status,e.message)}};
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show(status,e.message)}};
  try{
-  const config=await accountAPI('config');if(!config.enabled)return;cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;
+  const config=await accountAPI('config');if(!config.enabled){badge.textContent="Local mode";return;}cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;
   if(token){showOnly(confirm);show(status,'Confirm your email sign-in.');$('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;if(purpose)location.replace(destination);else await display();}catch(e){show(status,e.message);b.disabled=false;}};return;}
   if(activeAccount()){if(purpose)location.replace(destination);else await display();return;}
   showOnly(login);show(status,'Sign in with your email.');

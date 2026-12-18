@@ -1,0 +1,31 @@
+# TypingMint pilot and commerce activation
+
+## Architecture
+The repository is a static-generated React-free web app backed by Cloudflare Workers and D1. Migration 0007 extends the existing production tables (preserving all historical data) and exposes the requested organization, batch, candidate, entitlement and certificate data via SQL views. Existing account sessions and payment-provider verification remain the sources of truth.
+
+## Stage before accepting money
+1. Use a separate staging Worker and D1 database. Apply migrations 0001–0007 in order:
+   `npx wrangler d1 migrations apply typingmint-cert-test --remote --config wrangler.certificates.example.jsonc`.
+2. Enable the four feature flags already listed in the staging config; keep CERTIFICATE_MODE=test. Configure TURNSTILE_SITE_KEY, TURNSTILE_SECRET, RESEND_API_KEY and CERT_FROM_EMAIL (verified sender). Test email delivery and login, not only the UI.
+3. For Razorpay India, choose a matching test/live mode and configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET (certificate) and RAZORPAY_EXAM_WEBHOOK_SECRET (exam). Do not configure DODO_PAYMENTS_ENVIRONMENT for certificate Razorpay checkout. Webhook endpoints: /api/certificates/webhook and /api/growth/exam/razorpay-webhook. Enable capture and refund events. Existing Dodo integration can be used for global exam checkout with environment-specific USD product and webhook credentials; without a configured global provider, show early access.
+4. For manual India payments only, set MANUAL_PAYMENTS_ENABLED=true and MANUAL_UPI_ID and/or MANUAL_PAYMENT_LINK (HTTPS Razorpay merchant link). Use a merchant-owned verified destination; never a sample VPA. Test mode hides real payment links and QR. No merchant configuration means early-access lead collection, not a fake payment form. Manual and automated checkout are mutually exclusive for an eligible buyer; existing orders retain their provider.
+5. Run npm test, npm run test:browser, and actual staging purchase, webhook/refund, login/recovery, certificate download/verify and reusable/individual candidate tests. Test mobile and all 24 practice languages.
+6. Once verified and backed up, apply migration 0007 to production D1 before deploying the frontend and Worker together. Change production feature flags to true and CERTIFICATE_MODE to live only after establishing matching live credentials and signed webhook configuration. Never mix staging and production data. Production flags were deliberately not changed by this patch.
+
+## Manual review (trusted operator only)
+Read pending requests from manual_payment_requests using a restricted D1 operator account. Check the actual merchant settlement, amount ₹99, currency INR, unique reference, buyer/order and payment environment. Do NOT trust a screenshot or UTR alone. After confirmation, execute a parameterized equivalent of:
+
+```sql
+UPDATE manual_payment_requests
+SET status='approved', reviewed_at=CAST(strftime('%s','now') AS INTEGER)*1000
+WHERE id='REPLACE_WITH_VERIFIED_REQUEST_ID'
+  AND environment='live' AND status='pending';
+```
+
+The database trigger atomically grants the corresponding entitlement or issues a unique certificate ID, and aborts if the pending order is missing. Refresh purchase status to retrieve it. Duplicate references are refused; never approve one transfer twice. For suspected duplicates, refunds, rejected references or incorrect amounts, contact the buyer and reconcile manually; do not ask the buyer to pay twice. A rejected request is not an entitlement. For refunds of manually approved orders, the operator must revoke the affected exam_pack_orders or certificate_attempts row and record the refund as appropriate; provider webhooks cannot reconcile manual transfers.
+
+## Pro onboarding
+Early access forms save to pro_leads. After contacting an organization, verifying payment and agreeing the subscription terms, a trusted operator can set business_orgs.plan='pro' for that organization. No automatic recurring subscription billing is implemented; manually manage renewal and downgrade. Pro permits unlimited batch/invitation creation. Current invitations count toward the free pilot quota when created (including expired/revoked invitations). Reusable links consume one slot per join. Individual invite tokens are hashed at rest; new links are issued rather than recovering a plaintext original token.
+
+## Scoring
+Batch review: Pass = both thresholds met; Needs review = at least 90% of target WPM and within 3 percentage points of accuracy target; otherwise Fail. Results are unproctored, not identity verification. The exam score uses practice targets, not official recruitment pass/fail or scoring rules. Three catalog previews are free; general free exam practice is still unrestricted. Purchase history is recovered via verified email sign-in. Certificate claim and recovery remain separate verified-email/private-key flows. Cloud practice sync is optional and requires no account for local practice.
