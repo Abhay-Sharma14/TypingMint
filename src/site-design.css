@@ -1412,3 +1412,18 @@ body[data-theme=dark] .mint-checklist li::before{color:#6ee7b7}
 @media(max-width:350px){.mint-mock-grid{grid-template-columns:1fr}}
 @media (min-width:761px) and (max-width:1199px){.nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';gap:6px 14px}.navlinks{justify-content:center;flex-wrap:wrap}}
 @media(max-width:400px){.nav-actions .mint-streak{font-size:10px;padding:4px 5px;max-width:76px}}
+
+/* Final growth-page polish: one shared 64rem grid, no nested horizontal offsets. */
+body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>main{box-sizing:border-box;max-width:64rem;padding-inline:16px}
+@media(min-width:640px){body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>main{padding-inline:24px}}
+.mint-growth-page{width:100%;grid-template-columns:minmax(0,1fr)}
+.mint-growth-page>:is(.mint-growth-hero,.mint-bento,.mint-catalog){box-sizing:border-box;width:100%;max-width:none;margin-inline:0;min-width:0}
+.mint-catalog-more{display:flex;justify-content:center}
+.mint-catalog-more:has(button:not([hidden])){margin-top:16px}
+.mint-catalog-more .btn{font-weight:700}
+.mint-business-highlights{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:-4px 0}
+.mint-business-highlights>span{display:inline-flex;align-items:center;white-space:nowrap;background:var(--mint-emerald);border:1px solid var(--mint-emerald-border);color:var(--mint-ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650}
+.mint-how .mint-pilot-link{display:inline-block;margin-top:14px;font-size:14px;font-weight:700}
+body[data-mode=account]>main{padding-bottom:16px}
+.mint-practice-links{margin:0}
+@media(max-width:540px){.mint-business-highlights{justify-content:flex-start;gap:6px}.mint-business-highlights>span{font-size:12px;padding:5px 9px}}

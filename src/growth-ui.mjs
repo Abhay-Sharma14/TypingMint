@@ -50,7 +50,7 @@ export function initChallenge(){
  $('challenge-reset').onclick=()=>{reset();input.focus()};$('challenge-new').onclick=()=>{spec=newChallenge();history.replaceState(null,'',challengeLink(spec));reset();input.focus()};window.addEventListener('pagehide',()=>clearInterval(timer));reset();
 }
 export async function initAccountPage(){
- function renderLocal(){let data;try{data=readLocalPractice(localStorage)}catch{data={bestWpm:0,lessonsCompleted:0,totalLessons:12,streak:0}}show($('local-best-wpm'),data.bestWpm);show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);show($('local-streak'),'🔥 '+data.streak+(data.streak===1?' day':' days'));}
+ function renderLocal(){let data;try{data=readLocalPractice(localStorage)}catch{data={bestWpm:0,lessonsCompleted:0,totalLessons:12,streak:0}}show($('local-best-wpm'),data.bestWpm);show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);show($('local-streak'),'🔥 '+data.streak+(data.streak===1?' day':' days'));show($('local-streak-note'),data.streak===0?'Complete 1 test today to start your streak!':'Consecutive practice days');}
  renderLocal();window.addEventListener('pageshow',renderLocal);window.addEventListener('storage',renderLocal);
  const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');

@@ -12,3 +12,6 @@ export function csvCell(s){const v=String(s??'');return '"'+(/^[\s\uFEFF]*[=+\-@
 
 export function filterMocks(profile='all',language='all'){return mockCatalog.filter(m=>(profile==='all'||m.profile===profile)&&(language==='all'||m.language===language));}
 export function mockPreviewHref(m){return '/exam-typing-practice/?country=IN&profile='+encodeURIComponent(m.profile)+'&lang='+encodeURIComponent(m.language);}
+
+export const MOCK_PREVIEW_LIMIT=6;
+export function mockCatalogPage(profile='all',language='all',expanded=false){const matches=filterMocks(profile,language);return {total:matches.length,items:expanded?matches:matches.slice(0,MOCK_PREVIEW_LIMIT),canExpand:matches.length>MOCK_PREVIEW_LIMIT};}

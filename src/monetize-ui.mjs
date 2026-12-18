@@ -1,6 +1,6 @@
 import {examPackPrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
-import {mockCatalog,businessLanguages,csvCell,filterMocks,mockPreviewHref} from './monetize-core.mjs';
+import {mockCatalog,businessLanguages,csvCell,mockCatalogPage,mockPreviewHref} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 const $=id=>document.getElementById(id),status=()=> $('monetize-status'),message=s=>{status().textContent=s;};
@@ -25,17 +25,17 @@ function makeRunner(onFinish){
  return data=>{clearInterval(timer);deadline=performance.now()+Math.max(0,data.deadline-data.serverNow);total=data.seconds;text=data.prompt;target=graphemes(normalize(text));last='';done=false;composing=false;assist.reset();input.value='';input.disabled=false;input.lang=data.language;prompt.lang=data.language;prompt.dir=data.language==='ur'?'rtl':'ltr';input.dir=prompt.dir;prompt.scrollTop=0;wrap.hidden=false;submit.hidden=true;say('pro-run-status','');draw();tick();timer=setInterval(tick,100);input.focus();};
 }
 async function exam(){
- const mocks=$('pro-mocks');let attempt='',state='unpaid',busy=false,available=false,profile='all',language='all',config;
+ const mocks=$('pro-mocks');let attempt='',state='unpaid',busy=false,available=false,profile='all',language='all',expanded=false,config;
  const run=makeRunner(async payload=>{const data=await api('exam/finish',{id:attempt,...payload});await refresh();return data.result;});
  const statusBadge=(text,kind='soon')=>{message(text);status().className='mint-status mint-status-'+kind;};
  const comingSoon=()=>statusBadge('🚀 Coming Soon — Free Practice Live Now');
- function price(country){const q=examPackPrice(country);say('exam-price',q.label);say('exam-price-note',available?'One-time base price · tax at checkout':'Planned one-time regional fee');}
+ function price(country){const q=examPackPrice(country);say('exam-price',q.label);say('exam-price-note','One-time fee • Lifetime access');}
  const selectedCountry=()=>document.getElementById('site-country')?.dataset.country;
  if(selectedCountry())price(selectedCountry());
  document.addEventListener('typingmint:regionchange',e=>{if(!config?.countryKnown)price(e.detail.country);});
  function draw(){
-  const filtered=filterMocks(profile,language);say('mock-count',filtered.length+' '+(filtered.length===1?'mock':'mocks'));$('mock-empty').hidden=filtered.length>0;
-  mocks.replaceChildren(...filtered.map(m=>{
+  const {items,total,canExpand}=mockCatalogPage(profile,language,expanded);const toggle=$('mock-toggle');toggle.hidden=!canExpand;toggle.setAttribute('aria-expanded',String(expanded&&canExpand));toggle.textContent=expanded?'Show Fewer Mocks ↑':'View All '+total+' Mocks ↓';say('mock-count',items.length<total?'Showing '+items.length+' of '+total+' mocks':total+' '+(total===1?'mock':'mocks'));$('mock-empty').hidden=total>0;
+  mocks.replaceChildren(...items.map(m=>{
    const row=node('article'),info=node('h3',m.name),meta=node('div'),actions=node('div');row.className='mint-mock-card';row.dataset.profile=m.profile;row.dataset.language=m.language;meta.className='mint-mock-meta';actions.className='mint-mock-actions';
    const l=node('span',lang(m.language)),duration=node('span',m.seconds/60+'m');l.className='mint-tag mint-sky';duration.className='mint-tag';meta.append(l,duration);
    const preview=node('a','Start Preview →');preview.className='btn';preview.href=mockPreviewHref(m);
@@ -44,7 +44,8 @@ async function exam(){
    row.append(info,meta,actions);return row;
   }));
  }
- function filters(id,update){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b||!el.contains(b))return;for(const x of el.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));update(b.dataset.filter);draw();});}
+ function filters(id,update){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b||!el.contains(b))return;for(const x of el.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));update(b.dataset.filter);expanded=false;draw();});}
+ $('mock-toggle').onclick=()=>{expanded=!expanded;draw();if(!expanded)$('mock-toggle').focus({preventScroll:true});};
  filters('mock-profiles',x=>profile=x);filters('mock-languages',x=>language=x);draw();
  async function refresh(){
   try{const s=await api('exam/status');state=s.state;$('pro-order').hidden=!['unpaid','ordered'].includes(state);draw();$('pro-refresh').hidden=false;$('pro-history-wrap').hidden=state!=='paid';statusBadge((config.mode==='test'?'TEST MODE · ':'')+(state==='paid'?'✓ Your mock pack is unlocked.':state==='ordered'?'Payment pending — complete or resume checkout.':state==='ordering'?'Checkout is being reconciled. Contact support if it remains pending.':state==='revoked'?'Pack access was revoked. Contact support for questions.':'✓ Checkout ready — unlock your 25 mocks.'),['paid','unpaid'].includes(state)?'live':'soon');
@@ -54,7 +55,7 @@ async function exam(){
  }
  try{config=await api('config');}catch{comingSoon();return;}
  available=!!config.examPack;
- if(config.countryKnown&&config.priceLabel){say('exam-price',config.priceLabel);say('exam-price-note',available?'One-time base price · tax at checkout':'Planned one-time regional fee');}
+ if(config.countryKnown&&config.priceLabel){say('exam-price',config.priceLabel);say('exam-price-note','One-time fee • Lifetime access');}
  if(!available){comingSoon();return;}
  draw();
  if(!activeAccount()){$('growth-login').hidden=false;statusBadge((config.mode==='test'?'TEST MODE · ':'')+'✓ Checkout available — sign in to unlock.','live');return;}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {localPracticeSummary,streakCount} from '../src/local-practice.mjs';
 import {lessons} from '../src/learning.mjs';
-import {filterMocks,mockPreviewHref} from '../src/monetize-core.mjs';
+import {filterMocks,mockCatalogPage,mockPreviewHref} from '../src/monetize-core.mjs';
 import {examPackPrice} from '../src/pricing.mjs';
 import {monetizationAPI} from '../src/monetize-api.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -24,6 +24,18 @@ test('Exam Pro regional display pricing is separate from supported checkout',asy
 });
 test('redesigned routes have shared navbar and local dashboard, private routes are noindex',()=>{
  for(const route of ['exam-pro','for-business','my-practice','account']){const html=read('dist/'+route+'/index.html');assert.match(html,/mint-growth-hero/);assert.match(html,/id="home-streak"/);assert.match(html,/id="practice-account-nav" href="\/my-practice\/">My Practice/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);}
- const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,25);assert.match(exam,/Coming Soon — Free Practice Live Now/);
+ const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,6);assert.match(exam,/View All 25 Mocks ↓/);assert.match(exam,/One-time fee • Lifetime access/);assert.match(exam,/Coming Soon — Free Practice Live Now/);
  const practice=read('dist/my-practice/index.html');assert.match(practice,/noindex,follow/);assert.match(practice,/Local Mode Active/);assert.match(practice,/href="\/my-certificates\//);assert.match(read('dist/my-certificates/index.html'),/certificate-assessment\/#cert-account/);
+});
+
+test('compact catalog shows six then expands all matching mocks, including combined filters',()=>{
+ const collapsed=mockCatalogPage(),expanded=mockCatalogPage('all','all',true);
+ assert.equal(collapsed.items.length,6);assert.equal(collapsed.total,25);assert.equal(collapsed.canExpand,true);assert.equal(expanded.items.length,25);assert.deepEqual(expanded.items.slice(0,6),collapsed.items);
+ const filtered=mockCatalogPage('rrb','hi');assert.deepEqual(filtered.items,filterMocks('rrb','hi'));assert.equal(filtered.canExpand,false);assert.equal(mockCatalogPage('cgl','hi').total,0);
+});
+test('business highlights, portal action and zero streak encouragement ship in HTML',()=>{
+ const business=read('dist/for-business/index.html');for(const label of ['24+ Languages','Zero Candidate Sign-Up','Instant CSV Export'])assert.ok(business.includes(label));
+ assert.match(business,/class="mint-pilot-link">Open Pilot Portal →/);
+ assert.match(read('dist/my-practice/index.html'),/id="local-streak-note">Complete 1 test today to start your streak!/);
+ assert.match(read('dist/exam-pro-policy/index.html'),/while TypingMint offers it/);
 });
