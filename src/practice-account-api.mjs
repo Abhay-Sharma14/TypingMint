@@ -42,8 +42,8 @@ export async function practiceAccountAPI(request,env){
    await env.CERT_DB.batch([q(env,'DELETE FROM practice_login_links WHERE expires_at<?',now),q(env,'DELETE FROM practice_sessions WHERE expires_at<?',now),q(env,'DELETE FROM practice_login_limits WHERE expires_at<?',now)]);
    const token=randomHex(32),hash=await digest(token);
    await run(env,'INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)',hash,email,now+15*60000);
-   const purpose=['checkout','business'].includes(input.purpose)?input.purpose:null;const link=url.origin+'/account/'+(purpose?'?purpose='+purpose:'')+'#login='+token;
-   try{const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.PRACTICE_FROM_EMAIL||env.CERT_FROM_EMAIL,to:[email],subject:'Sign in to TypingMint practice',text:'Open this link within 15 minutes and confirm sign-in: '+link+'\nIgnore this message if you did not request it.'}),signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('mail');}catch{await run(env,'DELETE FROM practice_login_links WHERE token_hash=?',hash);return error('Email could not be sent. Try again later.',503);}
+   const message=practiceSignInEmail(url.origin,token,input.purpose);
+   try{const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.PRACTICE_FROM_EMAIL||env.CERT_FROM_EMAIL,to:[email],...message}),signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('mail');}catch{await run(env,'DELETE FROM practice_login_links WHERE token_hash=?',hash);return error('Email could not be sent. Try again later.',503);}
    return json({sent:true});
   }
   if(path==='redeem'){
@@ -79,4 +79,37 @@ export async function practiceAccountAPI(request,env){
   }
   return error('Unknown endpoint.',404);
  }catch{return error('Practice accounts are temporarily unavailable. Try again later.',503);}
+}
+
+export function practiceSignInEmail(origin,token,purpose){
+ const business=purpose==='business',checkout=purpose==='checkout';
+ const section=business?'Business Pilot':checkout?'Exam Pro':'My Practice';
+ const subject='Sign in to TypingMint '+section;
+ const title=business?'Open your business dashboard':checkout?'Continue to Exam Pro':'Sync your typing progress';
+ const action=business?'Sign in to Business Pilot':checkout?'Sign in to Exam Pro':'Sign in to My Practice';
+ const description=business?'Confirm your sign-in to create batches, invite candidates and review results.':checkout?'Confirm your sign-in to access your mock tests and score history.':'Confirm your sign-in to save your results and continue lessons across devices.';
+ const url=new URL('/account/',origin);
+ if(business||checkout)url.searchParams.set('purpose',purpose);
+ url.hash='login='+token;
+ const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+ const note=local?'Local test link. Open it on the computer running TypingMint.':'';
+ const safety='Keep this link private. If you didn’t request it, you can ignore this email.';
+ const text=[subject,description,'Open this one-time link within 15 minutes, then select Sign in.',url.href,note,safety].filter(Boolean).join('\n\n');
+ const html=`<!doctype html><html lang="en"><body style="margin:0;background:#f4f7fa;font-family:Arial,Helvetica,sans-serif;color:#142b29">
+ <div style="display:none;max-height:0;overflow:hidden">Your one-time sign-in link expires in 15 minutes. ${note}</div>
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f4f7fa"><tr><td align="center" style="padding:28px 12px">
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:560px;border:1px solid #dfe9e6;border-radius:18px;overflow:hidden;text-align:left">
+ <tr><td height="5" bgcolor="#059669" style="background:linear-gradient(90deg,#059669,#38bdf8,#a78bfa);font-size:0"> </td></tr>
+ <tr><td style="padding:24px 26px;font-size:23px;font-weight:bold;letter-spacing:-1px">Typing<span style="color:#047857">Mint</span><span style="float:right;font-size:12px;letter-spacing:0;color:#065f46;background:#e2f8ef;border-radius:16px;padding:6px 11px">${section}</span></td></tr>
+ <tr><td bgcolor="#ecfdf5" style="padding:26px;background:linear-gradient(115deg,#e3fbef,#edf6ff,#f3efff)">
+ <h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;letter-spacing:-0.7px">${title}</h1>
+ <p style="margin:0;color:#354c54;font-size:16px;line-height:24px">${description}</p></td></tr>
+ <tr><td style="padding:26px">
+ <a href="${url.href}" style="display:inline-block;background:#047857;color:#fff;border:14px solid #047857;border-radius:10px;font-size:16px;font-weight:bold;text-decoration:none">&nbsp; ${action} &rarr; &nbsp;</a>
+ <p style="font-size:15px;line-height:23px;margin:18px 0 8px">On the next page, select <strong>Sign in</strong> to finish.</p>
+ <p style="margin:0;color:#52636b;font-size:14px;line-height:22px">Single use &nbsp;·&nbsp; Expires in <strong>15 minutes</strong></p>
+ ${local?'<p style="color:#854d0e;font-size:14px;line-height:21px">'+note+'</p>':''}
+ </td></tr><tr><td style="border-top:1px solid #e6ebef;padding:20px 26px;font-size:13px;line-height:20px;color:#52636b">${safety}</td></tr>
+ </table></td></tr></table></body></html>`;
+ return {subject,text,html};
 }
