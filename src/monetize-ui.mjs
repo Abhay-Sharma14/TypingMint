@@ -97,8 +97,8 @@ async function exam(){
 async function businessLanding(){
  if(!activeAccount())return;
  const {plan}=await api('business/plan');
- $('biz-upgrade').hidden=plan!=='free_pilot';
- $('biz-plans').classList.toggle('mint-grid-two',plan==='free_pilot');
+ $('biz-upgrade').hidden=plan==='pro';
+ $('biz-plans').classList.add('mint-grid-two');
  $('biz-plans').hidden=plan==='pro';
  $('biz-pro-active').hidden=plan!=='pro';
  if(plan==='pro')$('early-access').querySelector('h2').textContent='Contact Sales';
@@ -243,6 +243,7 @@ export function updateInstitutePrice(country,root=document){
  for(const el of root.querySelectorAll('[data-institute-price]'))el.textContent=label;
  const field=root.getElementById('business-region');
  if(field)field.value=field.defaultValue=region;
+ const contact=root.getElementById('business-contact-label');if(contact)contact.textContent=region==='IN'?'WhatsApp (optional)':'Phone / Messaging (optional)';
 }
 export async function initMonetize(mode){
  if(mode==='business-landing'||mode==='business-portal'){
