@@ -7,7 +7,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('demo metrics reconcile with 28 generated sample invitations and 24 completed results',()=>{
  const d=demoBusiness(),s=summarizeBusiness(d);
  assert.equal(s.batches,2);assert.equal(s.invited,28);assert.equal(s.completed,24);assert.equal(s.wpm.toFixed(1),'48.2');assert.equal(s.accuracy.toFixed(1),'97.1');
- assert.equal(summarizeBusiness(d,'demo-a').wpm.toFixed(1),'41.8');assert.equal(summarizeBusiness(d,'demo-a').accuracy.toFixed(1),'96.5');assert.match(dashboardQuota(d),/2 \/ 5 Batches • 28 \/ 50 Candidates/);
+ assert.equal(summarizeBusiness(d,'demo-a').wpm.toFixed(1),'41.8');assert.equal(summarizeBusiness(d,'demo-a').accuracy.toFixed(1),'96.5');assert.match(dashboardQuota(d),/2 \/ 2 Batches • 28 \/ 25 Candidates/);
 });
 test('search, batch filtering, pagination and candidate status use actual source data',()=>{
  const d=demoBusiness();assert.equal(filterCandidates(d,{batch:'demo-b'}).length,16);assert.equal(filterCandidates(d,{batch:'demo-a',query:'STUDENT A-01'}).length,1);
@@ -66,4 +66,25 @@ test('CSV export is in the activity toolbar and outside the hero',()=>{
  const html=read('dist/dashboard/business/index.html');
  assert.doesNotMatch(html.split('id="biz-notice"')[0],/Export CSV/);
  assert.match(html,/id="biz-batch-filter".*?<\/select><button[^>]*data-biz-action="export"/);
+});
+test('pilot quota bars, remaining slots and Pro hero reflect the current plan',()=>{
+ const d=demoBusiness();
+ d.organization={plan:'free_pilot'};
+ assert.match(dashboardKPIs(d),/value="25" max="25"/);
+ assert.match(dashboardKPIs(d),/0 invitations remaining/);
+ d.invites.length=24;
+ d.batches.length=1;
+ assert.match(dashboardKPIs(d),/1 slot remaining/);
+ assert.match(dashboardKPIs(d),/1 invitation remaining/);
+ assert.match(dashboardKPIs(d),/value="1" max="2"/);
+ assert.match(dashboardKPIs(d),/value="24" max="25"/);
+ d.organization.plan='pro';
+ assert.equal(dashboardQuota(d),'Pro Plan Active');
+ assert.doesNotMatch(dashboardKPIs(d),/remaining|<progress/);
+ for(const route of ['dashboard/business','for-business']){
+  const html=read('dist/'+route+'/index.html');
+  assert.match(html,/id="biz-upgrade" hidden/);
+  assert.match(html,/2 batches &(?:amp;)? 25 invitations/);
+  assert.doesNotMatch(html,/5 batches|50 invitations/);
+ }
 });

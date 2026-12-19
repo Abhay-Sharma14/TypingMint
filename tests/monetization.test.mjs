@@ -53,7 +53,7 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  assert.deepEqual(await (await post('business/candidate/finish',{token:invite.token,typed:'different'})).json(),result);
  assert.equal((await (await post('business/dashboard',{},a)).json()).invites[0].result.accuracy,100);
  const second=await (await post('business/invite',{batchId,label:'002'},a)).json();assert.equal((await post('business/revoke',{inviteId:second.id},a)).status,200);assert.equal((await post('business/candidate/info',{token:second.token})).status,404);
- for(let i=0;i<4;i++)assert.equal((await post('business/batch',input,a)).status,200);assert.equal((await post('business/batch',input,a)).status,429);
+ assert.equal((await post('business/batch',input,a)).status,200);assert.equal((await post('business/batch',input,a)).status,429);
  assert.equal((await post('business/delete',{},a)).status,200);assert.equal((await post('business/candidate/info',{token:invite.token})).status,404);
  }finally{db.close();}
 });
@@ -186,5 +186,33 @@ test('reusable invite joins once and prepares the stored batch passage without s
   assert.ok(started.deadline>started.serverNow);
   assert.equal(started.prompt,prepared.prompt);
   assert.equal(db.prepare('SELECT count(*) AS n FROM business_invites').get().n,1);
+ }finally{db.close();}
+});
+test('pilot quotas combine direct and public invites across batches and lift for Pro',async()=>{
+ const {db,account,post}=fixture();
+ try{
+  const a=await account('a');
+  const plan=async()=> (await post('business/plan',{},a)).json();
+  assert.equal((await post('business/plan')).status,401);
+  assert.deepEqual(await plan(),{plan:null});
+  await post('business/create',{name:'Academy',kind:'institute',terms:true},a);
+  assert.deepEqual(await plan(),{plan:'free_pilot'});
+  const batch=()=>post('business/batch',{title:'Batch',language:'en',seconds:60,minWpm:20,minAccuracy:90,publicEnabled:true},a);
+  const first=await (await batch()).json(),second=await (await batch()).json();
+  assert.equal((await batch()).status,429);
+  const invite=i=>post('business/invite',{batchId:first.id,label:'Student '+i},a);
+  const join=()=>post('business/public/join',{batchId:second.id,name:'Student',consent:true});
+  for(let i=1;i<=24;i++)assert.equal((await invite(i)).status,200);
+  assert.equal((await join()).status,200);
+  assert.equal((await invite(26)).status,429);
+  assert.equal((await join()).status,429);
+  db.prepare("UPDATE business_orgs SET plan='pro' WHERE owner_id=?").run(a.id);
+  assert.deepEqual(await plan(),{plan:'pro'});
+  assert.equal((await batch()).status,200);
+  assert.equal((await invite(26)).status,200);
+  assert.equal((await join()).status,200);
+  const dashboard=await (await post('business/dashboard',{},a)).json();
+  assert.equal(dashboard.invites.length,27);
+  assert.equal(dashboard.batches.length,3);
  }finally{db.close();}
 });

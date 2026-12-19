@@ -92,6 +92,15 @@ async function exam(){
  const args=new URLSearchParams(location.search),ref=args.get('payment_id');if(ref){history.replaceState(null,'',location.pathname);try{await api('exam/reconcile',{paymentId:ref})}catch{statusBadge('Payment confirmation pending. Refresh before paying again.');}}
  await refresh();
 }
+async function businessLanding(){
+ if(!activeAccount())return;
+ const {plan}=await api('business/plan');
+ $('biz-upgrade').hidden=plan!=='free_pilot';
+ $('biz-plans').classList.toggle('mint-grid-two',plan==='free_pilot');
+ $('biz-plans').hidden=plan==='pro';
+ $('biz-pro-active').hidden=plan!=='pro';
+ if(plan==='pro')$('early-access').querySelector('h2').textContent='Contact Sales';
+}
 async function business(){const {initBusinessDashboard}=await import('./business-dashboard-ui.mjs');await initBusinessDashboard(api,activeAccount);}
 function certificateCTA(link,country){
  const price=priceFor(country);
@@ -223,4 +232,4 @@ async function candidate(){
   }catch(error){message(error.message);start.disabled=false;}
  };
 }
-export async function initMonetize(mode){try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'Coming Soon • Free Practice Live Now':mode==='business-portal'?'Pilot early access — request access on the Business page.':e.message);}}
+export async function initMonetize(mode){if(mode==='business-landing')return businessLanding().catch(()=>{});try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'Coming Soon • Free Practice Live Now':mode==='business-portal'?'Pilot early access — request access on the Business page.':e.message);}}

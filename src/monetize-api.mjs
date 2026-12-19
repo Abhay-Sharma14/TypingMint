@@ -7,7 +7,7 @@ import {examPackPrice} from './pricing.mjs';
 import {practiceAccountsReady,practiceSession} from './practice-account-api.mjs';
 import {randomHex,digest,hmacValid} from './certificate-core.mjs';
 import {dodo,dodoMode,dodoSignature,checkoutURL} from './dodo-certificate.mjs';
-import {PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
+import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT,PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
 const q=(e,s,...a)=>e.CERT_DB.prepare(s).bind(...a),first=(e,s,...a)=>q(e,s,...a).first(),run=(e,s,...a)=>q(e,s,...a).run(),all=async(e,s,...a)=>(await q(e,s,...a).all()).results||[];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
@@ -80,7 +80,7 @@ export async function monetizationAPI(request,e){
    if(path.endsWith('/info'))return json({title:b.title,organization:b.organization,language:b.language,seconds:b.seconds});
    if((input.name&&!bounded(input.name,60))||input.consent!==true)return err('Enter a name and consent to sharing your score.');
    const id=randomHex(16),token=randomHex(32),hash=await digest(token);
-   const r=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<50",id,b.id,(input.name?.trim()||"Candidate "+id.slice(0,8)),hash,now,now+7*86400000,b.id,b.org_id);
+   const r=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,b.id,(input.name?.trim()||"Candidate "+id.slice(0,8)),hash,now,now+7*86400000,b.id,b.org_id,PILOT_INVITE_LIMIT);
    return changed(r)?json({link:url.origin+'/invite/'+token}):err('Invitation limit reached or batch closed.',429);
   }
   if(path.startsWith('business/candidate/')){
@@ -163,6 +163,7 @@ export async function monetizationAPI(request,e){
   }
   if(path.startsWith('business/')){
    let org=await owner(e,account.id);
+   if(path==='business/plan')return json({plan:org?.plan??null});
    if(path==='business/create'){
     if(org)return err('An organization already exists.',409);
     if(!bounded(input.name,80)||!['institute','employer'].includes(input.kind)||input.terms!==true)return err('Enter an organization name and accept the pilot terms.');
@@ -179,8 +180,8 @@ export async function monetizationAPI(request,e){
     if(!bounded(input.title,80)||!businessLanguages.includes(input.language)||![60,180,300,600,900].includes(input.seconds)||!within(input.minWpm,0,200)||!within(input.minAccuracy,0,100))return err('Invalid assessment settings.');
     if(input.preset&&!Object.hasOwn(profiles,input.preset)&&!Object.hasOwn(internationalProfiles,input.preset)&&input.preset!=='regional')return err('Invalid exam preset.');
     const id=randomHex(16),seed=crypto.getRandomValues(new Uint32Array(1))[0],preset=profiles[input.preset]||internationalProfiles[input.preset];if(preset&&(!preset.langs.includes(input.language)||preset.seconds!==input.seconds))return err('Choose the preset duration and supported language, or General typing.');const prompt=preset&&preset.langs.includes(input.language)&&preset.seconds===input.seconds?(input.preset==='us_postal'?dataPassage('US',seed%10,preset.length):profiles[input.preset]?examText(input.preset,input.language,seed%10):assessmentPrompt(input.language,input.seconds,seed)):assessmentPrompt(input.language,input.seconds,seed);if(!prompt)return err('Language unavailable.');
-    const result=await run(e,"INSERT INTO business_batches(id,org_id,title,language,seconds,min_wpm,min_accuracy,prompt,created_at,exam_preset,public_enabled) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ((SELECT plan FROM business_orgs WHERE id=?)='pro' OR (SELECT COUNT(*) FROM business_batches WHERE org_id=?)<5)",id,org.id,input.title.trim(),input.language,input.seconds,input.minWpm,input.minAccuracy,prompt,now,input.preset||"general",+!!input.publicEnabled,org.id,org.id);
-    if(!changed(result))return err('Pilot limit: five assessments.',429);return json({id,link:input.publicEnabled===true?url.origin+'/invite/'+id:null});
+    const result=await run(e,"INSERT INTO business_batches(id,org_id,title,language,seconds,min_wpm,min_accuracy,prompt,created_at,exam_preset,public_enabled) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ((SELECT plan FROM business_orgs WHERE id=?)='pro' OR (SELECT COUNT(*) FROM business_batches WHERE org_id=?)<?)",id,org.id,input.title.trim(),input.language,input.seconds,input.minWpm,input.minAccuracy,prompt,now,input.preset||"general",+!!input.publicEnabled,org.id,org.id,PILOT_BATCH_LIMIT);
+    if(!changed(result))return err(`Pilot limit: ${PILOT_BATCH_LIMIT} batches.`,429);return json({id,link:input.publicEnabled===true?url.origin+'/invite/'+id:null});
    }
    if(path==='business/settings'){
     if(!idOK(input.batchId)||typeof input.publicEnabled!=='boolean'||(input.brandName&&!bounded(input.brandName,80)))return err('Invalid batch settings.');
@@ -192,8 +193,8 @@ export async function monetizationAPI(request,e){
     if(!idOK(input.batchId)||!bounded(input.label,60))return err('Use a candidate or student reference (not sensitive PII).');
     const batch=await first(e,'SELECT id FROM business_batches WHERE id=? AND org_id=?',input.batchId,org.id);if(!batch)return err('Assessment not found.',404);
     const token=randomHex(32),hash=await digest(token),id=randomHex(16);
-    const result=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<50",id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id);
-    return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err('Pilot limit: 50 invitations.',429);
+    const result=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id,PILOT_INVITE_LIMIT);
+    return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err(`Pilot limit: ${PILOT_INVITE_LIMIT} invitations.`,429);
    }
    if(path==='business/revoke'){
     if(!idOK(input.inviteId))return err('Invalid invitation.');

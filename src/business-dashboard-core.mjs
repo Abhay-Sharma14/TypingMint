@@ -1,5 +1,6 @@
 import {csvCell} from './monetize-core.mjs';
-export const PILOT_BATCH_LIMIT=5,PILOT_INVITE_LIMIT=50,BUSINESS_PAGE_SIZE=8;
+export {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './monetize-core.mjs';
+export const BUSINESS_PAGE_SIZE=8;
 export const escapeDashboard=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function demoBusiness(){
  const batches=[
