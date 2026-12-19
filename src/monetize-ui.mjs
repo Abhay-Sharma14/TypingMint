@@ -138,6 +138,7 @@ function displayInviteResult(response,org,prompt,typed,language){
 }
 function inlineAssessment(data,token,org){
  const input=$('invite-input'),passage=$('invite-passage'),retry=$('invite-retry');
+ const submitButton=$('invite-submit');
  const target=graphemes(normalize(data.prompt));
  let deadline=data.deadline?performance.now()+data.deadline-data.serverNow:0;
  let typed='',starting=false,finished=false,composing=false,timer;
@@ -150,17 +151,18 @@ function inlineAssessment(data,token,org){
   const keys=graphemes(typed),fragment=document.createDocumentFragment();
   let correct=0;
   for(let i=0;i<keys.length;i++)if(keys[i]===target[i])correct++;
-  for(let i=Math.max(0,keys.length-70);i<Math.min(target.length,keys.length+320);i++){
+  for(let i=0;i<target.length;i++){
    const el=node('span',target[i]);
    el.className=i===keys.length?'current':i<keys.length?(keys[i]===target[i]?'hit':'miss'):'';
    fragment.append(el);
   }
   passage.replaceChildren(fragment);
   const caret=passage.querySelector('.current');
-  passage.scrollTop=0;
-  if(caret)passage.scrollTop=Math.max(0,caret.getBoundingClientRect().top-passage.getBoundingClientRect().top-passage.clientHeight*.35);
+  if(caret){const a=passage.getBoundingClientRect(),b=caret.getBoundingClientRect();if(b.bottom>a.bottom-12)passage.scrollTop+=b.bottom-a.bottom+12;else if(b.top<a.top)passage.scrollTop+=b.top-a.top;}
   const elapsed=deadline?Math.max(1,data.seconds-(deadline-performance.now())/1000):1;
-  say('invite-live',keys.length?Math.round(correct*12/elapsed)+' WPM · '+Math.round(correct*100/keys.length)+'% accuracy':'Start typing to begin');
+  say('invite-live-wpm',Math.round(correct*12/elapsed)+' WPM');
+  say('invite-live-accuracy',keys.length?Math.round(correct*100/keys.length)+'% Accuracy':'— Accuracy');
+  submitButton.hidden=!keys.length||finished;submitButton.disabled=!deadline||starting||finished;
  }
  async function submit(){
   retry.hidden=true;message('Submitting result…');
@@ -173,7 +175,7 @@ function inlineAssessment(data,token,org){
   const left=deadline?Math.max(0,Math.ceil((deadline-performance.now())/1000)):data.seconds;
   say('invite-time',Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));
   if(!left&&!finished){
-   finished=true;clearInterval(timer);input.disabled=true;void submit();
+   finished=true;clearInterval(timer);input.disabled=true;submitButton.hidden=true;void submit();
   }
  }
  function block(e){e.preventDefault();message('Please type the passage manually.');}
@@ -195,10 +197,11 @@ function inlineAssessment(data,token,org){
     deadline=performance.now()+session.deadline-session.serverNow;
     tick();draw();
    }catch(error){input.value=typed='';draw();message(error.message);}
-   finally{starting=false;}
+   finally{starting=false;draw();}
   }
  };
  input.onkeydown=e=>{if(!composing&&['ArrowLeft','ArrowRight','Home','End','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();};
+ submitButton.onclick=()=>{if(finished||starting||!deadline||!typed)return;if(!window.confirm('Submit your assessment now? Your score uses the full allocated duration.'))return;finished=true;clearInterval(timer);input.disabled=true;submitButton.hidden=true;void submit();};
  retry.onclick=submit;
  timer=setInterval(tick,200);
  draw();tick();input.focus();
@@ -209,10 +212,11 @@ async function candidate(){
  let token=id?.length===64?id:/^#invite=([a-f0-9]{64})$/.exec(location.hash)?.[1];
  if(!batchId&&!token){message('Open the link from your invitation to start.');return;}
  const d=batchId?await api('business/public/info',{batchId},false):await api('business/candidate/info',{token},false);
- say('invite-org','INVITED BY '+d.organization.toUpperCase());$('invite-org').hidden=false;
+ const orgName=d.organization.trim().replace(/\p{L}+/gu,w=>/^(IT|HR|BPO|SSC|RRB|US|UK|AI)$/i.test(w)?w.toUpperCase():w[0].toUpperCase()+w.slice(1).toLowerCase());
+ say('invite-org','INVITED BY '+orgName.toUpperCase());$('invite-org').hidden=false;
  say('candidate-title',inviteTitle(d.title)+' — Assessment');
- say('candidate-info','One timed '+d.seconds/60+'-minute '+lang(d.language)+' assessment. Results are sent directly to '+d.organization+'.');
- if(d.completed){message('✓ Result submitted to '+d.organization);status().className='submitted';$('invite-notice').hidden=true;return;}
+ say('candidate-info','One timed '+d.seconds/60+'-minute '+lang(d.language)+' assessment. Results are sent directly to '+orgName+'.');
+ if(d.completed){message('✓ Result submitted to '+orgName);status().className='submitted';$('invite-notice').hidden=true;return;}
  const form=$('candidate-form'),start=form.querySelector('button');
  $('invite-name-field').hidden=!batchId;
  form.hidden=false;
@@ -230,7 +234,7 @@ async function candidate(){
    }
    const data=await api('business/candidate/prepare',{token,consent:true},false);
    if(data.deadline&&data.deadline<=data.serverNow)throw Error('Assessment expired. Ask your organizer for a new link.');
-   message('');form.hidden=true;inlineAssessment(data,token,d.organization);
+   message('');form.hidden=true;inlineAssessment(data,token,orgName);
   }catch(error){message(error.message);start.disabled=false;}
  };
 }
