@@ -1426,7 +1426,7 @@ body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>m
 .mint-how .mint-pilot-link{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:#047857;text-decoration:none}
 .mint-how .mint-pilot-link:is(:hover,:focus-visible){text-decoration:underline}
 body[data-theme=dark] .mint-how .mint-pilot-link{color:#6ee7b7}
-#business-captcha{min-height:72px;width:100%;overflow:visible;margin-bottom:2px}
+#business-captcha{min-height:76px;width:100%;overflow:visible;margin-bottom:16px}
 [data-early-access=business]{grid-template-columns:minmax(0,1fr);overflow:visible}
 [data-early-access=business] [role=status]:empty{display:none}
 body[data-mode=business-landing] #early-access>.mint-note{margin:12px 0 0}
@@ -1556,3 +1556,9 @@ body:has(.invite-page) footer{margin-top:auto}
 .invite-live-metrics{display:flex;gap:8px;flex-wrap:wrap}
 .invite-live-metrics span{border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:.85rem;font-weight:600}
 #invite-submit{margin-top:16px}
+
+#biz-plans{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#biz-plans[hidden]{display:none}
+@media(min-width:768px){#biz-plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mint-how .mint-pilot-link{font-weight:600;color:#047857;text-decoration:none}
+.mint-how .mint-pilot-link:hover{text-decoration:underline}
