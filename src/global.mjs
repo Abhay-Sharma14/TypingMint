@@ -9,7 +9,10 @@ export function recommendedLanguages(country){return [...new Set([...(countryLan
 export function defaultLanguage(country,locales=[]){const options=countryLanguages[validCountry(country)]||['en'];for(const value of locales){try{const l=new Intl.Locale(value);if(l.region&&l.region!==country)continue;const script=l.script?l.language+'-'+l.script:l.language;if(options.includes(script))return script;if(options.includes(l.language))return l.language;}catch{}}return options[0]||'en'}
 export function showIndianExams(country){return validCountry(country)==='IN'}
 export function resolveRegion(manual,cached,locales=[]){return validCountry(manual)||validCountry(cached)||localeCountry(locales)||'US'}
-export function applyRegionVisibility(elements,country){const code=validCountry(country);for(const el of elements)el.hidden=code!==el.dataset.regionOnly;}
+export function applyRegionVisibility(elements,country){const code=validCountry(country);for(const el of elements){
+ const region=el.dataset.regionOnly;
+ el.hidden=region==='global'?code==='IN':code!==region;
+}}
 export function nameFor(code,type='language'){try{return new Intl.DisplayNames(['en'],{type}).of(code)||code}catch{return code}}
 export function hasSamples(code){return Object.hasOwn(samples,code)}
 

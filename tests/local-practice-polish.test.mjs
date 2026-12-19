@@ -35,3 +35,24 @@ test('My Practice ships quick start links, backup control, aligned streak markup
  const html=read('dist/my-practice/index.html');assert.match(html,/Start 1-Min Test →/);assert.match(html,/id="local-export">Export Local Data \(JSON\)/);assert.match(html,/Quick Start Practice/);assert.match(html,/href="\/daily-typing-challenge\//);assert.match(html,/href="\/#developer-practice"/);assert.match(html,/Optional cloud backup across desktop and mobile\./);assert.match(html,/class="mint-streak-icon">🔥<\/span><span id="local-streak"/);assert.doesNotMatch(html,/when accounts are enabled/);
  assert.match(read('dist/learning-ui.mjs'),/loadLesson\(unlocked\(requested\)\?requested:0\)/);
 });
+test('My Practice switches the drills description with the navbar country',async()=>{
+ const {applyRegionVisibility}=await import('../src/global.mjs');
+ const html=read('dist/my-practice/index.html');
+ const cards=[...html.matchAll(/<p data-region-only="([^"]+)"( hidden)?>([^<]+)<\/p>/g)]
+  .map(([,regionOnly,hidden,text])=>({dataset:{regionOnly},hidden:!!hidden,text:text.replaceAll('&amp;','&')}));
+ const visible=()=>cards.filter(c=>!c.hidden).map(c=>c.text);
+ const globalCopy='US Civil Service & Java, JS, Python, SQL, TS.';
+ assert.deepEqual(visible(),[globalCopy]);
+ for(const country of ['US','IN','GB','IN','CA',null]){
+  applyRegionVisibility(cards,country);
+  assert.deepEqual(visible(),[country==='IN'?'SSC, RRB & CPCT plus Java, JS, Python, SQL, TS.':globalCopy]);
+ }
+});
+test('My Practice keeps the footer at natural height and reserves space before sign-in',()=>{
+ const html=read('dist/my-practice/index.html'),css=read('dist/site-design.css');
+ assert.match(html,/<\/footer>\s*(?:<script[^>]*><\/script>\s*)*<\/body>/);
+ assert.match(css,/body\[data-mode=account\]>main\{flex:1 1 0%/);
+ assert.match(css,/body\[data-mode=account\]>footer\{flex:0 0 auto;margin: auto 0 0;padding-bottom:0/);
+ assert.match(html,/id="practice-captcha"><\/div><button[^>]*id="practice-send"/);
+ assert.match(css,/#practice-captcha\{min-height:72px;width:100%;overflow:visible;margin:\.5rem 0 \.75rem/);
+});

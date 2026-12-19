@@ -1330,7 +1330,8 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
 .growth-history>div span{font-size:.88rem}
 .growth-prompt{max-height:168px;min-height:100px;overflow:auto;font-family:monospace;font-size:1.25rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .growth-panel details{margin:1.25rem 0}.growth-panel details button{margin:.25rem}
-#practice-captcha{margin:.5rem 0}
+#practice-captcha{min-height:72px;width:100%;overflow:visible;margin:.5rem 0 .75rem}
+#account-sync-status{overflow-wrap:anywhere}
 .practice-account-nav{white-space:nowrap}
 @media (max-width:520px){.growth-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.growth-toolbar .btn{flex:1 1 auto}.growth-history>div{display:grid}.practice-account-nav{font-size:.78rem;padding:.4rem .55rem}}
 #practice-account-mobile{display:none}
@@ -1424,7 +1425,6 @@ body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>m
 .mint-business-highlights{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:-4px 0}
 .mint-business-highlights>span{display:inline-flex;align-items:center;white-space:nowrap;background:var(--mint-emerald);border:1px solid var(--mint-emerald-border);color:var(--mint-ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650}
 .mint-how .mint-pilot-link{display:inline-block;margin-top:14px;font-size:14px;font-weight:700}
-body[data-mode=account]>main{padding-bottom:16px}
 .mint-practice-links{margin:0}
 @media(max-width:540px){.mint-business-highlights{justify-content:flex-start;gap:6px}.mint-business-highlights>span{font-size:12px;padding:5px 9px}}
 
@@ -1445,8 +1445,8 @@ body[data-mode=business-portal]>footer{margin:0;flex:1 0 auto}
 @media(max-width:540px){.biz-hero{padding:18px}.biz-kpi-grid{gap:8px}.biz-kpi{padding:15px 10px 11px}.biz-hero-actions .btn{flex:1 1 auto}.biz-filters{width:100%}.biz-filters .field{flex:1 1 130px;min-width:0}.biz-form-pair{grid-template-columns:1fr}.biz-tag{white-space:normal}.biz-upgrade{padding:16px}.biz-pagination .btn{padding:5px 8px}}
 
 /* Practice dashboard: consistent metric baselines, actionable next steps, no spacer. */
-body[data-mode=account]>main{flex:0 0 auto;padding-bottom:16px}
-body[data-mode=account]>footer{flex:1 0 auto}
+body[data-mode=account]>main{flex:1 1 0%;padding-bottom:16px}
+body[data-mode=account]>footer{flex:0 0 auto;margin: auto 0 0;padding-bottom:0}
 .mint-practice-metrics .mint-stat{grid-template-rows:1.65em auto auto;align-content:start}
 .mint-practice-metrics .mint-stat>strong{display:flex;align-items:baseline;line-height:1.2;font-variant-numeric:tabular-nums;min-height:1.2em}
 .mint-practice-metrics .mint-streak-number{position:relative;gap:6px}
