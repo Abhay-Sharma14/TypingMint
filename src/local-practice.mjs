@@ -65,3 +65,15 @@ export function exportLocalPractice(storage,now=new Date()){
  try{for(let i=0;i<storage.length;i++){const key=storage.key(i);if(/^typingmint\.(?:timed\.best\.v1\.[a-zA-Z0-9-]+\.\d+|dev\.best\.v1\.(?:java|javascript|python|sql|typescript)|game\.best\.v2\.(?:race|meteor)\.[a-z0-9-]+)$/.test(key||'')){const value=read(key,null);if(numeric(value))storageData[key]=value;}}}catch{}
  return {format:'typingmint-local-practice',version:1,exportedAt:now.toISOString(),storage:storageData};
 }
+
+export function cloudPracticeSummary({history=[],lessons:ids=[]},now=new Date()){
+ const completed=Object.fromEntries(ids.map(id=>[id,true]));
+ const days=history.map(({date})=>{
+  const d=new Date(date);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ });
+ const next=practiceAction(history,completed).href;
+ return {...localPracticeSummary(history,completed,days,now),
+  accuracy:history.length?Math.round(history.reduce((sum,x)=>sum+x.accuracy,0)/history.length):null,
+  lessonHref:next.startsWith('/typing-lessons/')?next:'/typing-lessons/'};
+}
