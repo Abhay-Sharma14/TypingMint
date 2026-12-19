@@ -12,6 +12,12 @@ export function dashboardTitle(value){
 const count=(n,unit,plural=unit+'s')=>n+' '+(n===1?unit:plural);
 const type=b=>b.type||'Timed typing assessment';
 export const dashboardQuota=data=>data.organization?.plan==='pro'?'Organization Pro: '+count(data.batches.length,'batch','batches')+' • '+count(data.invites.length,'invitation')+' · Unlimited':`⚡ Pilot Account: ${data.batches.length} / ${PILOT_BATCH_LIMIT} Batches • ${data.invites.length} / ${PILOT_INVITE_LIMIT} Candidates Invited`;
+function passRateBadge({completed,passRate,accuracy}){
+ if(!completed)return tag('No results yet');
+ if(passRate===0)return tag('0 passed');
+ if(passRate>=80&&accuracy>=95)return tag('High Precision','biz-emerald');
+ return tag('Needs Review','biz-amber');
+}
 export function dashboardKPIs(data,demo=false){
  const s=summarizeBusiness(data);
  const kpi=(label,value,note,color,extra='')=>`<article class="biz-kpi biz-accent-${color}"><h2>${label}</h2><strong>${value}</strong><p>${note}</p>${extra}</article>`;
@@ -19,7 +25,7 @@ export function dashboardKPIs(data,demo=false){
  const pro=data.organization?.plan==='pro';return kpi('Active Batches',pro?s.batches:s.batches+' / '+PILOT_BATCH_LIMIT,pro?'Unlimited batches':count(Math.max(0,PILOT_BATCH_LIMIT-s.batches),'slot')+' remaining','emerald',pro?'':progress(s.batches,PILOT_BATCH_LIMIT,'Batch quota used'))+
  kpi('Candidates Invited',pro?s.invited:s.invited+' / '+PILOT_INVITE_LIMIT,pro?'Unlimited invitations':count(Math.max(0,PILOT_INVITE_LIMIT-s.invited),'invitation')+' remaining','sky',pro?'':progress(s.invited,PILOT_INVITE_LIMIT,'Invitation quota used'))+
  kpi('Average Speed',displayAverage(s.wpm,' WPM'),'Overall batch net speed','purple',demo?tag('+2.4 WPM · sample comparison','biz-purple'):'')+
- kpi('Pass Rate',displayAverage(s.passRate,'%'),'Across '+count(s.completed,'completed test'),'amber',s.passRate>=80&&s.accuracy>=95?tag('High Precision','biz-emerald'):tag(Math.round(s.completed*s.passRate/100)+' passed'));
+ kpi('Pass Rate',displayAverage(s.passRate,'%'),'Across '+count(s.completed,'completed test'),'amber',passRateBadge(s));
 }
 export function dashboardBatches(data){
  if(!data.batches.length)return '<p class="biz-empty">No testing batches yet. Create your first batch to get started.</p>';

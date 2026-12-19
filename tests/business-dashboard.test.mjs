@@ -16,7 +16,7 @@ test('search, batch filtering, pagination and candidate status use actual source
  assert.equal(dashboardRows(d,'not found').total,0);assert.equal(candidateStatus(d.invites.find(i=>i.label==='Student A-11')),'Pending');assert.match(dashboardRows(d,'Student A-11').html,/Resend/);
 });
 test('live zero-state metrics do not reuse sample stats or invented comparisons',()=>{
- const data={organization:null,batches:[],invites:[]};assert.equal(summarizeBusiness(data).wpm,null);assert.doesNotMatch(dashboardKPIs(data),/48.2|\+2.4|High Precision/);assert.match(dashboardBatches(data),/No testing batches yet/);
+ const data={organization:null,batches:[],invites:[]};assert.equal(summarizeBusiness(data).wpm,null);assert.match(dashboardKPIs(data),/No results yet/);assert.doesNotMatch(dashboardKPIs(data),/48.2|\+2.4|High Precision/);assert.match(dashboardBatches(data),/No testing batches yet/);
 });
 test('sample export is marked and real data is escaped in HTML and CSV',()=>{
  const d=demoBusiness();assert.match(businessCSV(d,true),/DEMO \/ SAMPLE/);assert.doesNotMatch(businessCSV(d,false),/DEMO \/ SAMPLE/);
@@ -44,16 +44,22 @@ test('pass rate badge requires both accuracy and pass rate, and counts agree',()
  const batch={id:'a',title:'ssc batch c',min_wpm:35,min_accuracy:90};
  const invite=(wpm,accuracy=100)=>({label:'A',batch_id:'a',result:{wpm,accuracy,errors:0}});
  const data={batches:[batch],invites:[invite(32)]};
- assert.match(dashboardKPIs(data),/0 passed/);
+ assert.match(dashboardKPIs(data),/class="biz-tag\s*">0 passed</);
  assert.doesNotMatch(dashboardKPIs(data),/High Precision|1 completed tests/);
  assert.match(dashboardKPIs(data),/1 completed test</);
  assert.match(dashboardBatches(data),/1<\/b> Candidate</);
  for(const html of [dashboardRows(data).html,dashboardBatches(data),dashboardBatchOptions(data)])assert.match(html,/SSC Batch C/);
  data.invites.push(invite(40),invite(40),invite(40));
+ assert.match(dashboardKPIs(data),/biz-amber">Needs Review</);
  assert.doesNotMatch(dashboardKPIs(data),/High Precision/);
  data.invites.push(invite(40));
- assert.match(dashboardKPIs(data),/High Precision/);
+ assert.match(dashboardKPIs(data),/biz-emerald">High Precision</);
+ data.invites=data.invites.map(i=>invite(i.result.wpm,95));
+ assert.match(dashboardKPIs(data),/biz-emerald">High Precision</);
+ assert.match(dashboardKPIs(data),/Across 5 completed tests/);
+ assert.match(dashboardBatches(data),/5<\/b> Candidates</);
  data.invites=data.invites.map(i=>invite(i.result.wpm,94));
+ assert.match(dashboardKPIs(data),/biz-amber">Needs Review</);
  assert.doesNotMatch(dashboardKPIs(data),/High Precision/);
 });
 test('CSV export is in the activity toolbar and outside the hero',()=>{
