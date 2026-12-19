@@ -6,7 +6,7 @@ export function earlyAccessForm(product){
  const business=product==='business';
  const exam=product==='exam_pack';
  const note=exam?"Submit your email and we'll send your Early Access invite and secure checkout link within 24 hours."
-  :business?"Submit your details to request Pro activation and receive secure checkout instructions via email.":'We will share verified payment instructions if access is available. Do not transfer money until you receive those instructions.';
+  :business?"Submit your details to get your instant activation link and secure checkout via email.":'We will share verified payment instructions if access is available. Do not transfer money until you receive those instructions.';
  return `<section class="panel mint-bento" id="early-access"><h2>${business?'Request Pro access / Contact Sales':'Join Early Access'}</h2>
  <form class="biz-form" data-early-access="${product}">
  ${business?'<input type="hidden" name="region" id="business-region"><label>Organization name<input class="field" name="orgName" maxlength="80" required></label><label>Contact name<input class="field" name="contactName" maxlength="80" required></label>':''}

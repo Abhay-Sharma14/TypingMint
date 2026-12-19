@@ -51,7 +51,51 @@ export function initChallenge(){
  $('challenge-image').onclick=()=>{if(final&&!assist.assisted)void downloadCard({...final,seconds,language:viral?.lang||'en'},status)};
  $('challenge-reset').onclick=()=>{reset();input.focus()};$('challenge-new').onclick=()=>{viral=null;seconds=60;spec=newChallenge();history.replaceState(null,'','/typing-challenge/#challenge='+encodeChallenge(spec));reset();input.focus()};window.addEventListener('pagehide',()=>clearInterval(timer));reset();
 }
-export async function initAccountPage(){
+function verifyBusinessLink(token,card,status,confirm,manual){
+ const button=$('practice-confirm');
+ card.hidden=false;
+ card.classList.add('mint-rainbow','business-verification');
+ card.querySelector('h2').hidden=true;
+ confirm.querySelector('p').hidden=true;
+ const fresh=document.createElement('a');
+ fresh.href='/account/?purpose=business#cloud-sync';
+ fresh.textContent='Request a new sign-in link';
+ fresh.hidden=true;
+ card.append(fresh);
+ if(!/^[0-9a-f]{64}$/.test(token)){
+  show(status,'This sign-in link is invalid.');
+  fresh.hidden=false;
+  return;
+ }
+ async function verify(){
+  if(button.disabled)return;
+  button.disabled=true;
+  confirm.hidden=true;
+  fresh.hidden=true;
+  status.classList.add('business-signing');
+  show(status,'Signing you in to Business Portal…');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{
+   if(!await redeemAccount(token,controller.signal))throw Error();
+   location.replace('/dashboard/business/');
+  }catch(error){
+   status.classList.remove('business-signing');
+   const expired=error.message==='Invalid or expired sign-in link.';
+   show(status,expired?error.message:'Sign-in could not finish. Try again or request a new link.');
+   fresh.hidden=false;
+   confirm.hidden=expired;
+   button.disabled=false;
+  }finally{clearTimeout(timer);}
+ }
+ button.onclick=verify;
+ if(manual){
+  show(status,'Confirm your email sign-in.');
+  confirm.hidden=false;
+ }else void verify();
+}
+
+export async function initAccountPage(callback){
  function renderStats(data){
   show($('local-best-wpm'),data.bestWpm);
   show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);
@@ -74,7 +118,8 @@ export async function initAccountPage(){
  const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null;
- const purpose=new URLSearchParams(location.search).get('purpose');if(token)history.replaceState(null,'',location.pathname+location.search);const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
+ const params=new URLSearchParams(location.search),purpose=params.get('purpose');
+ const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
  if(purpose==='business'){
   const hero=$('practice-checking').closest('section');
   hero.querySelector('h1').textContent='Business Account Sign-in';
@@ -83,8 +128,12 @@ export async function initAccountPage(){
   $('quick-practice-title').closest('section').hidden=true;
   cloud.querySelector('h2').textContent='Sign in to Business Portal';
   login.querySelector('.hint').textContent='Use your organization email. Candidates do not need to sign in.';
-  const back=document.createElement('a');back.href='/dashboard/business/';back.textContent='← Back to Business Dashboard';hero.prepend(back);
- }
+  const back=document.createElement('a');back.className='business-back';back.href='/dashboard/business/';back.textContent='← Back to Business Dashboard';hero.prepend(back);
+  if(callback){
+   $('practice-checking').hidden=true;
+   return verifyBusinessLink(callback.token,cloud,status,confirm,callback.manual);
+  }
+ }else if(token)history.replaceState(null,'',location.pathname+location.search);
 
  function showOnly(element){for(const el of [login,confirm,dashboard])el.hidden=el!==element;}
  async function display(){

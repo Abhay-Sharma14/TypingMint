@@ -1560,5 +1560,14 @@ body:has(.invite-page) footer{margin-top:auto}
 #biz-plans{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 #biz-plans[hidden]{display:none}
 @media(min-width:768px){#biz-plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.mint-how .mint-pilot-link{font-weight:600;color:#047857;text-decoration:none}
-.mint-how .mint-pilot-link:hover{text-decoration:underline}
+main .mint-how a.mint-pilot-link,main .mint-growth-hero a.business-back{font-weight:600;color:#047857;text-decoration:none}
+main .mint-how a.mint-pilot-link:is(:hover,:focus-visible),main .mint-growth-hero a.business-back:is(:hover,:focus-visible){text-decoration:underline}
+body[data-theme=dark] main .mint-growth-hero a.business-back{color:#6ee7b7}
+#cloud-sync.business-verification{text-align:center;padding:36px 20px}
+.business-verification #account-sync-status{margin:0}
+.business-verification #practice-redeem,.business-verification>a{margin-top:16px}
+.business-verification>a:not([hidden]){display:inline-block}
+.business-signing{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600}
+.business-signing::before{content:"";flex:none;width:18px;height:18px;border:2px solid #a7f3d0;border-top-color:#047857;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.business-signing::before{animation:business-spin .8s linear infinite}}
+@keyframes business-spin{to{transform:rotate(360deg)}}
