@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {challengePrompt,encodeChallenge,decodeChallenge,compareChallenge} from '../src/challenge-core.mjs';
 import {cleanPractice} from '../src/practice-account-core.mjs';
-import {practiceAccountAPI} from '../src/practice-account-api.mjs';
+import {practiceAccountAPI,validPracticeCaptchaResult} from '../src/practice-account-api.mjs';
 import {digest} from '../src/certificate-core.mjs';
 import {lessons} from '../src/learning.mjs';
 const rec={mode:'words',seconds:60,wpm:50,accuracy:98,errors:2,date:new Date().toISOString(),language:'en'};
@@ -30,4 +30,18 @@ test('D1-compatible migration, magic link single use, private cross-account prog
  assert.deepEqual(await (await api(req('progress',{accountId:b.account.id},b.session),env)).json(),{history:[],lessons:[]});
  assert.equal((await api(req('save',{...body,history:[{...rec,assisted:true}]},a.session),env)).status,400);
  assert.equal((await api(req('delete',{accountId:a.account.id},a.session),env)).status,200);assert.equal((await api(req('progress',{accountId:a.account.id},a.session),env)).status,401);assert.equal(db.prepare('SELECT count(*) AS n FROM practice_events').get().n,0);assert.equal(db.prepare('SELECT count(*) AS n FROM practice_accounts').get().n,1);db.close();
+});
+
+test('practice Turnstile test credentials work only on local test hosts, real credentials still require hostname and action',()=>{
+ const env={CERTIFICATE_MODE:'test',TURNSTILE_SITE_KEY:'1x00000000000000000000AA',TURNSTILE_SECRET:'1x0000000000000000000000000000000AA'};
+ const result={success:true,hostname:'example.com',action:'test'};
+ assert.equal(validPracticeCaptchaResult(result,env,'localhost'),true);
+ assert.equal(validPracticeCaptchaResult(result,env,'127.0.0.1'),true);
+ assert.equal(validPracticeCaptchaResult(result,env,'typingmint.com'),false);
+ assert.equal(validPracticeCaptchaResult(result,{...env,CERTIFICATE_MODE:'live'},'localhost'),false);
+ assert.equal(validPracticeCaptchaResult({...result,success:false},env,'localhost'),false);
+ assert.equal(validPracticeCaptchaResult(result,{...env,TURNSTILE_SECRET:'real'},'localhost'),false);
+ const real={TURNSTILE_SITE_KEY:'real',TURNSTILE_SECRET:'real'};
+ assert.equal(validPracticeCaptchaResult({success:true,hostname:'typingmint.com',action:'practice_login'},real,'typingmint.com'),true);
+ assert.equal(validPracticeCaptchaResult(result,real,'typingmint.com'),false);
 });
