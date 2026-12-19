@@ -64,3 +64,19 @@ test('static default Exam Pro is global, free preview copy is truthful, and no I
  assert.doesNotMatch(main,/SSC CGL|SSC CHSL|RRB NTPC|MP CPCT|>Hindi<|data-filter="hi"/);
  assert.match(main,/Standard Prose/);assert.match(main,/Alphanumeric Data/);
 });
+
+test('Exam Pro contact label follows the catalog and the invite promise stays product-specific',async()=>{
+ const {examContactLabel,earlyAccessForm}=await import('../src/early-access.mjs');
+ for(const country of ['US','GB','CA','GLOBAL',undefined,'IN']){
+  assert.equal(examContactLabel(examPackRegion(country)),country==='IN'?'WhatsApp (optional)':'Phone / Messaging (optional)');
+ }
+ const html=read('dist/exam-pro/index.html');
+ assert.ok(html.includes('id="exam-contact-label">Phone / Messaging (optional)</span>'));
+ assert.ok(html.includes("Submit your email and we'll send your Early Access invite and secure checkout link within 24 hours."));
+ assert.doesNotMatch(html,/Do not transfer money until/);
+ for(const product of ['business','certificate']){
+  const form=earlyAccessForm(product);
+  assert.match(form,/WhatsApp \(optional\)/);
+  assert.doesNotMatch(form,/exam-contact-label|Early Access invite/);
+ }
+});

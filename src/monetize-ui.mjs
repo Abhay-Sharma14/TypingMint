@@ -1,3 +1,4 @@
+import {examContactLabel} from './early-access.mjs';
 import {downloadExamReport} from './exam-report.mjs';
 import {examPackPrice,priceFor,institutePrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
@@ -50,6 +51,7 @@ async function exam(){
  function changeRegion(country){
   region=examPackRegion(country);const pack=EXAM_PACK_REGIONS[region],other=EXAM_PACK_REGIONS[region==='IN'?'US':'IN'];
   profile=language='all';expanded=false;
+  say('exam-contact-label',examContactLabel(region));
   say('exam-pro-subtitle',pack.subtitle);say('exam-price',examPackPrice(region).label);say('exam-pack-duration',pack.duration);say('pro-strict-label',pack.strictLabel);say('mock-region-label','Viewing: '+pack.label);say('mock-region-switch','Switch to '+other.label);
   $('exam-pro-free-link').href='/exam-typing-practice/?country='+region;
   fillFilters('mock-profiles',pack.profiles,'Exam filter');fillFilters('mock-languages',pack.modes,region==='IN'?'Language filter':'Practice mode filter');
