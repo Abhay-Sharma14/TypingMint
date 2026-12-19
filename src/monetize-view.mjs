@@ -30,8 +30,9 @@ export const candidatePage=`<div class="mint-growth-page invite-page">
 <div class="mint-actions"><button class="btn primary">Start assessment →</button><a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy notice</a></div>
 </form>
 <div id="invite-test" hidden>
-<div class="invite-hud"><strong id="invite-time"></strong><span id="invite-live"></span></div>
+<div class="invite-hud"><strong id="invite-time"></strong><div class="invite-live-metrics" id="invite-live"><span id="invite-live-wpm">0 WPM</span><span id="invite-live-accuracy">— Accuracy</span></div></div>
 <div id="invite-editor"><div id="invite-passage"></div><textarea id="invite-input" aria-label="Type the passage" aria-describedby="invite-passage invite-notice" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+<button type="button" id="invite-submit" class="btn primary" hidden disabled>Submit Assessment →</button>
 <button id="invite-retry" class="btn primary" hidden>Retry submission</button>
 </div>
 <p class="mint-note" id="invite-notice">Unproctored assessment. Type directly on the passage. Pasting and dropping text are disabled.</p>
