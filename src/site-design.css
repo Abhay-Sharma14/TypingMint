@@ -1513,7 +1513,7 @@ body[data-mode=candidate-assessment]>footer{margin:0}
 #invite-editor{position:relative;border-radius:14px;border:1px solid var(--border);padding:18px;cursor:text}
 #invite-editor:focus-within{outline:2px solid #10b981}
 #invite-input{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;resize:none;font-size:16px;padding:0;border:0}
-#invite-passage{font:500 clamp(18px,2vw,23px)/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow:hidden;height:9em;overflow-wrap:anywhere}
+#invite-passage{font:500 clamp(18px,2vw,23px)/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-y:auto;max-height:calc(1.8em * 5);overflow-wrap:break-word}
 #invite-passage .hit{color:#059669}
 #invite-passage .miss{color:#9f1239;background:#ffe4e6}
 #invite-passage .current{color:white;background:#047857;border-radius:3px}
@@ -1547,3 +1547,12 @@ body[data-mode=candidate-assessment]>footer{margin:0}
  .biz-monogram{width:44px;height:44px;border-radius:13px;font-size:16px}
  .biz-filters select.field{max-width:100%}
 }
+
+/* Candidate assessment polish */
+body:has(.invite-page){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body:has(.invite-page) main{flex:1}
+body:has(.invite-page) footer{margin-top:auto}
+.invite-hud{flex-wrap:wrap;margin-bottom:12px}
+.invite-live-metrics{display:flex;gap:8px;flex-wrap:wrap}
+.invite-live-metrics span{border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:.85rem;font-weight:600}
+#invite-submit{margin-top:16px}
