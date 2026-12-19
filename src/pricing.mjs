@@ -15,3 +15,9 @@ export function institutePrice(country){
   ? {region:'IN',label:'₹999/month'}
   : {region:'GLOBAL',label:'$19/month'};
 }
+
+// The certificate landing page groups all non-India selections under Global.
+export function certificateDisplayPrice(country){
+ const {amount,currency}=PRICES[regionFor(country)==='IN'?'IN':'GLOBAL'];
+ return new Intl.NumberFormat('en-US',{style:'currency',currency}).format(amount/100);
+}

@@ -978,7 +978,7 @@ body:has(.legal-panel) .hero h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.
 /* Certificate landing: preserve section geometry and sample/issued record styles. */
 @media screen{
 body[data-mode=paid-certificate]{height:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-y:auto}
-body[data-mode=paid-certificate]>main{flex:1 0 auto;min-height:0;height:auto}
+body[data-mode=paid-certificate]>main{flex:1 1 0%;min-height:0;height:auto;margin-bottom:0}
 body[data-mode=paid-certificate]>footer{flex:0 0 auto;height:auto;max-height:none;overflow:visible;padding-bottom:32px;margin-bottom:0}
 body[data-mode=paid-certificate]>footer .foot{height:auto;max-height:none;overflow:visible;flex-wrap:wrap;margin-bottom:0}
 body[data-mode=paid-certificate] #site-navlinks>a:is([aria-current=page],[aria-current=true]){background:#047857;color:#fff}
@@ -1112,8 +1112,7 @@ body[data-mode=paid-certificate] .cert-reference-preview{display:block;width:100
 body[data-mode=paid-certificate] .cert-reference-preview[hidden],body[data-mode=paid-certificate] .cert-sample[hidden]{display:none!important}
 body[data-mode=paid-certificate] #cert-faq{margin-bottom:0;padding-bottom:0}
 body[data-mode=paid-certificate] #cert-faq details:last-child{margin-bottom:0}
-body[data-mode=paid-certificate]>main{flex:0 0 auto;min-height:0;padding-bottom:32px;margin-bottom:0}
-body[data-mode=paid-certificate]>footer{margin-top:auto;padding-bottom:32px}
+body[data-mode=paid-certificate]>footer{margin-top:auto;padding-bottom:0}
 }
 
 /* Certificate FAQ: native accessible disclosure with a custom chevron. */
