@@ -45,3 +45,21 @@ test('practice Turnstile test credentials work only on local test hosts, real cr
  assert.equal(validPracticeCaptchaResult({success:true,hostname:'typingmint.com',action:'practice_login'},real,'typingmint.com'),true);
  assert.equal(validPracticeCaptchaResult(result,real,'typingmint.com'),false);
 });
+
+test('sign-in email has one private CTA, matching text fallback and scoped destination',async()=>{
+ const {practiceSignInEmail}=await import('../src/practice-account-api.mjs');
+ const token='c'.repeat(64);
+ for(const [purpose,label,query] of [['business','Business Pilot','?purpose=business'],['checkout','Exam Pro','?purpose=checkout'],[null,'My Practice',''],['<img>','My Practice','']]){
+  const {subject,text,html}=practiceSignInEmail(origin,token,purpose);
+  const link=origin+'/account/'+query+'#login='+token;
+  assert.equal(subject,'Sign in to TypingMint '+label);
+  assert.ok(text.includes(link)&&html.includes('href="'+link+'"'));
+  assert.equal(html.split(token).length,2);
+  assert.ok(!html.replace(/<[^>]+>/g,'').includes(token));
+  assert.match(html,/15 minutes/);
+  assert.doesNotMatch(html,/Local test link|<img>/);
+ }
+ const local=practiceSignInEmail('http://localhost:8787',token,'business');
+ assert.match(local.html,/Local test link/);
+ assert.ok(local.text.includes('http://localhost:8787/account/?purpose=business#login='+token));
+});
