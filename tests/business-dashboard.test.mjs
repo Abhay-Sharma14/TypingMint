@@ -84,7 +84,7 @@ test('pilot quota bars, remaining slots and Pro hero reflect the current plan',(
  for(const route of ['dashboard/business','for-business']){
   const html=read('dist/'+route+'/index.html');
   assert.match(html,/id="biz-upgrade" hidden/);
-  assert.match(html,/2 batches &(?:amp;)? 25 invitations/);
+  assert.match(html,/2 batches &(?:amp;)? 25 candidate invitations/);
   assert.doesNotMatch(html,/5 batches|50 invitations/);
  }
 });

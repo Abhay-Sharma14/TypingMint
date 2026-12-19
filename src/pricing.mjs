@@ -9,3 +9,9 @@ export const PURCHASE_POLICY='The 10-minute typing assessment is free. Review yo
 
 // Exam Pro has its own product: India and international pricing are configured independently; checkout requires provider credentials.
 export function examPackPrice(country){return String(country||'').toUpperCase()==='IN'?{amount:9900,currency:'INR',label:'₹99'}:{amount:499,currency:'USD',label:'$4.99'};}
+
+export function institutePrice(country){
+ return regionFor(country)==='IN'
+  ? {region:'IN',label:'₹999/month'}
+  : {region:'GLOBAL',label:'$19/month'};
+}

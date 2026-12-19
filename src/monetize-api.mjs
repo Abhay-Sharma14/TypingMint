@@ -4,10 +4,11 @@ import {examText,profiles} from './advanced.mjs';
 import {dataPassage} from './exam-benchmarks.mjs';
 import {examReport} from './exam-report.mjs';
 import {examPackPrice} from './pricing.mjs';
-import {practiceAccountsReady,practiceSession} from './practice-account-api.mjs';
+import {practiceAccountsReady,practiceSession,verifyTurnstile} from './practice-account-api.mjs';
 import {randomHex,digest,hmacValid} from './certificate-core.mjs';
 import {dodo,dodoMode,dodoSignature,checkoutURL} from './dodo-certificate.mjs';
-import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT,PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
+import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './plans.mjs';
+import {PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
 const q=(e,s,...a)=>e.CERT_DB.prepare(s).bind(...a),first=(e,s,...a)=>q(e,s,...a).first(),run=(e,s,...a)=>q(e,s,...a).run(),all=async(e,s,...a)=>(await q(e,s,...a).all()).results||[];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
@@ -43,7 +44,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
+ if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/razorpay-webhook'){
@@ -67,9 +68,20 @@ export async function monetizationAPI(request,e){
    const email=String(input.email||'').trim().toLowerCase(),product=input.product;
    if(!['business','exam_pack','certificate'].includes(product)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return err('Enter a valid email.');
    for(const [k,max] of [['orgName',80],['contactName',80],['whatsapp',40],['message',500]])if(input[k]!=null&&(typeof input[k]!=='string'||input[k].length>max))return err('Invalid contact details.');
+   if(product==='business'&&(!input.orgName?.trim()||!input.contactName?.trim()||!['IN','GLOBAL'].includes(input.region)))return err('Check your organization, contact name and region.');
    const bucket=await digest('lead|'+(request.headers.get('CF-Connecting-IP')||email)+'|'+Math.floor(now/3600000));
    const rate=await first(e,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,now+3600000);
    if(rate.count>10)return err('Please try again later.',429);
+   if(product==='business'){
+    if(!e.TURNSTILE_SITE_KEY||!e.TURNSTILE_SECRET)return err('Security check is not configured.',503);
+    if(!await verifyTurnstile(request,e,input.turnstileToken,'business_lead'))return err('Complete the security check and try again.',403);
+    // A single conditional insert avoids races. Return the same receipt for repeat requests.
+    await run(e,`INSERT INTO pro_leads(id,product,org_name,contact_name,email,whatsapp,message,created_at,region)
+      SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (
+       SELECT 1 FROM pro_leads WHERE email=? AND product='business' AND created_at>?
+      )`,randomHex(16),product,input.orgName.trim(),input.contactName.trim(),email,input.whatsapp||'',input.message||'',now,input.region,email,now-86400000);
+    return json({ok:true});
+   }
    await run(e,'INSERT INTO pro_leads(id,product,org_name,contact_name,email,whatsapp,message,created_at) VALUES(?,?,?,?,?,?,?,?)',randomHex(16),product,input.orgName||'',input.contactName||'',email,input.whatsapp||'',input.message||'',now);
    return json({ok:true});
   }

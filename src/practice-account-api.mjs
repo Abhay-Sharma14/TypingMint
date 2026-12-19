@@ -14,14 +14,14 @@ export const practiceAccountsReady=env=>env.PRACTICE_ACCOUNTS_ENABLED==='true'&&
 export async function practiceSession(request,env){const token=cookieToken(request);if(!tokenOK(token))return null;return first(env,'SELECT a.id,a.email FROM practice_sessions s JOIN practice_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?',await digest(token),Date.now());}
 async function limit(env,key,max,window){const now=Date.now(),bucket=await digest('practice|'+key+'|'+Math.floor(now/window));const row=await first(env,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,(Math.floor(now/window)+1)*window);return row.count<=max;}
 async function boundedBody(request){let size=0,out='';const reader=request.body?.getReader();if(!reader)throw Error('body');const decoder=new TextDecoder('utf-8',{fatal:true});try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32000){await reader.cancel();throw Error('size');}out+=decoder.decode(value,{stream:true});}return JSON.parse(out+decoder.decode());}finally{reader.releaseLock();}}
-export function validPracticeCaptchaResult(result,env,hostname){
+export function validPracticeCaptchaResult(result,env,hostname,action='practice_login'){
  const dummySite='1x00000000000000000000AA',dummySecret='1x0000000000000000000000000000000AA';
  if(result?.success!==true)return false;
  // The official dummy credentials are permitted only for loopback development in test mode.
  if(env.TURNSTILE_SITE_KEY===dummySite||env.TURNSTILE_SECRET===dummySecret)return env.CERTIFICATE_MODE==='test'&&['localhost','127.0.0.1','[::1]'].includes(hostname)&&env.TURNSTILE_SITE_KEY===dummySite&&env.TURNSTILE_SECRET===dummySecret;
- return result.action==='practice_login'&&result.hostname===hostname;
+ return result.action===action&&result.hostname===hostname;
 }
-async function captcha(request,env,token){if(typeof token!=='string'||!token||token.length>2048)return false;const body=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token});const ip=request.headers.get('CF-Connecting-IP');if(ip)body.set('remoteip',ip);const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body,signal:AbortSignal.timeout(10000)});if(!res.ok)return false;const j=await res.json();return validPracticeCaptchaResult(j,env,new URL(request.url).hostname);}
+export async function verifyTurnstile(request,env,token,action){if(typeof token!=='string'||!token||token.length>2048)return false;const body=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token});const ip=request.headers.get('CF-Connecting-IP');if(ip)body.set('remoteip',ip);const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body,signal:AbortSignal.timeout(10000)});if(!res.ok)return false;const j=await res.json();return validPracticeCaptchaResult(j,env,new URL(request.url).hostname,action);}
 export async function practiceAccountAPI(request,env){
  const url=new URL(request.url),path=url.pathname.slice('/api/account/'.length),ready=practiceAccountsReady(env);
  if(path==='config'&&request.method==='GET')return json({enabled:ready,siteKey:ready?env.TURNSTILE_SITE_KEY:null});
@@ -36,7 +36,7 @@ export async function practiceAccountAPI(request,env){
   if(path==='request'){
    const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
    if(!validEmail(email))return error('Enter a valid email address.');
-   if(!await captcha(request,env,input.turnstileToken))return error('Complete the security check.',403);
+   if(!await verifyTurnstile(request,env,input.turnstileToken,'practice_login'))return error('Complete the security check.',403);
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
    if(!await limit(env,'ip:'+ip,10,3600000)||!await limit(env,'email:'+email,3,3600000)||!await limit(env,'all',80,86400000))return error('Too many requests. Try again later.',429);
    await env.CERT_DB.batch([q(env,'DELETE FROM practice_login_links WHERE expires_at<?',now),q(env,'DELETE FROM practice_sessions WHERE expires_at<?',now),q(env,'DELETE FROM practice_login_limits WHERE expires_at<?',now)]);

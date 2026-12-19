@@ -1,3 +1,4 @@
+import {mountTurnstile} from './turnstile.mjs';
 import {viralPrompt,viralToken,parseViral} from './viral-core.mjs';
 import {cloudPracticeSummary,readLocalPractice,readPracticeAction,exportLocalPractice} from './local-practice.mjs';
 import {score,normalize} from './engine.mjs';
@@ -114,7 +115,7 @@ export async function initAccountPage(){
   $('practice-sign-in').onclick=()=>$('practice-email').focus({preventScroll:true});
   showOnly(login);show(status,'Sign in with your email.');
   $('practice-login-form').onsubmit=async e=>{e.preventDefault();const btn=$('practice-send');if(!captchaToken)return;btn.disabled=true;try{await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken,purpose});show(status,'Check your inbox for a one-time sign-in link.');}catch(e){show(status,e.message);}finally{captchaToken='';globalThis.turnstile?.reset(widget);}};
-  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=resolve;s.onerror=reject;document.head.append(s);});
-  widget=globalThis.turnstile.render('#practice-captcha',{sitekey:config.siteKey,action:'practice_login',size:$('practice-captcha').clientWidth<300?'compact':'normal',callback:t=>{captchaToken=t;$('practice-send').disabled=false;},'expired-callback':()=>{captchaToken='';$('practice-send').disabled=true;},'error-callback':()=>{captchaToken='';$('practice-send').disabled=true;show(status,'Security check could not load. Refresh and try again.');}});
+  widget=await mountTurnstile($('practice-captcha'),config.siteKey,'practice_login',
+   token=>{captchaToken=token;$('practice-send').disabled=!token;},error=>show(status,error));
  }catch(e){$('practice-checking').hidden=true;badge.textContent='Local mode';if(!cloud.hidden)show(status,'Cloud sign-in could not load. Local practice is still available.');}
 }

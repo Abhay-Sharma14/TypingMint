@@ -1,5 +1,5 @@
 import {downloadExamReport} from './exam-report.mjs';
-import {examPackPrice,priceFor} from './pricing.mjs';
+import {examPackPrice,priceFor,institutePrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
 import {allMockCatalog,mockCatalogPage,mockPreviewHref,mockModeLabel,EXAM_PACK_REGIONS,examPackRegion,catalogForRegion} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
@@ -232,4 +232,15 @@ async function candidate(){
   }catch(error){message(error.message);start.disabled=false;}
  };
 }
-export async function initMonetize(mode){if(mode==='business-landing')return businessLanding().catch(()=>{});try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'Coming Soon • Free Practice Live Now':mode==='business-portal'?'Pilot early access — request access on the Business page.':e.message);}}
+export function updateInstitutePrice(country,root=document){
+ const {label,region}=institutePrice(country);
+ for(const el of root.querySelectorAll('[data-institute-price]'))el.textContent=label;
+ const field=root.getElementById('business-region');
+ if(field)field.value=field.defaultValue=region;
+}
+export async function initMonetize(mode){
+ if(mode==='business-landing'||mode==='business-portal'){
+  updateInstitutePrice($('site-country')?.dataset.country);
+  document.addEventListener('typingmint:regionchange',event=>updateInstitutePrice(event.detail.country));
+ }
+ if(mode==='business-landing')return businessLanding().catch(()=>{});try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'Coming Soon • Free Practice Live Now':mode==='business-portal'?'Pilot early access — request access on the Business page.':e.message);}}

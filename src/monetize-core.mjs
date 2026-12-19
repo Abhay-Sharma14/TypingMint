@@ -1,4 +1,3 @@
-export const PILOT_BATCH_LIMIT=2,PILOT_INVITE_LIMIT=25;
 import {paragraphs} from './english-practice.mjs';
 import {english} from './data.mjs';
 import {profiles,examText} from './advanced.mjs';
