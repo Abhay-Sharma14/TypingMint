@@ -154,3 +154,37 @@ test('certificate manual approval issues a persistent, uniquely verifiable certi
   const verification=await certificateAPI(new Request(origin+'/api/certificates/verify?id='+result.certificate.id),env);assert.equal(verification.status,200);
  }finally{db.close();}
 });
+
+test('general English batches rotate through varied passages without consecutive repeats',()=>{
+ for(const seed of [0,1,5,42,4294967295]){
+  const full=assessmentPrompt('en',900,seed);
+  assert.ok(full.startsWith(assessmentPrompt('en',60,seed)));
+  const first=full.slice(0,4500).split(/(?<=[.!?]) /).filter(s=>s.length>35);
+  assert.ok(first.length>30);
+  assert.equal(new Set(first).size,first.length);
+ }
+});
+test('candidate screen uses a single form and collapses review after submission',()=>{
+ const html=read('dist/assessment/index.html').split('<main')[1].split('</main>')[0];
+ assert.equal((html.match(/<form/g)||[]).length,1);
+ assert.match(html,/mint-rainbow/);
+ assert.match(html,/<details><summary>View Submitted Passage/);
+ assert.doesNotMatch(html,/₹99 in India|id="pro-input"/);
+ for(const id of ['accuracy','errors','wpm','correct','cert','typed','original'])assert.ok(html.includes('id="invite-'+id+'"'));
+});
+test('reusable invite joins once and prepares the stored batch passage without starting the clock',async()=>{
+ const {db,account,post}=fixture();
+ try{
+  const a=await account('a');
+  await post('business/create',{name:'Apex',kind:'institute',terms:true},a);
+  const {id}=await (await post('business/batch',{title:'SSC Batch C',language:'en',seconds:60,minWpm:30,minAccuracy:90,publicEnabled:true},a)).json();
+  const {link}=await (await post('business/public/join',{batchId:id,name:'',consent:true})).json();
+  const token=link.split('/').pop();
+  const prepared=await (await post('business/candidate/prepare',{token,consent:true})).json();
+  assert.equal(prepared.deadline,null);
+  const started=await (await post('business/candidate/start',{token,consent:true})).json();
+  assert.ok(started.deadline>started.serverNow);
+  assert.equal(started.prompt,prepared.prompt);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM business_invites').get().n,1);
+ }finally{db.close();}
+});

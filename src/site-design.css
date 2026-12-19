@@ -1468,3 +1468,36 @@ body[data-mode=account]>footer{flex:1 0 auto}
 .mint-region-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:13px;margin:5px 0 8px}.mint-region-switch button{font:inherit;font-weight:650;color:var(--green,#047857);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:3px 0}.mint-region-switch button:focus-visible{outline:2px solid #10b981;outline-offset:3px}
 
 .exam-strict{display:flex;align-items:flex-start;gap:8px;line-height:1.45;margin:12px 0 0;max-width:100%}.exam-strict input{flex:0 0 auto;accent-color:#047857;margin:3px 0 0}.exam-strict span{min-width:0;overflow-wrap:anywhere}.exam-strict+.exam-hud{margin-top:12px;margin-bottom:16px;row-gap:8px}.exam-hud .metric{max-width:100%;flex-wrap:wrap}
+
+body[data-mode=candidate-assessment]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body[data-mode=candidate-assessment]>main{box-sizing:border-box;width:100%;max-width:64rem;margin:0 auto;padding:24px 16px;flex:1 0 auto;min-height:0}
+@media(min-width:640px){body[data-mode=candidate-assessment]>main{padding-inline:24px}}
+body[data-mode=candidate-assessment]>footer{margin:0}
+.invite-page{overflow-wrap:anywhere}
+.invite-page #invite-org{letter-spacing:.08em;margin-bottom:12px}
+.invite-card :is(form,#invite-result,#invite-test){display:grid;gap:18px}
+.invite-card .mint-actions,.invite-card .mint-note{margin:0}
+.invite-card #invite-notice{margin-top:16px}
+.invite-card #monetize-status:empty{display:none}
+.invite-card .submitted{color:var(--mint-ink);background:var(--mint-emerald);padding:16px;border-radius:12px;font-size:19px;font-weight:750}
+.invite-consent{display:flex;gap:10px;align-items:baseline}
+.invite-consent input{accent-color:#047857}
+#invite-name{display:block;margin-top:8px;width:100%;max-width:440px}
+.invite-hud{display:flex;align-items:center;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+#invite-time{background:var(--mint-emerald);color:var(--mint-ink);padding:6px 14px;border-radius:20px;font-size:19px}
+#invite-editor{position:relative;border-radius:14px;border:1px solid var(--border);padding:18px;cursor:text}
+#invite-editor:focus-within{outline:2px solid #10b981}
+#invite-input{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;resize:none;font-size:16px;padding:0;border:0}
+#invite-passage{font:500 clamp(18px,2vw,23px)/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow:hidden;height:9em;overflow-wrap:anywhere}
+#invite-passage .hit{color:#059669}
+#invite-passage .miss{color:#9f1239;background:#ffe4e6}
+#invite-passage .current{color:white;background:#047857;border-radius:3px}
+.invite-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.invite-stats .mint-stat{color:var(--mint-ink);display:flex;flex-direction:column;justify-content:space-between}
+.invite-stats .mint-amber{background:#fff5d9;border-color:#fde2a7;color:#854d0e}
+.invite-card details{padding:14px;border:1px solid var(--border);border-radius:12px}
+.invite-card summary{cursor:pointer;font-weight:650}
+.invite-card details h3{margin:18px 0 6px}
+.invite-card details p{white-space:pre-wrap}
+#invite-brand:empty{display:none}
+@media(max-width:680px){.invite-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.invite-card .btn{width:100%;white-space:normal;text-align:center}}

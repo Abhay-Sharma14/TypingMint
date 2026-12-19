@@ -1,3 +1,5 @@
+import {paragraphs} from './english-practice.mjs';
+import {english} from './data.mjs';
 import {profiles,examText} from './advanced.mjs';
 import {dataPassage} from './exam-benchmarks.mjs';
 import {languagePassages,priorityLanguages} from './global.mjs';
@@ -17,7 +19,27 @@ export const catalogForRegion=country=>examPackRegion(country)==='IN'?mockCatalo
 export function mockModeLabel(mock,country){return examPackRegion(country)==='IN'?(mock.language==='hi'?'Hindi':'English'):(mock.mode==='data'?'Alphanumeric Data':'Standard Prose');}
 export function mockPrompt(id){const m=allMockCatalog.find(x=>x.id===id);if(!m)return '';const variant=Number(id.split('-').at(-1));if(m.mode==='data')return dataPassage('US',variant,m.length);const base=examText(m.profile,m.language,variant);if(!base)return '';const parts=base.split(/(?<=[.!?।])\s+/).filter(Boolean);let state=(variant*2654435761)>>>0;const shuffled=[];while(parts.length){state=(Math.imul(state,1664525)+1013904223)>>>0;shuffled.push(parts.splice(state%parts.length,1)[0]);}return shuffled.join(' ');}
 export const businessLanguages=priorityLanguages;
-export function assessmentPrompt(language,seconds,seed=0){if(!businessLanguages.includes(language)||![60,180,300,600,900].includes(seconds))return '';const pool=languagePassages(language).filter(Boolean);if(!pool.length)return '';const parts=[];let n=0,state=seed>>>0;while(n<seconds*14&&parts.length<800){state=(Math.imul(state,1664525)+1013904223)>>>0;const text=pool[(state>>>8)%pool.length];parts.push(text);n+=text.length+1;}return parts.join(' ');}
+const candidateEnglish=[...english,...Object.values(paragraphs).flat(),...languagePassages('en')];
+export function assessmentPrompt(language,seconds,seed=0){
+ if(!businessLanguages.includes(language)||![60,180,300,600,900].includes(seconds))return '';
+ const pool=[...new Set((language==='en'?candidateEnglish:languagePassages(language)).filter(Boolean))];
+ if(!pool.length)return '';
+ let state=seed>>>0,size=-1;
+ const parts=[];
+ while(size<seconds*14){
+  for(let i=pool.length-1;i>0;i--){
+   state=(Math.imul(state,1664525)+1013904223)>>>0;
+   const j=Math.floor(state/4294967296*(i+1));
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  if(pool.length>1&&pool[0]===parts.at(-1))[pool[0],pool[1]]=[pool[1],pool[0]];
+  for(const passage of pool){
+   parts.push(passage);size+=passage.length+1;
+   if(size>=seconds*14)break;
+  }
+ }
+ return parts.join(' ');
+}
 export function scoreAssessment(prompt,typed,seconds){if(typeof prompt!=='string'||typeof typed!=='string'||typed.length>30000||!typed.trim()||!Number.isInteger(seconds)||seconds<1||seconds>900)return null;const target=graphemes(normalize(prompt)),actual=graphemes(normalize(typed));if(actual.length>target.length+100)return null;let correct=0;for(let i=0;i<actual.length;i++)if(actual[i]===target[i])correct++;const wpm=Math.round(correct*12/seconds);if(wpm>300)return null;return {wpm,accuracy:Math.round(correct/actual.length*100),correct,errors:actual.length-correct,seconds};}
 export function matchPackPayment(payment,order){return !!(payment&&order&&payment.status==='succeeded'&&typeof payment.payment_id==='string'&&payment.payment_id&&payment.checkout_session_id===order.checkout_id&&payment.metadata?.exam_order_id===order.id&&payment.currency===(order.pay_currency||PACK_CURRENCY)&&Number.isSafeInteger(payment.total_amount)&&payment.total_amount>=(order.pay_amount||PACK_PRICE)&&!payment.refund_status&&!payment.subscription_id&&Array.isArray(payment.product_cart)&&payment.product_cart.length===1&&payment.product_cart[0].product_id===order.product_id&&payment.product_cart[0].quantity===1);}
 export function csvCell(s){const v=String(s??'');return '"'+(/^[\s\uFEFF]*[=+\-@]/.test(v)?"'"+v:v).replaceAll('"','""')+'"';}

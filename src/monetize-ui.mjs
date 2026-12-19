@@ -1,5 +1,5 @@
 import {downloadExamReport} from './exam-report.mjs';
-import {examPackPrice} from './pricing.mjs';
+import {examPackPrice,priceFor} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
 import {allMockCatalog,mockCatalogPage,mockPreviewHref,mockModeLabel,EXAM_PACK_REGIONS,examPackRegion,catalogForRegion} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
@@ -19,7 +19,7 @@ function makeRunner(onFinish,onFirstKey=null){
  const wrap=$('pro-run'),input=$('pro-input'),prompt=$('pro-prompt'),assist=practiceInput(input),submit=$('pro-submit');let timer,deadline=0,total=0,text='',last='',target=[],done=false,sending=false,composing=false,strict=false,waiting=false,starting=false;const strictToggle=$('pro-strict');
  function draw(){const typed=graphemes(normalize(input.value));const start=Math.max(0,typed.length-50),end=Math.min(target.length,typed.length+220),frag=document.createDocumentFragment();let correct=0;for(let i=0;i<typed.length;i++)if(typed[i]===target[i])correct++;
  for(let i=start;i<end;i++){const el=node('span',target[i]);el.className=i<typed.length?(strict&&!done?'':typed[i]===target[i]?'correct':'wrong'):i===typed.length?'cursor':'';frag.append(el)}prompt.replaceChildren(frag);const caret=prompt.querySelector('.cursor');if(caret){const a=prompt.getBoundingClientRect(),b=caret.getBoundingClientRect();if(b.bottom>a.bottom-8)prompt.scrollTop+=b.bottom-a.bottom+8;}const elapsed=Math.max(1,total-Math.max(0,(deadline-performance.now())/1000));say('pro-live',strict&&!done?typed.length+' / 2,000 Keys':assist.assisted?'Assisted attempt':Math.round(correct*12/elapsed)+' WPM · '+(typed.length?Math.round(correct/typed.length*100):100)+'% accuracy');}
- async function finish(){if(sending)return;sending=true;submit.disabled=true;try{const result=await onFinish({typed:last,assisted:assist.assisted});say('pro-run-status',scoreLabel(result));submit.hidden=true;const upsell=node('a','Want a verifiable certificate? Get TypingMint Certificate — ₹99 in India');upsell.href='/certificate-assessment/';upsell.className='btn';$('pro-run-status').after(upsell);}catch(e){say('pro-run-status',e.message);submit.disabled=false;}finally{sending=false;}}
+ async function finish(){if(sending)return;sending=true;submit.disabled=true;try{const result=await onFinish({typed:last,assisted:assist.assisted});say('pro-run-status',scoreLabel(result));submit.hidden=true;const upsell=node('a');certificateCTA(upsell,$('site-country')?.dataset.country);upsell.href='/certificate-assessment/';upsell.className='btn';$('pro-run-status').after(upsell);}catch(e){say('pro-run-status',e.message);submit.disabled=false;}finally{sending=false;}}
  function tick(){if(waiting||starting)return;let left=Math.max(0,Math.ceil((deadline-performance.now())/1000));say('pro-time',Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));if(left===0&&!done){done=true;if(strictToggle)strictToggle.disabled=false;clearInterval(timer);input.value=last;draw();input.disabled=true;submit.hidden=false;void finish();}}
  input.oninput=async()=>{if(done||composing||starting)return;if(waiting){if(!input.value)return;starting=true;input.disabled=true;try{const d=await onFirstKey();deadline=performance.now()+Math.max(0,d.deadline-d.serverNow);waiting=false;}catch(e){say("pro-run-status",e.message);input.value="";return;}finally{starting=false;input.disabled=false;input.focus();}}if(performance.now()>=deadline){input.value=last;tick();return;}input.value=normalize(input.value).slice(0,text.length+100);if(strict){if(!input.value.startsWith(last))input.value=last;input.value=graphemes(input.value).slice(0,2000).join('');}last=input.value;draw();};
  input.addEventListener('beforeinput',e=>{if(strict&&!done&&!composing&&e.inputType.startsWith('delete')&&e.cancelable)e.preventDefault()});input.addEventListener('keydown',e=>{if(strict&&!done&&!composing&&['Backspace','Delete'].includes(e.key))e.preventDefault()});input.addEventListener('compositionstart',()=>composing=true);input.addEventListener('compositionend',()=>{composing=false;input.dispatchEvent(new Event('input'));});submit.onclick=finish;document.addEventListener('visibilitychange',()=>{if(!wrap.hidden&&!done)tick()});window.addEventListener('pagehide',()=>clearInterval(timer));
@@ -93,13 +93,134 @@ async function exam(){
  await refresh();
 }
 async function business(){const {initBusinessDashboard}=await import('./business-dashboard-ui.mjs');await initBusinessDashboard(api,activeAccount);}
+function certificateCTA(link,country){
+ const price=priceFor(country);
+ link.textContent='Get TypingMint Certificate — '+price.label.replace(/ [A-Z]{3}$/,'')+' →';
+}
+function inviteTitle(title){
+ return title.trim().replace(/\s*[—–-]?\s*\bassessment$/i,'').replace(/[a-z]+/gi,w=>
+  /^(ssc|chsl|cgl|dest|rrb|ntpc|cpct|mp|usps|it|hr|us)$/i.test(w)?w.toUpperCase():w[0].toUpperCase()+w.slice(1).toLowerCase())||title;
+}
+function displayInviteResult(response,org,prompt,typed,language){
+ $('invite-test').hidden=true;
+ $('invite-notice').hidden=true;
+ message('✓ Result submitted to '+org);
+ status().className='submitted';
+ for(const key of ['wpm','accuracy','errors','correct'])say('invite-'+key,response.result[key]+(key==='accuracy'?'%':''));
+ for(const [id,value] of [['invite-original',prompt],['invite-typed',typed]]){
+  const p=$(id);p.textContent=value;p.lang=language;p.dir='auto';
+ }
+ const brand=response.branding;
+ if(brand){
+  const panel=$('invite-brand');
+  if(brand.logo){const img=new Image();img.src=brand.logo;img.alt='Organization logo';img.width=100;panel.append(img);}
+  panel.append(node('h3',brand.name+' · Practice Certificate'),node('p',brand.candidate+' · '+scoreLabel(response.result)),node('p','Practice participation record — not a verified credential.'));
+  panel.append(button('Print practice certificate',()=>{
+   const w=window.open('','_blank');
+   if(w){w.document.body.append(panel.cloneNode(true));w.print();}
+  }));
+ }
+ const price=country=>certificateCTA($('invite-cert'),country);
+ price($('site-country')?.dataset.country);
+ document.addEventListener('typingmint:regionchange',e=>price(e.detail.country));
+ $('invite-result').hidden=false;
+}
+function inlineAssessment(data,token,org){
+ const input=$('invite-input'),passage=$('invite-passage'),retry=$('invite-retry');
+ const target=graphemes(normalize(data.prompt));
+ let deadline=data.deadline?performance.now()+data.deadline-data.serverNow:0;
+ let typed='',starting=false,finished=false,composing=false,timer;
+ const post=(path,body)=>api('business/candidate/'+path,{token,...body},false);
+ input.lang=passage.lang=data.language;
+ input.dir=passage.dir=data.language==='ur'?'rtl':'ltr';
+ $('invite-test').hidden=false;
+ $('invite-editor').onclick=()=>input.focus();
+ function draw(){
+  const keys=graphemes(typed),fragment=document.createDocumentFragment();
+  let correct=0;
+  for(let i=0;i<keys.length;i++)if(keys[i]===target[i])correct++;
+  for(let i=Math.max(0,keys.length-70);i<Math.min(target.length,keys.length+320);i++){
+   const el=node('span',target[i]);
+   el.className=i===keys.length?'current':i<keys.length?(keys[i]===target[i]?'hit':'miss'):'';
+   fragment.append(el);
+  }
+  passage.replaceChildren(fragment);
+  const caret=passage.querySelector('.current');
+  passage.scrollTop=0;
+  if(caret)passage.scrollTop=Math.max(0,caret.getBoundingClientRect().top-passage.getBoundingClientRect().top-passage.clientHeight*.35);
+  const elapsed=deadline?Math.max(1,data.seconds-(deadline-performance.now())/1000):1;
+  say('invite-live',keys.length?Math.round(correct*12/elapsed)+' WPM · '+Math.round(correct*100/keys.length)+'% accuracy':'Start typing to begin');
+ }
+ async function submit(){
+  retry.hidden=true;message('Submitting result…');
+  try{
+   const response=await post('finish',{typed,assisted:false});
+   displayInviteResult(response,org,data.prompt,typed,data.language);
+  }catch(e){message(e.message);retry.hidden=false;}
+ }
+ function tick(){
+  const left=deadline?Math.max(0,Math.ceil((deadline-performance.now())/1000)):data.seconds;
+  say('invite-time',Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));
+  if(!left&&!finished){
+   finished=true;clearInterval(timer);input.disabled=true;void submit();
+  }
+ }
+ function block(e){e.preventDefault();message('Please type the passage manually.');}
+ for(const event of ['paste','drop','dragover'])$('invite-editor').addEventListener(event,block,true);
+ input.onbeforeinput=e=>{if(/paste|drop/i.test(e.inputType))block(e);};
+ input.oncompositionstart=()=>composing=true;
+ input.oncompositionend=()=>{composing=false;input.dispatchEvent(new Event('input'));};
+ input.oninput=async e=>{
+  if(finished||composing)return;
+  if(/paste|drop/i.test(e.inputType)){input.value=typed;return;}
+  if(deadline&&performance.now()>=deadline){tick();return;}
+  typed=normalize(input.value).slice(0,data.prompt.length);
+  if(input.value!==typed)input.value=typed;
+  draw();
+  if(!deadline&&!starting&&typed){
+   starting=true;message('');
+   try{
+    const session=await post('start',{consent:true});
+    deadline=performance.now()+session.deadline-session.serverNow;
+    tick();draw();
+   }catch(error){input.value=typed='';draw();message(error.message);}
+   finally{starting=false;}
+  }
+ };
+ input.onkeydown=e=>{if(!composing&&['ArrowLeft','ArrowRight','Home','End','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();};
+ retry.onclick=submit;
+ timer=setInterval(tick,200);
+ draw();tick();input.focus();
+}
 async function candidate(){
- const batchId=/^\/invite\/([a-f0-9]{32})\/?$/.exec(location.pathname)?.[1];
- if(batchId){const d=await api('business/public/info',{batchId},false);say('candidate-title',d.title);say('candidate-info',d.organization+' · '+lang(d.language)+' · '+d.seconds/60+' minutes');message('Enter an optional name or roll number to join. Your reference and score will be shared with the inviting organization. No account needed.');const form=$('candidate-form'),label=node('label','Name or roll number (optional)'),input=node('input');input.className='field';input.maxLength=60;label.append(input);form.prepend(label);form.hidden=false;form.onsubmit=async e=>{e.preventDefault();try{const result=await api('business/public/join',{batchId,name:input.value,consent:$('candidate-consent').checked},false);location.assign(result.link)}catch(e){message(e.message)}};return;}
- const token=/^\/invite\/([a-f0-9]{64})\/?$/.exec(location.pathname)?.[1]||/^#invite=([a-f0-9]{64})$/.exec(location.hash)?.[1];if(!token){message('Open your individual invitation link.');return;}
- const d=await api('business/candidate/info',{token},false);say('candidate-title',d.title);say('candidate-info',d.organization+' · '+lang(d.language)+' · '+d.seconds/60+' minute assessment');message(d.completed?'This invitation was completed.':d.started?'Your session has already started. Resume before the timer expires.':'Ready when you are.');if(d.completed)return;
- $('candidate-form').hidden=false;
- const run=makeRunner(async payload=>{const result=await api('business/candidate/finish',{token,...payload},false);message('Result submitted to your inviting organization.');if(result.branding){const panel=node('section');panel.className='panel growth-report';panel.append(node('h2',result.branding.name+' · Practice Certificate'),node('p',result.branding.candidate+' · '+scoreLabel(result.result)),node('p','Practice participation record — not a TypingMint verified credential.'));if(result.branding.logo){const img=node('img');img.src=result.branding.logo;img.alt='Organization logo';img.width=100;panel.prepend(img)}panel.append(button('Print practice certificate',()=>{const w=window.open('','_blank');if(w){w.document.body.append(panel.cloneNode(true));w.print()}}));$('pro-run').after(panel);}return result.result;},()=>api('business/candidate/start',{token,consent:true},false));
- $('candidate-form').onsubmit=async e=>{e.preventDefault();try{const d=await api('business/candidate/prepare',{token,consent:$('candidate-consent').checked},false);$('candidate-form').hidden=true;run(d);}catch(e){message(e.message);}};
+ const id=/^\/invite\/([a-f0-9]+)\/?$/.exec(location.pathname)?.[1];
+ const batchId=id?.length===32?id:null;
+ let token=id?.length===64?id:/^#invite=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+ if(!batchId&&!token){message('Open the link from your invitation to start.');return;}
+ const d=batchId?await api('business/public/info',{batchId},false):await api('business/candidate/info',{token},false);
+ say('invite-org','INVITED BY '+d.organization.toUpperCase());$('invite-org').hidden=false;
+ say('candidate-title',inviteTitle(d.title)+' — Assessment');
+ say('candidate-info','One timed '+d.seconds/60+'-minute '+lang(d.language)+' assessment. Results are sent directly to '+d.organization+'.');
+ if(d.completed){message('✓ Result submitted to '+d.organization);status().className='submitted';$('invite-notice').hidden=true;return;}
+ const form=$('candidate-form'),start=form.querySelector('button');
+ $('invite-name-field').hidden=!batchId;
+ form.hidden=false;
+ message(d.started?'Your timer is running. Resume before it expires.':'Your timer starts when you type the first character.');
+ if(d.started)start.textContent='Resume assessment →';
+ form.onsubmit=async e=>{
+  e.preventDefault();if(start.disabled)return;start.disabled=true;
+  try{
+   if(!token){
+    const joined=await api('business/public/join',{batchId,name:$('invite-name').value.trim(),consent:true},false);
+    const path=new URL(joined.link).pathname;
+    token=/^\/invite\/([a-f0-9]{64})$/.exec(path)?.[1];
+    if(!token)throw Error('Invalid invitation. Contact your organizer.');
+    history.replaceState(null,'',path);$('invite-name-field').hidden=true;
+   }
+   const data=await api('business/candidate/prepare',{token,consent:true},false);
+   if(data.deadline&&data.deadline<=data.serverNow)throw Error('Assessment expired. Ask your organizer for a new link.');
+   message('');form.hidden=true;inlineAssessment(data,token,d.organization);
+  }catch(error){message(error.message);start.disabled=false;}
+ };
 }
 export async function initMonetize(mode){try{if(mode==='exam-pro')await exam();else if(mode==='business-portal')await business();else if(mode==='candidate-assessment')await candidate();}catch(e){message(mode==='exam-pro'?'Coming Soon • Free Practice Live Now':mode==='business-portal'?'Pilot early access — request access on the Business page.':e.message);}}
