@@ -110,7 +110,7 @@ export async function monetizationAPI(request,e){
    }
    if(path==='business/candidate/finish'){
     if(invitation.result_json)return json({result:JSON.parse(invitation.result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.label}:null});
-    if(!invitation.started_at||now<invitation.deadline-1000||now>invitation.deadline+60000)return err('Submit when the timer ends, within one minute.',422);
+    if(!invitation.started_at||now>invitation.deadline+60000)return err('Start the assessment before submitting, and submit within one minute of expiry.',422);
     if(input.assisted===true)return err('Assisted attempt is not eligible. Request a new invitation.',422);
     const score=scoreAssessment(invitation.prompt,input.typed,invitation.seconds);if(!score)return err('Invalid typing attempt.',422);
     await run(e,'UPDATE business_invites SET result_json=?,completed_at=? WHERE id=? AND result_json IS NULL',JSON.stringify(score),now,invitation.id);
