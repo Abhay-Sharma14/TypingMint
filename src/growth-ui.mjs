@@ -59,7 +59,7 @@ export async function initAccountPage(){
   show($('local-streak-note'),data.streak?'Consecutive practice days':'Complete 1 test today to start your streak!');
  }
  function renderLocal(){
-  if(activeAccount())return;
+  if(activeAccount()||new URLSearchParams(location.search).get('purpose')==='business')return;
   $('practice-checking').hidden=true;
   for(const id of ['local-mode-status','practice-summary','practice-links'])$(id).hidden=false;
   try{renderStats(readLocalPractice(localStorage));}catch{}
@@ -75,6 +75,17 @@ export async function initAccountPage(){
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null;
  const purpose=new URLSearchParams(location.search).get('purpose');if(token)history.replaceState(null,'',location.pathname+location.search);const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
+ if(purpose==='business'){
+  const hero=$('practice-checking').closest('section');
+  hero.querySelector('h1').textContent='Business Account Sign-in';
+  hero.querySelector('p').textContent='Sign in to manage your organization, batches and candidate invitations.';
+  for(const id of ['practice-summary','practice-links','local-mode-status','practice-sign-in'])$(id).hidden=true;
+  $('quick-practice-title').closest('section').hidden=true;
+  cloud.querySelector('h2').textContent='Sign in to Business Portal';
+  login.querySelector('.hint').textContent='Use your organization email. Candidates do not need to sign in.';
+  const back=document.createElement('a');back.href='/dashboard/business/';back.textContent='← Back to Business Dashboard';hero.prepend(back);
+ }
+
  function showOnly(element){for(const el of [login,confirm,dashboard])el.hidden=el!==element;}
  async function display(){
   const account=activeAccount(),refresh=$('practice-refresh'),progress=$('progress-status');
@@ -109,11 +120,11 @@ export async function initAccountPage(){
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
  try{
   if(activeAccount()&&!token){if(purpose)location.replace(destination);else await display();return;}
-  const config=await accountAPI('config');if(!config.enabled){badge.textContent='Local mode';if(activeAccount())await display();return;}cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;
+  const config=await accountAPI('config');if(!config.enabled){badge.textContent='Local mode';if(purpose==='business'){cloud.hidden=false;show(status,'Business sign-in is currently unavailable. Please retry later.');$('practice-checking').hidden=true;return;}if(activeAccount())await display();return;}cloud.hidden=false;badge.textContent='Available';badge.className='mint-status mint-status-live';cloudLink.hidden=false;
   if(token){$('practice-checking').hidden=true;showOnly(confirm);show(status,'Confirm your email sign-in.');$('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;if(purpose)location.replace(destination);else await display();}catch(e){show(status,e.message);b.disabled=false;}};return;}
-  $('practice-sign-in').hidden=false;
+  $('practice-sign-in').hidden=purpose==='business';
   $('practice-sign-in').onclick=()=>$('practice-email').focus({preventScroll:true});
-  showOnly(login);show(status,'Sign in with your email.');
+  showOnly(login);show(status,'Sign in with your email.');if(purpose==='business')$('practice-email').focus({preventScroll:true});
   $('practice-login-form').onsubmit=async e=>{e.preventDefault();const btn=$('practice-send');if(!captchaToken)return;btn.disabled=true;try{await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken,purpose});show(status,'Check your inbox for a one-time sign-in link.');}catch(e){show(status,e.message);}finally{captchaToken='';globalThis.turnstile?.reset(widget);}};
   widget=await mountTurnstile($('practice-captcha'),config.siteKey,'practice_login',
    token=>{captchaToken=token;$('practice-send').disabled=!token;},error=>show(status,error));
