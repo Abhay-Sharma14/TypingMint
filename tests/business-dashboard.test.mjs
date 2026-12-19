@@ -29,10 +29,35 @@ test('both dashboard paths ship an empty private dashboard, noindex and dashboar
 test('business hero identifies the active institute without exposing its name before login',async()=>{
  const {dashboardHeading}=await import('../src/business-dashboard-view.mjs');
  const org={kind:'institute',name:'Apex coaching'};
- assert.match(dashboardHeading(org),/Active institute.*<h1 dir="auto">Apex coaching<\/h1>/);
+ const html=dashboardHeading(org,'owner@example.org');
+ assert.match(html,/Active institute.*<h2 dir="auto">Apex Coaching<\/h2>/);
+ assert.match(html,/owner@example.org<\/bdi> · Owner/);
+ assert.match(html,/data-biz-action="logout">Sign Out/);
+ assert.doesNotMatch(dashboardHeading(null),/Owner|Sign Out/);
  assert.match(dashboardHeading(org),/>AC<\/span>/);
  assert.doesNotMatch(dashboardHeading(null),/Apex coaching|Active institute/);
  const employer=dashboardHeading({kind:'employer',name:'<img> & Team'});
  assert.match(employer,/Active organization/);
  assert.doesNotMatch(employer,/<img>/);
+});
+test('pass rate badge requires both accuracy and pass rate, and counts agree',()=>{
+ const batch={id:'a',title:'ssc batch c',min_wpm:35,min_accuracy:90};
+ const invite=(wpm,accuracy=100)=>({label:'A',batch_id:'a',result:{wpm,accuracy,errors:0}});
+ const data={batches:[batch],invites:[invite(32)]};
+ assert.match(dashboardKPIs(data),/0 passed/);
+ assert.doesNotMatch(dashboardKPIs(data),/High Precision|1 completed tests/);
+ assert.match(dashboardKPIs(data),/1 completed test</);
+ assert.match(dashboardBatches(data),/1<\/b> Candidate</);
+ for(const html of [dashboardRows(data).html,dashboardBatches(data),dashboardBatchOptions(data)])assert.match(html,/SSC Batch C/);
+ data.invites.push(invite(40),invite(40),invite(40));
+ assert.doesNotMatch(dashboardKPIs(data),/High Precision/);
+ data.invites.push(invite(40));
+ assert.match(dashboardKPIs(data),/High Precision/);
+ data.invites=data.invites.map(i=>invite(i.result.wpm,94));
+ assert.doesNotMatch(dashboardKPIs(data),/High Precision/);
+});
+test('CSV export is in the activity toolbar and outside the hero',()=>{
+ const html=read('dist/dashboard/business/index.html');
+ assert.doesNotMatch(html.split('id="biz-notice"')[0],/Export CSV/);
+ assert.match(html,/id="biz-batch-filter".*?<\/select><button[^>]*data-biz-action="export"/);
 });
