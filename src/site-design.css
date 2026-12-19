@@ -1501,3 +1501,11 @@ body[data-mode=candidate-assessment]>footer{margin:0}
 .invite-card details p{white-space:pre-wrap}
 #invite-brand:empty{display:none}
 @media(max-width:680px){.invite-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.invite-card .btn{width:100%;white-space:normal;text-align:center}}
+
+.biz-identity{display:flex;align-items:center;gap:16px;margin:4px 0 18px;color:var(--mint-ink)}
+.biz-monogram{display:grid;place-items:center;flex:none;width:60px;height:60px;background:#047857;color:white;border-radius:17px;font-size:22px;font-weight:800}
+.biz-identity-label{font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.biz-identity h1{margin:3px 0;line-height:1.16;overflow-wrap:anywhere}
+.biz-identity p{margin:0;font-size:14px}
+.biz-mode-strip #monetize-status{overflow-wrap:anywhere;color:var(--text);font-size:14px}
+@media(max-width:540px){.biz-identity{gap:12px}.biz-monogram{width:44px;height:44px;border-radius:13px;font-size:16px}}

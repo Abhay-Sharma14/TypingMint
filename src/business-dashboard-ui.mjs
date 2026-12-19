@@ -1,6 +1,6 @@
 import {businessLanguages} from './monetize-core.mjs';
 import {reviewLabel,businessCSV,escapeDashboard as e,candidateStatus,BUSINESS_PAGE_SIZE} from './business-dashboard-core.mjs';
-import {dashboardQuota,dashboardKPIs,dashboardBatches,dashboardRows,dashboardBatchOptions} from './business-dashboard-view.mjs';
+import {dashboardHeading,dashboardQuota,dashboardKPIs,dashboardBatches,dashboardRows,dashboardBatchOptions} from './business-dashboard-view.mjs';
 const $=id=>document.getElementById(id);
 const label=code=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(code)||code}catch{return code}};
 const option=(value,text,selected=false)=>`<option value="${e(value)}"${selected?' selected':''}>${e(text)}</option>`;
@@ -12,6 +12,8 @@ export async function initBusinessDashboard(api,activeAccount){
  const open=(title,html)=>{$('biz-dialog-title').textContent=title;body.innerHTML=html;detail('');if(!dialog.open)dialog.showModal();};
  function rows(){const batch=$('biz-batch-filter').value;const ranked=batch&&batch!=='all'?{...data,invites:[...data.invites].sort((a,b)=>(b.result?.wpm??-1)-(a.result?.wpm??-1)||(b.result?.accuracy??-1)-(a.result?.accuracy??-1))}:data;const result=dashboardRows(ranked,$('biz-search').value,batch,page);page=result.current;$('biz-rows').innerHTML=result.html;$('biz-prev').disabled=page===0;$('biz-next').disabled=page+1>=result.pages;$('biz-count').textContent=result.total?'Showing '+(page*BUSINESS_PAGE_SIZE+1)+'–'+Math.min((page+1)*BUSINESS_PAGE_SIZE,result.total)+' of '+result.total+' candidates':'0 candidates';}
  function render(){
+  const heading=$('biz-heading'),html=dashboardHeading(data.organization);
+  if(heading.innerHTML!==html)heading.innerHTML=html;
   $('biz-quota-warning').hidden=demo||data.organization?.plan==='pro'||(data.batches.length<4&&data.invites.length<40);
   $('biz-quota').textContent=dashboardQuota(data);$('biz-kpis').innerHTML=dashboardKPIs(data,demo);$('biz-batches').innerHTML=dashboardBatches(data);
   const old=$('biz-batch-filter').value;$('biz-batch-filter').innerHTML=dashboardBatchOptions(data);if(data.batches.some(b=>b.id===old))$('biz-batch-filter').value=old;
@@ -22,8 +24,14 @@ export async function initBusinessDashboard(api,activeAccount){
   try{const config=await api('config');connected=!!config.business;
    if(!connected){status('Pilot early access — connect when enabled.');$('biz-login').hidden=true;return;}
    if(!activeAccount()){status('Sign in to create your own organization.');$('biz-login').hidden=false;return;}
-   const next=await api('business/dashboard');if(demo&&dialog.open)dialog.close();data=next;demo=false;render();$('biz-login').hidden=true;status(data.organization?'Private organization · '+data.organization.name:'Create your organization to start a free pilot.');
-  }catch{status(demo?'Pilot early access — request access below.':'Pilot connection interrupted. Displaying your last loaded results. Retry when ready.');}
+   const next=await api('business/dashboard');if(demo&&dialog.open)dialog.close();data=next;demo=false;render();$('biz-login').hidden=true;status('Signed in as '+activeAccount().email+(data.organization?'':' · Create your organization to start a free pilot.'));
+  }catch(error){
+   if(error.status===401){
+    if(dialog.open)dialog.close();
+    data={organization:null,batches:[],invites:[]};demo=true;render();
+    $('biz-login').hidden=false;status('Session changed. Reload to reconnect your account.');return;
+   }
+   status(demo?'Pilot early access — request access below.':'Pilot connection interrupted. Displaying your last loaded results. Retry when ready.');}
   finally{busy=false;$('biz-refresh').disabled=false;$('biz-refresh').hidden=!connected&&!activeAccount();}
  }
  function exportCSV(){const blob=new Blob([businessCSV(data,demo)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=demo?'TypingMint-demo-assessment-results.csv':'TypingMint-assessment-results.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}

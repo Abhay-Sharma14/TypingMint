@@ -26,3 +26,13 @@ test('both dashboard paths ship an empty private dashboard, noindex and dashboar
  for(const route of ['dashboard/business','business-portal']){const html=read('dist/'+route+'/index.html');assert.match(html,/Business Pilot Dashboard/);assert.match(html,/Connect your organization/);assert.doesNotMatch(html,/Demo preview|48.2 WPM/);assert.match(html,/id="biz-search"/);assert.match(html,/noindex,follow/);assert.doesNotMatch(html.split('</header>')[0],/>Sign in</);assert.ok(!read('dist/sitemap.xml').includes('/'+route+'/'));}
  assert.match(read('dist/for-business/index.html'),/href="\/dashboard\/business\/"/);assert.doesNotMatch(read('dist/business-dashboard-ui.mjs'),/preview only|read-only demo/);
 });
+test('business hero identifies the active institute without exposing its name before login',async()=>{
+ const {dashboardHeading}=await import('../src/business-dashboard-view.mjs');
+ const org={kind:'institute',name:'Apex coaching'};
+ assert.match(dashboardHeading(org),/Active institute.*<h1 dir="auto">Apex coaching<\/h1>/);
+ assert.match(dashboardHeading(org),/>AC<\/span>/);
+ assert.doesNotMatch(dashboardHeading(null),/Apex coaching|Active institute/);
+ const employer=dashboardHeading({kind:'employer',name:'<img> & Team'});
+ assert.match(employer,/Active organization/);
+ assert.doesNotMatch(employer,/<img>/);
+});

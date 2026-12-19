@@ -9,7 +9,7 @@ const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=t
 const say=(id,v)=>{$(id).textContent=v;};
 async function api(path,data={},auth=true){
  const r=await fetch('/api/growth/'+path,{method:path==='config'?'GET':'POST',cache:'no-store',credentials:'same-origin',...(path==='config'?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,...(auth?{accountId:activeAccount()?.id}:{} )})})});
- let j;try{j=await r.json()}catch{throw Error('Could not connect. Please retry.')}if(!r.ok)throw Error(j.error||'Request failed.');return j;
+ let j;try{j=await r.json()}catch{throw Error('Could not connect. Please retry.')}if(!r.ok)throw Object.assign(Error(j.error||'Request failed.'),{status:r.status});return j;
 }
 function button(label,fn){const b=node('button',label);b.type='button';b.className='btn';b.onclick=fn;return b;}
 function option(value,text){const el=node('option',text);el.value=value;return el;}
