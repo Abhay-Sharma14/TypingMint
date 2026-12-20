@@ -1603,3 +1603,61 @@ body[data-theme=dark] main .mint-growth-hero a.business-back{color:#6ee7b7}
 .business-signing::before{content:"";flex:none;width:18px;height:18px;border:2px solid #a7f3d0;border-top-color:#047857;border-radius:50%}
 @media(prefers-reduced-motion:no-preference){.business-signing::before{animation:business-spin .8s linear infinite}}
 @keyframes business-spin{to{transform:rotate(360deg)}}
+
+/* Local progress and history share the practice navigation and natural-height footer. */
+body:is([data-mode=progress],[data-mode=history]){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body:is([data-mode=progress],[data-mode=history])>main{box-sizing:border-box;width:100%;max-width:64rem;margin:0 auto;padding:24px 24px 16px;min-height:0;flex:1 1 0%}
+body:is([data-mode=progress],[data-mode=history])>footer{flex:0 0 auto;margin:auto 0 0;padding-bottom:0}
+body[data-mode=progress] .utility-support:last-of-type{margin-bottom:0}
+body[data-mode=progress] main a.tool-back,body[data-mode=progress] main a.progress-action,body[data-mode=history] main a.history-back{font-weight:600;color:#047857;text-decoration:none}
+body[data-theme=dark][data-mode=progress] main a:is(.tool-back,.progress-action),body[data-theme=dark][data-mode=history] main a.history-back{color:#6ee7b7}
+body[data-mode=progress] main a:is(.tool-back,.progress-action),body[data-mode=progress] main .utility-explore a,body[data-mode=history] main a:is(.history-back,.history-tool-card){text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}
+body[data-mode=progress] main a:is(.tool-back,.progress-action),body[data-mode=history] main a.history-back{display:inline-block}
+body[data-mode=progress] main .utility-explore a :is(h3,p,span),body[data-mode=history] main .history-tool-card :is(h3,p,span){text-decoration:none}
+@media(prefers-reduced-motion:no-preference){body[data-mode=progress] main a:is(.tool-back,.progress-action):hover,body[data-mode=progress] main .utility-explore a:hover,body[data-mode=history] main a:is(.history-back,.history-tool-card):hover{transform:translateY(-2px)}}
+body[data-mode=progress] main .utility-explore a:hover,body[data-mode=history] main .history-tool-card:hover{box-shadow:0 8px 22px #10241f18}
+@media(prefers-reduced-motion:reduce){body[data-mode=progress] main a,body[data-mode=history] main a{transition:none}}
+.progress-device{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;border-top:1px solid var(--border);padding-top:12px}
+.progress-device>.hint{margin:0;flex:1 1 260px}
+#progress-reset-status{flex:1 0 100%}
+#progress-reset-status:empty,#history-status:empty{display:none}
+.local-reset-link{padding:4px 0;border:0;background:none;box-shadow:none;color:#64748b;font-family:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer;text-decoration:none;min-height:32px}
+.local-reset-link:hover,.local-reset-link:focus-visible{color:#be123c;text-decoration:underline}
+body[data-theme=dark] .local-reset-link{color:#94a3b8}
+#clear-history{color:#be123c}
+body[data-theme=dark] #clear-history,body[data-theme=dark] .local-reset-link:hover{color:#fda4af}
+.local-reset-dialog{max-width:440px;margin:auto}
+.local-reset-dialog::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
+body:has(.local-reset-dialog[open]){overflow:hidden}
+.local-reset-dialog h2{font-size:1.3rem;margin:0 0 10px}
+.local-reset-dialog p{color:var(--muted);line-height:1.55}
+.local-reset-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+.local-reset-actions .btn.local-reset-confirm{background:#be123c;border-color:#be123c;color:white}
+.local-reset-actions .btn.local-reset-confirm:hover{background:#9f1239}
+.history-page{margin:0}
+.history-hero .history-back{margin-bottom:12px;font-size:14px}
+.history-hero>p:not(.mint-status){margin-bottom:0}
+.history-card{margin:0}
+.history-empty{text-align:center;padding:24px 12px 8px}
+.history-empty-icon{display:inline-grid;place-items:center;width:56px;height:56px;background:#e6f9ee;color:#047857;border-radius:18px;margin-bottom:16px}
+body[data-theme=dark] .history-empty-icon{background:#183d31;color:#a7f3d0}
+.history-empty h2{font-size:clamp(20px,3vw,26px);margin-bottom:8px}
+.history-empty p{max-width:420px;margin:0 auto;color:var(--muted);line-height:1.55}
+.history-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.history-card:has(#empty:not([hidden])) .history-actions{justify-content:center;margin-bottom:12px}
+#history-export:disabled{background:var(--bg);color:var(--muted);border-color:var(--border);opacity:.65;cursor:not-allowed;box-shadow:none}
+#history-table{overflow-x:auto}
+#history-table table{width:100%;min-width:580px}
+#history-status{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.history-related h2{margin:0 0 12px}
+.history-related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body[data-mode=history] main .history-tool-card{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px;border-radius:14px;border:1px solid var(--mint-emerald-border);background:var(--mint-emerald);color:var(--mint-ink)}
+body[data-mode=history] main .history-tool-card:nth-child(2){background:var(--mint-sky);border-color:var(--mint-sky-border)}
+body[data-mode=history] main .history-tool-card:nth-child(3){background:var(--mint-purple);border-color:var(--mint-purple-border)}
+body[data-mode=history] main .history-tool-card:nth-child(4){background:#fff5e6;border-color:#fce6bd}
+body[data-theme=dark][data-mode=history] main .history-tool-card:nth-child(4){background:#493725;border-color:#664d32}
+.history-tool-card h3{color:inherit;margin:0 0 6px;font-weight:700}
+.history-tool-card p{color:inherit;margin:0;font-size:13px;line-height:1.5}
+.history-tool-card>span{font-weight:700}
+@media(max-width:767px){body:is([data-mode=progress],[data-mode=history])>main{padding:16px 16px 16px}}
+@media(max-width:360px){.history-related-grid{grid-template-columns:1fr}.history-actions .btn{flex:1 1 100%}}

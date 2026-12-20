@@ -95,6 +95,79 @@ function verifyBusinessLink(token,card,status,confirm,manual){
  }else void verify();
 }
 
+export async function connectPracticeSignIn({config=null,purpose=null,cloud=null,status=$('practice-login-status'),triggers=[]}={}){
+ const modal=$('practice-sync-dialog');
+ const btn=$('practice-send'),loginStatus=status;
+ let captchaToken='',widget=null,mounting=null,busy=false,resetPending=false;
+  const update=()=>{btn.disabled=busy||!captchaToken;};
+  const visible=()=>purpose?!cloud.hidden:modal.open;
+  const resetCaptcha=()=>{captchaToken='';update();globalThis.turnstile?.reset(widget);};
+  async function ensureCaptcha(){
+   if(widget!=null){
+    if(resetPending){resetPending=false;resetCaptcha();}
+    return;
+   }
+   if(mounting)return mounting;
+   show(loginStatus,'Loading security check…');
+   mounting=(async()=>{
+    try{
+     config??=await accountAPI('config');
+     if(!config.enabled){config=null;show(loginStatus,'Cloud sign-in is currently unavailable. Local practice is still available.');return;}
+     if(!visible()){show(loginStatus,'');return;}
+     widget=await mountTurnstile($('practice-captcha'),config.siteKey,'practice_login',
+      value=>{captchaToken=value;update();if(value&&loginStatus.textContent==='Loading security check…')show(loginStatus,'');},
+      error=>show(loginStatus,error));
+     if(loginStatus.textContent==='Loading security check…')show(loginStatus,'');
+    }catch{show(loginStatus,'Security check could not load. Refresh the page and try again.');}
+    finally{mounting=null;}
+   })();
+   return mounting;
+  }
+  $('practice-login-form').onsubmit=async e=>{
+   e.preventDefault();
+   if(busy||!captchaToken)return;
+   busy=true;update();show(loginStatus,'Sending sign-in link…');
+   try{
+    await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken,purpose});
+    show(loginStatus,'Check your inbox for a one-time sign-in link.');
+   }catch(e){show(loginStatus,e.message);}
+   finally{
+    busy=false;captchaToken='';update();
+    if(widget!=null){
+     if(visible())resetCaptcha();
+     else resetPending=true;
+    }
+   }
+  };
+ if(purpose){await ensureCaptcha();return;}
+ $('practice-login').hidden=false;
+  async function open(e){
+   e?.preventDefault();
+   if(modal.open)return;
+   modal.showModal();
+   await ensureCaptcha();
+  }
+  for(const trigger of triggers){
+   trigger.hidden=false;trigger.onclick=open;
+  }
+  $('practice-sync-close').onclick=()=>modal.close();
+  modal.addEventListener('click',event=>{
+   if(event.target!==modal)return;
+   const box=modal.getBoundingClientRect();
+   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)modal.close();
+  });
+  if(location.hash==='#cloud-sync'||location.hash==='#practice-sync-dialog')await open();
+}
+
+export async function initProgressSync(){
+ window.addEventListener('storage',event=>{if(event.key==='typingmint.practice.signed-in')location.reload();});
+ if(activeAccount()){
+  $('progress-cloud-link').hidden=false;
+  return;
+ }
+ await connectPracticeSignIn({triggers:[$('progress-sync-link')]});
+}
+
 export async function initAccountPage(callback){
  function renderStats(data){
   show($('local-best-wpm'),data.bestWpm);
@@ -117,7 +190,7 @@ export async function initAccountPage(callback){
  });
  const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
- let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1],captchaToken='',widget=null,mounting=null,busy=false,resetPending=false;
+ let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1];
  const params=new URLSearchParams(location.search),purpose=params.get('purpose');
  const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
  if(purpose==='business'){
@@ -185,73 +258,66 @@ export async function initAccountPage(callback){
    $('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;if(purpose)location.replace(destination);else await display();}catch(e){show(status,e.message);b.disabled=false;}};
    return;
   }
-  const btn=$('practice-send'),loginStatus=purpose?status:$('practice-login-status');
-  const update=()=>{btn.disabled=busy||!captchaToken;};
-  const visible=()=>purpose?!cloud.hidden:modal.open;
-  const resetCaptcha=()=>{captchaToken='';update();globalThis.turnstile?.reset(widget);};
-  async function ensureCaptcha(){
-   if(widget!=null){
-    if(resetPending){resetPending=false;resetCaptcha();}
-    return;
-   }
-   if(mounting)return mounting;
-   show(loginStatus,'Loading security check…');
-   mounting=(async()=>{
-    try{
-     widget=await mountTurnstile($('practice-captcha'),config.siteKey,'practice_login',
-      value=>{captchaToken=value;update();if(value&&loginStatus.textContent==='Loading security check…')show(loginStatus,'');},
-      error=>show(loginStatus,error));
-     if(loginStatus.textContent==='Loading security check…')show(loginStatus,'');
-    }catch{show(loginStatus,'Security check could not load. Refresh the page and try again.');}
-    finally{mounting=null;}
-   })();
-   return mounting;
-  }
-  $('practice-login-form').onsubmit=async e=>{
-   e.preventDefault();
-   if(busy||!captchaToken)return;
-   busy=true;update();show(loginStatus,'Sending sign-in link…');
-   try{
-    await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken,purpose});
-    show(loginStatus,'Check your inbox for a one-time sign-in link.');
-   }catch(e){show(loginStatus,e.message);}
-   finally{
-    busy=false;captchaToken='';update();
-    if(widget!=null){
-     if(visible())resetCaptcha();
-     else resetPending=true;
-    }
-   }
-  };
   showOnly(login);
   if(purpose){
-   // Keep the dedicated Business and checkout sign-in pages in their existing layout.
    cloud.append(login);cloud.hidden=false;$('practice-checking').hidden=true;
    show(status,'Sign in with your email.');
    if(purpose==='business')$('practice-email').focus({preventScroll:true});
-   await ensureCaptcha();
+   await connectPracticeSignIn({config,purpose,cloud,status});
    return;
   }
   cloud.hidden=true;
-  async function open(e){
-   e?.preventDefault();
-   if(modal.open)return;
-   modal.showModal();
-   await ensureCaptcha();
-  }
-  for(const trigger of [$('practice-sign-in'),cloudLink]){
-   trigger.hidden=false;trigger.onclick=open;
-  }
-  $('practice-sync-close').onclick=()=>modal.close();
-  modal.addEventListener('click',event=>{
-   if(event.target!==modal)return;
-   const box=modal.getBoundingClientRect();
-   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)modal.close();
-  });
-  if(location.hash==='#cloud-sync'||location.hash==='#practice-sync-dialog')await open();
+  await connectPracticeSignIn({config,triggers:[$('practice-sign-in'),cloudLink]});
  }catch(e){
   $('practice-checking').hidden=true;badge.textContent='Local mode';
   if(purpose||token){cloud.hidden=false;show(status,'Cloud sign-in could not load. Please retry later.');}
   else if(!cloud.hidden)show(status,'Cloud sign-in could not load. Local practice is still available.');
  }
+}
+
+const historyKey='typingmint.history.v1';
+function readHistory(){
+ try{
+  const results=JSON.parse(localStorage.getItem(historyKey));
+  return Array.isArray(results)?results.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)).slice(0,100):[];
+ }catch{return [];}
+}
+function historyFields(item,localized=false){
+ const date=new Date(item.date);
+ return [Number.isNaN(date.getTime())?'—':localized?date.toLocaleString():date.toISOString(),item.mode??'—',item.seconds??'—',item.wpm??'—',item.accuracy??'—',item.errors??'—'];
+}
+export function historyCSV(results){
+ const cell=value=>{const s=String(value??'');return '"'+(/^[\s\uFEFF]*[=+\-@]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';};
+ return [['Date','Mode','Duration (seconds)','WPM','Accuracy (%)','Errors'],...results.map(row=>historyFields(row))].map(row=>row.map(cell).join(',')).join('\r\n');
+}
+export function initHistoryPage(){
+ const body=$('history-body'),empty=$('empty'),table=$('history-table'),clear=$('clear-history'),exportBtn=$('history-export'),status=$('history-status'),dialog=$('clear-history-dialog');
+ let results=[];
+ function render(){
+  results=readHistory();const has=results.length>0;
+  empty.hidden=has;table.hidden=!has;clear.hidden=!has;exportBtn.disabled=!has;
+  $('history-start').hidden=has;$('history-results-title').hidden=!has;
+  body.replaceChildren();
+  for(const item of results){
+   const fields=historyFields(item,true);if(fields[2]!=='—')fields[2]+='s';if(fields[4]!=='—')fields[4]+='%';
+   const tr=document.createElement('tr');for(const value of fields){const td=document.createElement('td');td.textContent=value;tr.append(td);}body.append(tr);
+  }
+ }
+ clear.onclick=()=>{if(results.length&&!dialog.open)dialog.showModal();};
+ $('clear-history-dialog-cancel').onclick=()=>dialog.close();
+ $('clear-history-dialog-confirm').onclick=()=>{
+  try{localStorage.setItem(historyKey,'[]');show(status,'Local typing history cleared.');}catch{show(status,'Could not clear history. Please try again.');}
+  dialog.close();render();if(!results.length)$('history-start').focus();
+ };
+ exportBtn.onclick=()=>{
+  if(!results.length)return;
+  try{
+   const href=URL.createObjectURL(new Blob([historyCSV(results)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+   a.href=href;a.download='typingmint-history.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+   show(status,'CSV download started.');
+  }catch{show(status,'Could not export history. Please try again.');}
+ };
+ window.addEventListener('pageshow',render);
+ window.addEventListener('storage',event=>{if(event.key===historyKey||event.key===null)render();});
+ render();
 }

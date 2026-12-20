@@ -32,7 +32,7 @@ if(businessLogin){
 }
 if(candidatePage)void import('./monetize-ui.mjs').then(({initMonetize})=>initMonetize(mode));
 const {initAccount,loadAccountLessons}=await import('./account-client.mjs');
-if(!callback&&!candidatePage)await initAccount(['account','exam-pro','business-portal','business-landing'].includes(mode));
+if(!callback&&!candidatePage)await initAccount(['account','exam-pro','business-portal','business-landing','progress'].includes(mode));
 if(mode==='lessons')await loadAccountLessons();
 function theme(t){document.body.dataset.theme=t;$('theme').querySelector('.theme-sun').toggleAttribute('hidden',t!=='dark');$('theme').querySelector('.theme-moon').toggleAttribute('hidden',t==='dark');$('theme').title=t==='dark'?'Switch to light theme':'Switch to dark theme';$('theme').setAttribute('aria-pressed',String(t==='dark'));$('theme').setAttribute('aria-label',t==='dark'?'Switch to light theme':'Switch to dark theme');}
 const navToggle=$('nav-toggle'),navLinks=$('site-navlinks');if(navToggle&&navLinks){const nav=navToggle.closest('nav');nav.dataset.menuReady='true';navToggle.hidden=false;const close=()=>{nav.dataset.menuOpen='false';navToggle.setAttribute('aria-expanded','false');navToggle.setAttribute('aria-label','Open navigation');};close();navToggle.onclick=()=>{const open=nav.dataset.menuOpen!=='true';nav.dataset.menuOpen=String(open);navToggle.setAttribute('aria-expanded',String(open));navToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');};navLinks.addEventListener('click',e=>{if(e.target.closest('a'))close()});nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.dataset.menuOpen==='true'){close();navToggle.focus()}})}
@@ -101,15 +101,15 @@ if(mode==='keyboard'){
 if(mode==='calculator'){
  function calc(){const c=$('characters').valueAsNumber,incorrect=$('incorrect').valueAsNumber,seconds=$('seconds').valueAsNumber;for(const b of document.querySelectorAll('[data-calc-seconds]'))b.setAttribute('aria-pressed',String(Number(b.dataset.calcSeconds)===seconds));if(!Number.isFinite(c)||!Number.isFinite(incorrect)||!Number.isFinite(seconds)||c<0||incorrect<0||incorrect>c||seconds<=0||!Number.isInteger(c)||!Number.isInteger(incorrect)){for(const id of ['calc-net','calc-raw','calc-accuracy'])$(id).textContent='—';$('calc-tier').textContent='';$('calc-result').textContent='Enter valid whole character counts and a positive duration.';return;}const net=Math.round((c-incorrect)/5*60/seconds),raw=Math.round(c/5*60/seconds),acc=c?Math.round((c-incorrect)/c*100):100;$('calc-net').textContent=net;$('calc-raw').textContent=raw;$('calc-accuracy').textContent=acc+'%';$('calc-tier').textContent=net>=60?'Pro Typist':net>=40?'Confident Typist':net>=20?'Building Speed':'Getting Started';$('calc-result').textContent=net+' WPM · '+raw+' raw WPM · '+acc+'% accuracy';}$('calc-form').addEventListener('submit',e=>{e.preventDefault();calc()});$('calc-form').addEventListener('input',calc);for(const b of document.querySelectorAll('[data-calc-seconds]'))b.onclick=()=>{$('seconds').value=b.dataset.calcSeconds;calc()};calc();
 }
-if(mode==='history'){
- function renderHistory(){const h=read(key,[]),body=$('history-body');body.replaceChildren();if(!Array.isArray(h)||!h.length){$('empty').hidden=false;$('history-table').hidden=true;return;}$('empty').hidden=true;$('history-table').hidden=false;for(const item of h){const tr=document.createElement('tr');for(const v of [new Date(item.date).toLocaleString(),item.mode,item.seconds+'s',item.wpm??'—',item.accuracy+'%',item.errors]){const td=document.createElement('td');td.textContent=v;tr.append(td)}body.append(tr)}}$('clear-history').onclick=()=>{if(confirm('Clear all typing results saved on this device?')){write(key,[]);renderHistory()}};renderHistory();
-}
+if(mode==='history'){const {initHistoryPage}=await import('./growth-ui.mjs');initHistoryPage();}
+
 
 if(!['paid-certificate','certificate-verify','account','challenge','exam-pro','business-portal','candidate-assessment'].includes(mode))initAnalytics();
 await initGlobal(mode);
 const {initLegal}=await import('./legal-ui.mjs');initLegal();
 if(document.getElementById('home-streak')){const badge=document.getElementById('home-streak');if(badge){let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),key=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(key()))d.setDate(d.getDate()-1);let n=0;while(days.includes(key())&&n<366){n++;d.setDate(d.getDate()-1)}badge.textContent='🔥 '+n+' Day Streak';}}
 if(['lessons','weak','custom','game','race','meteor','progress','certificate'].includes(mode)){const {initLearning}=await import('./learning-ui.mjs');initLearning(mode);}
+if(mode==='progress'){const {initProgressSync}=await import('./growth-ui.mjs');await initProgressSync();}
 if(['exam','daily','legacy','quest'].includes(mode)){const {initAdvanced}=await import('./advanced-ui.mjs');initAdvanced(mode);}
 if(['language-studio','virtual-keyboard','font-converter'].includes(mode)){const {initStudio}=await import('./studio-ui.mjs');initStudio(mode);}
 if(['paid-certificate','certificate-verify'].includes(mode)){const {initCertificate}=await import('./certificate-ui.mjs');await initCertificate(mode);}

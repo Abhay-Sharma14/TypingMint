@@ -1,3 +1,13 @@
+export const practiceSyncDialog=`<dialog id="practice-sync-dialog" class="biz-dialog" aria-labelledby="practice-sync-title" aria-describedby="practice-sync-subtitle">
+ <div class="biz-dialog-head"><div><span class="mint-tag">CROSS-DEVICE SYNC</span><h2 id="practice-sync-title">Sync Your Progress</h2></div><button class="btn" type="button" id="practice-sync-close" aria-label="Close">×</button></div>
+ <div id="practice-login" hidden>
+ <p class="hint" id="practice-sync-subtitle">Sign in with a one-time email link to back up your WPM, streaks, and lessons across desktop and mobile. No password needed.</p>
+ <form class="biz-form" method="dialog" id="practice-login-form">
+ <label for="practice-email">Email address<input id="practice-email" class="field" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" autofocus></label>
+ <div id="practice-captcha"></div><button class="btn primary" id="practice-send" type="submit" disabled>Send Sign-In Link →</button>
+ <p id="practice-login-status" role="status"></p>
+ </form><p class="practice-sync-privacy"><a href="/privacy/">Privacy notice</a></p></div>
+</dialog>`;
 export const accountPage=`<div class="mint-growth-page"><section class="mint-growth-hero"><h1>My Practice</h1><p>Keep building your typing skills. See your progress, pick up a lesson and keep your streak going.</p><div class="practice-identity">
 <span id="practice-checking" role="status">Checking account…</span>
 <span class="mint-status mint-status-live" id="local-mode-status" hidden>💾 Local Mode Active — Progress saved on this browser (No sign-up needed)</span>
@@ -12,14 +22,29 @@ export const accountPage=`<div class="mint-growth-page"><section class="mint-gro
 <article class="mint-stat" id="practice-accuracy-card" hidden><span>Average Accuracy</span><strong id="practice-accuracy">—</strong><small>Across synced sessions</small></article>
 </div><div class="mint-actions"><a id="local-primary-action" href="/1-minute-typing-test/" class="btn primary">Start 1-Min Test →</a><a id="practice-secondary" href="/typing-progress/" class="btn mint-outline">View Full Progress →</a>
 <button id="practice-refresh" class="btn" hidden>Refresh Progress</button></div><div class="mint-local-utility" id="local-utility"><button type="button" class="mint-local-export" id="local-export">Export Local Data (JSON)</button><span id="local-export-status" role="status"></span></div></section><section aria-labelledby="quick-practice-title" class="mint-quick-practice"><h2 id="quick-practice-title">Quick Start Practice</h2><div class="mint-grid mint-grid-three"><article class="mint-bento mint-emerald mint-quick-card"><h3>🔥 Daily Challenge</h3><p>60-second shared passage to start your streak.</p><a class="mint-quick-link" href="/daily-typing-challenge/">Try today's challenge →</a></article><article class="mint-bento mint-sky mint-quick-card"><h3>⌨️ Touch Typing Lessons</h3><p>12 structured lessons from home row to speed.</p><a class="mint-quick-link" id="quick-lessons-link" href="/typing-lessons/">Open lessons →</a></article><article class="mint-bento mint-purple mint-quick-card"><h3>💻 Exam &amp; Code Drills</h3><p data-region-only="global">US Civil Service &amp; Java, JS, Python, SQL, TS.</p><p data-region-only="IN" hidden>SSC, RRB &amp; CPCT plus Java, JS, Python, SQL, TS.</p><div class="mint-quick-actions"><a class="mint-quick-link" href="/exam-typing-practice/">Exam practice →</a><a class="mint-quick-link" href="/#developer-practice">Code drills →</a></div></article></div></section><div class="mint-grid mint-grid-two mint-practice-links" id="practice-links" hidden><article class="mint-bento mint-sky"><h2>Need Your Paid Certificates?</h2><p>Access issued certificates using your certificate email.</p><a class="btn" href="/my-certificates/">My Certificates →</a></article><article class="mint-bento mint-purple"><h2>Cross-Device Cloud Sync</h2><p id="cloud-sync-description">Optional cloud backup across desktop and mobile. Sign in with a one-time email link.</p><span class="mint-status mint-status-soon" id="cloud-sync-badge">Checking availability</span><a id="cloud-sync-link" href="#practice-sync-dialog" class="btn" aria-haspopup="dialog" aria-controls="practice-sync-dialog" hidden>Manage cloud sync →</a></article></div><section class="panel growth-panel mint-bento" id="cloud-sync" hidden><h2>Cloud account</h2><p id="account-sync-status" role="status">Checking account availability…</p><div id="practice-redeem" hidden><p>Confirm the sign-in link you received by email.</p><button class="btn primary" id="practice-confirm">Sign in</button></div><div id="practice-dashboard" hidden><h2>Purchases</h2><div class="mint-actions"><a class="btn" href="/exam-pro/">Exam Pro purchases &amp; history →</a><a class="btn" href="/my-certificates/">My Certificates →</a></div><h2>Recent practice</h2><div id="practice-history" class="growth-history"></div><details><summary>Device history and account settings</summary><p>Local history remains on the device. Only new practice while signed in is synced automatically. You can import existing results if they belong to you.</p><button class="btn" id="practice-import">Import device history</button><button class="btn" id="practice-delete">Delete free practice account</button></details></div></section></div>
-<dialog id="practice-sync-dialog" class="biz-dialog" aria-labelledby="practice-sync-title" aria-describedby="practice-sync-subtitle">
- <div class="biz-dialog-head"><div><span class="mint-tag">CROSS-DEVICE SYNC</span><h2 id="practice-sync-title">Sync Your Progress</h2></div><button class="btn" type="button" id="practice-sync-close" aria-label="Close">×</button></div>
- <div id="practice-login" hidden>
- <p class="hint" id="practice-sync-subtitle">Sign in with a one-time email link to back up your WPM, streaks, and lessons across desktop and mobile. No password needed.</p>
- <form class="biz-form" method="dialog" id="practice-login-form">
- <label for="practice-email">Email address<input id="practice-email" class="field" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" autofocus></label>
- <div id="practice-captcha"></div><button class="btn primary" id="practice-send" type="submit" disabled>Send Sign-In Link →</button>
- <p id="practice-login-status" role="status"></p>
- </form><p class="practice-sync-privacy"><a href="/privacy/">Privacy notice</a></p></div>
-</dialog>`;
+${practiceSyncDialog}`;
 export const challengePage=`<section class="hero tool-heading mint-growth-hero"><h1>Challenge a friend</h1><p>Same passage, same timer. Beat a friend’s score — no account required.</p></section><section class="panel growth-panel"><div class="growth-metrics"><div><span>Time</span><strong id="challenge-time">60s</strong></div><div><span>WPM</span><strong id="challenge-wpm">0</strong></div><div><span>Accuracy</span><strong id="challenge-accuracy">100%</strong></div></div><p id="challenge-opponent" class="mint-status mint-status-live"></p><div id="challenge-prompt" class="prompt growth-prompt" aria-label="Typing prompt"></div><label for="challenge-input">Start typing to begin</label><textarea id="challenge-input" class="field" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="growth-toolbar"><button class="btn" id="challenge-reset">Restart</button><button class="btn" id="challenge-new">New challenge</button></div><div id="challenge-result" class="result" hidden><h2 id="challenge-result-text"></h2><p id="challenge-compare"></p><div class="growth-toolbar"><button class="btn primary" id="challenge-share">Share challenge</button><button class="btn" id="challenge-copy">Copy challenge link</button><button class="btn" id="challenge-image">Download scorecard</button></div><p id="growth-share-status" role="status"></p></div><p class="hint">Challenge scores are self-reported from the browser and are not verified certificates.</p></section>`;
+
+export function clearLocalDialog(id,title,description,buttonLabel){
+ return `<dialog class="biz-dialog local-reset-dialog" id="${id}" aria-labelledby="${id}-title">
+ <h2 id="${id}-title">${title}</h2><p>${description}</p>
+ <div class="local-reset-actions"><button type="button" class="btn" id="${id}-cancel" autofocus>Cancel</button><button type="button" class="btn local-reset-confirm" id="${id}-confirm">${buttonLabel}</button></div>
+ </dialog>`;
+}
+
+export const historyPage=`<div class="mint-growth-page history-page">
+ <section class="mint-growth-hero history-hero"><a class="history-back" href="/my-practice/">← Back to My Practice</a><h1>Your Typing History</h1><p>Review saved results stored in this browser. Up to 100 completed exercises.</p></section>
+ <section class="panel mint-bento mint-rainbow history-card">
+ <div id="empty" class="history-empty">
+ <span class="history-empty-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+ <h2>No typing tests saved yet</h2><p>Take a quick timed test to start tracking your WPM, accuracy, and improvement over time.</p></div>
+ <h2 id="history-results-title" hidden>Saved results</h2><div class="history" id="history-table" hidden><table><thead><tr><th>Date</th><th>Mode</th><th>Duration</th><th>WPM</th><th>Accuracy</th><th>Errors</th></tr></thead><tbody id="history-body"></tbody></table></div>
+ <div class="history-actions"><a id="history-start" class="btn primary" href="/1-minute-typing-test/">Start 1-Min Typing Test →</a><button class="btn" id="history-export" type="button" disabled>Export CSV</button><button id="clear-history" class="local-reset-link" type="button" hidden>Clear history</button></div>
+ <p id="history-status" role="status"></p></section>
+ <section class="history-related"><h2>Related Tools</h2><div class="history-related-grid">${[
+ ['Keyboard Tester','keyboard-test','Check your keyboard and key combinations.'],
+ ['WPM Calculator','wpm-calculator','Calculate your typing speed and accuracy.'],
+ ['Daily Challenge','daily-typing-challenge','Build a consistent daily typing habit.'],
+ ['Touch Typing Lessons','typing-lessons','Build muscle memory step by step.']
+ ].map(([name,slug,description])=>`<a class="history-tool-card" href="/${slug}/"><div><h3>${name}</h3><p>${description}</p></div><span aria-hidden="true">→</span></a>`).join('')}</div></section></div>
+ ${clearLocalDialog('clear-history-dialog','Clear typing history?','This removes typing results saved in this browser. Your cloud account records, lessons and certificates are unaffected. This cannot be undone.','Clear history')}`;
