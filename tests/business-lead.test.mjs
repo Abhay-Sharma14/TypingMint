@@ -25,7 +25,7 @@ test('landing page ships consistent pilot terms and a protected request dialog',
  assert.doesNotMatch(html.replace(dialog,''),/data-early-access="business"|id="business-captcha"|href="#early-access"/);
  const css=readFileSync(new URL('../src/site-design.css',import.meta.url),'utf8');
  assert.match(css,/#business-captcha\{min-height:76px;width:100%;overflow:visible;margin-bottom:12px\}/);
- assert.match(css,/#business-access\{background-image:linear-gradient[^}]+background-size:100% 4px/);
+ assert.match(css,/#business-access(?:,#practice-sync-dialog\))?\{background-image:linear-gradient[^}]+background-size:100% 4px/);
 });
 
 function setup(t,hash=''){

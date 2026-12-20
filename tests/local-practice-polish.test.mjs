@@ -54,5 +54,5 @@ test('My Practice keeps the footer at natural height and reserves space before s
  assert.match(css,/body\[data-mode=account\]>main\{flex:1 1 0%/);
  assert.match(css,/body\[data-mode=account\]>footer\{flex:0 0 auto;margin: auto 0 0;padding-bottom:0/);
  assert.match(html,/id="practice-captcha"><\/div><button[^>]*id="practice-send"/);
- assert.match(css,/#practice-captcha\{min-height:72px;width:100%;overflow:visible;margin:\.5rem 0 \.75rem/);
+ assert.match(css,/#practice-captcha\{min-height:76px;width:100%;overflow:visible;margin:0 0 12px/);
 });

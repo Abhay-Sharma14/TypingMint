@@ -17,7 +17,7 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(accountPage.match(/mint-practice-metrics/g).length,1);
  assert.doesNotMatch(accountPage.split('id="practice-dashboard"')[1],/mint-stat|practice-metrics|practice-refresh|practice-logout/);
  const elements=new Map([...accountPage.matchAll(/<[^>]* id="([^"]+)"[^>]*>/g)].map(([tag,id])=>[id,{
-  hidden:tag.includes(' hidden'),classList:{add(){}},replaceChildren(){},append(){}
+  hidden:tag.includes(' hidden'),classList:{add(){}},replaceChildren(){},append(){},addEventListener(){}
  }]));
  const el=id=>elements.get(id),events={},account={id:'abc',email:'user@example.com'};
  const storage=()=>{const map=new Map();return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};};
@@ -43,6 +43,8 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(el('local-best-wpm').textContent,88);
  assert.equal(el('practice-sign-in').hidden,false);
  assert.equal(el('practice-login').hidden,false);
+ assert.equal(el('cloud-sync').hidden,true);
+ assert.equal(typeof el('cloud-sync-link').onclick,'function');
  session=account;
  await initAccount(true);await initAccountPage();
  assert.equal(el('practice-title').textContent,'Cloud Practice Dashboard');

@@ -1329,7 +1329,7 @@ body[data-theme=dark] .english-practice-hero .tool-back{color:#6ee7b7}
 .growth-history>div span{font-size:.88rem}
 .growth-prompt{max-height:168px;min-height:100px;overflow:auto;font-family:monospace;font-size:1.25rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .growth-panel details{margin:1.25rem 0}.growth-panel details button{margin:.25rem}
-#practice-captcha{min-height:72px;width:100%;overflow:visible;margin:.5rem 0 .75rem}
+#practice-captcha{min-height:76px;width:100%;overflow:visible;margin:0 0 12px}
 #account-sync-status{overflow-wrap:anywhere}
 .practice-account-nav{white-space:nowrap}
 @media (max-width:520px){.growth-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.growth-toolbar .btn{flex:1 1 auto}.growth-history>div{display:grid}.practice-account-nav{font-size:.78rem;padding:.4rem .55rem}}
@@ -1441,22 +1441,22 @@ body[data-mode=business-landing]>main{flex:1 1 0%;padding-bottom:16px}
 body[data-mode=exam-pro]>main{flex:1 1 0%;padding-bottom:16px}
 body:is([data-mode=exam-pro],[data-mode=business-landing])>footer{margin:auto 0 0;padding-bottom:0}
 body[data-mode=exam-pro] .mint-growth-page>.mint-note:last-child{margin:0}
-:is(#exam-access,#business-access){margin:auto;padding:clamp(16px,4vw,26px)}
-:is(#exam-access,#business-access)::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
-body:has(:is(#exam-access,#business-access)[open]){overflow:hidden}
-:is(#exam-access,#business-access) .biz-dialog-head h2{font-size:1.3rem;line-height:1.3}
-:is(#exam-access,#business-access) .biz-dialog-head button{font-size:1.4rem;min-width:40px;padding:0}
-:is(#exam-access-subtitle,#business-access-subtitle){margin:0 0 18px;color:var(--muted);line-height:1.5}
-:is(#exam-access,#business-access) form{gap:14px}
-:is(#exam-access,#business-access) .field{box-sizing:border-box;min-width:0;font-size:16px}
+:is(#exam-access,#business-access,#practice-sync-dialog){margin:auto;padding:clamp(16px,4vw,26px)}
+:is(#exam-access,#business-access,#practice-sync-dialog)::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
+body:has(:is(#exam-access,#business-access,#practice-sync-dialog)[open]){overflow:hidden}
+:is(#exam-access,#business-access,#practice-sync-dialog) .biz-dialog-head h2{font-size:1.3rem;line-height:1.3}
+:is(#exam-access,#business-access,#practice-sync-dialog) .biz-dialog-head button{font-size:1.4rem;min-width:40px;padding:0}
+:is(#exam-access-subtitle,#business-access-subtitle,#practice-sync-subtitle){margin:0 0 18px;color:var(--muted);line-height:1.5}
+:is(#exam-access,#business-access,#practice-sync-dialog) form{gap:14px}
+:is(#exam-access,#business-access,#practice-sync-dialog) .field{box-sizing:border-box;min-width:0;font-size:16px}
 :is(#exam-access,#business-access) textarea{resize:vertical;min-height:80px}
-:is(#exam-access,#business-access) [role=status]{margin:0}
+:is(#exam-access,#business-access,#practice-sync-dialog) [role=status]{margin:0}
 :is(#exam-access-success,#business-access-success){text-align:center}
 :is(#exam-access-success,#business-access-success) button{margin-top:16px}
 #exam-access:has(#exam-access-success:not([hidden])) #exam-access-subtitle{display:none}
-#business-access{background-image:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa,#fb923c);background-size:100% 4px;background-repeat:no-repeat;max-height:calc(100dvh - 24px)}
-#business-access .biz-dialog-head{align-items:flex-start}
-#business-access .biz-dialog-head h2{margin-top:8px}
+:is(#business-access,#practice-sync-dialog){background-image:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa,#fb923c);background-size:100% 4px;background-repeat:no-repeat;max-height:calc(100dvh - 24px)}
+:is(#business-access,#practice-sync-dialog) .biz-dialog-head{align-items:flex-start}
+:is(#business-access,#practice-sync-dialog) .biz-dialog-head h2{margin-top:8px}
 #business-access .mint-tag{background:#f5efff;border-color:#e9ddfd;color:#56378c}
 body[data-theme=dark] #business-access .mint-tag{background:#302842;border-color:#514064;color:#e4d4ff}
 #business-access .business-lead-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1485,9 +1485,17 @@ body[data-mode=account]>footer{flex:0 0 auto;margin: auto 0 0;padding-bottom:0}
 .practice-identity .mint-status{min-width:0;overflow-wrap:anywhere}
 #cloud-identity{background:linear-gradient(105deg,#d1fae5,#e0f2fe);border-color:#a7e8d4;color:#065f46;padding:9px 14px}
 #practice-logout{min-height:36px;padding:6px 14px;border-radius:999px;font-size:13px}
-#practice-sign-in{font-size:14px;font-weight:650;color:#065f46;text-underline-offset:3px}
+#practice-sign-in{font-size:14px;font-weight:600;color:#047857;text-decoration:none;text-underline-offset:3px}
+#practice-sign-in:is(:hover,:focus-visible){text-decoration:underline}
 body[data-theme=dark] #practice-sign-in{color:#a7f3d0}
 #cloud-sync{scroll-margin-top:90px}
+#practice-sync-dialog .mint-tag{background:#e6f9ee;border-color:#b9ead0;color:#065f46}
+body[data-theme=dark] #practice-sync-dialog .mint-tag{background:#183d31;border-color:#285c47;color:#a7f3d0}
+#practice-sync-dialog #practice-login-form{gap:10px}
+#practice-login-status:empty{display:none}
+.practice-sync-privacy{margin:14px 0 0;font-size:13px;text-align:center}
+#practice-sync-dialog .practice-sync-privacy a{color:var(--muted);text-decoration:none}
+#practice-sync-dialog .practice-sync-privacy a:is(:hover,:focus-visible){text-decoration:underline}
 #progress-status:empty{display:none}
 #practice-accuracy-card{background:#fffbeb;border-color:#fde68a;color:#854d0e;--mint-ink:#854d0e}
 .cloud-summary .mint-practice-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
