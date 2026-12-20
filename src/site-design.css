@@ -1440,7 +1440,20 @@ body[data-mode=business-portal]>main{box-sizing:border-box;width:100%;max-width:
 body[data-mode=business-landing]>main{flex:1 1 0%}
 body[data-mode=exam-pro]>main{flex:1 1 0%;padding-bottom:16px}
 body[data-mode=exam-pro]>footer{margin:auto 0 0;padding-bottom:0}
-body[data-mode=exam-pro] #early-access{margin-bottom:0}
+body[data-mode=exam-pro] .mint-growth-page>.mint-note:last-child{margin:0}
+#exam-access{margin:auto;padding:clamp(16px,4vw,26px)}
+#exam-access::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
+body:has(#exam-access[open]){overflow:hidden}
+#exam-access .biz-dialog-head h2{font-size:1.3rem;line-height:1.3}
+#exam-access .biz-dialog-head button{font-size:1.4rem;min-width:40px;padding:0}
+#exam-access-subtitle{margin:0 0 18px;color:var(--muted);line-height:1.5}
+#exam-access form{gap:14px}
+#exam-access .field{box-sizing:border-box;min-width:0;font-size:16px}
+#exam-access textarea{resize:vertical;min-height:80px}
+#exam-access [role=status]{margin:0}
+#exam-access-success{text-align:center}
+#exam-access-success button{margin-top:16px}
+#exam-access:has(#exam-access-success:not([hidden])) #exam-access-subtitle{display:none}
 [data-early-access=exam_pack] [role=status]:empty{display:none}
 body:is([data-mode=business-portal],[data-mode=business-landing])>footer{margin:auto 0 0;flex:0 0 auto}
 .biz-dashboard{gap:18px}.biz-hero{padding:24px}.biz-crumb{display:inline-block;color:#047857;font-size:13px;font-weight:700;margin-bottom:13px}.biz-hero-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}.biz-hero-layout p{font-size:15px;color:#475569;margin-bottom:14px;max-width:540px}.biz-hero-layout h1{font-size:clamp(27px,3.4vw,39px)}.biz-hero-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:310px}.biz-hero-actions .btn{font-size:13px;min-height:38px;white-space:normal;text-align:center}.biz-hero-actions .btn:not(.primary):not(.biz-pro-button){background:var(--paper);border-color:var(--border);color:var(--text)}.biz-hero .mint-status{margin:0}

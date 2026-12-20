@@ -1,4 +1,4 @@
-import {examContactLabel} from './early-access.mjs';
+import {examAccessSubtitle} from './early-access.mjs';
 import {downloadExamReport} from './exam-report.mjs';
 import {examPackPrice,priceFor,institutePrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
@@ -31,6 +31,20 @@ async function exam(){
  const run=makeRunner(async payload=>{const data=await api('exam/finish',{id:attempt,...payload});await refresh();return data.result;});
  const statusBadge=(text,kind='soon')=>{message(text);status().className='mint-status mint-status-'+kind;};
  const comingSoon=()=>statusBadge('Early Access • Free Practice Live Now');
+ const dialog=$('exam-access'),form=dialog.querySelector('form');
+ const openAccess=()=>dialog.showModal();
+ $('pro-unavailable').onclick=openAccess;
+ for(const close of dialog.querySelectorAll('[data-close]'))close.onclick=()=>dialog.close();
+ dialog.addEventListener('click',event=>{
+  if(event.target!==dialog)return;
+  const box=dialog.getBoundingClientRect();
+  if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();
+ });
+ dialog.addEventListener('close',()=>{
+  form.hidden=false;
+  $('exam-access-success').hidden=true;
+  if(!form.querySelector('button').disabled)form.querySelector('[role=status]').textContent='';
+ });
  const selectedCountry=()=>document.getElementById('site-country')?.dataset.country;
  function fillFilters(id,items,label){
   const group=$(id);group.setAttribute('aria-label',label);group.replaceChildren(...items.map(([key,name])=>{const b=node('button',name);b.type='button';b.className='mint-filter';b.dataset.filter=key;b.setAttribute('aria-pressed',String(key==='all'));return b;}));
@@ -38,7 +52,8 @@ async function exam(){
  function syncCheckout(){
   const quote=examPackPrice(region);
   available=!!config?.examPack&&config.currency===quote.currency;
-  $('early-access').hidden=state==='paid'||!!config?.examPack;const paid=state==='paid',canOrder=!manualPending&&available&&['unpaid','ordered'].includes(state);
+  if(state==='paid'&&dialog.open)dialog.close();
+  const paid=state==='paid',canOrder=!manualPending&&available&&['unpaid','ordered'].includes(state);
   $('pro-unavailable').hidden=paid||canOrder||['ordering','revoked'].includes(state);
   $('growth-login').hidden=!canOrder||!!activeAccount();
   $('pro-order').hidden=!canOrder||!activeAccount();
@@ -51,7 +66,10 @@ async function exam(){
  function changeRegion(country){
   region=examPackRegion(country);const pack=EXAM_PACK_REGIONS[region],other=EXAM_PACK_REGIONS[region==='IN'?'US':'IN'];
   profile=language='all';expanded=false;
-  say('exam-contact-label',examContactLabel(region));
+  say('exam-access-subtitle',examAccessSubtitle(region));
+  const contact=form.elements.whatsapp;
+  contact.disabled=contact.closest('label').hidden=region!=='IN';
+  if(contact.disabled)contact.value='';
   say('exam-pro-subtitle',pack.subtitle);say('exam-price',examPackPrice(region).label);say('exam-pack-duration',pack.duration);say('pro-strict-label',pack.strictLabel);say('mock-region-label','Viewing: '+pack.label);say('mock-region-switch','Switch to '+other.label);
   $('exam-pro-free-link').href='/exam-typing-practice/?country='+region;
   fillFilters('mock-profiles',pack.profiles,'Exam filter');fillFilters('mock-languages',pack.modes,region==='IN'?'Language filter':'Practice mode filter');
@@ -66,7 +84,7 @@ async function exam(){
    const l=node('span',mockModeLabel(m,region)),duration=node('span',m.seconds/60+'m');l.className='mint-tag mint-sky';duration.className='mint-tag';meta.append(l,duration);
    const preview=node('a','Start Preview →');preview.className='btn';preview.href=mockPreviewHref(m);
    if(state==='paid'){const start=button('Start mock →',async()=>{if(busy)return;busy=true;try{const d=await api('exam/start',{mockId:m.id});attempt=d.id;run(d);$('pro-run').scrollIntoView({block:'start'});statusBadge('Timer is running. Submit the full attempt.','live');}catch(e){statusBadge(e.message);}finally{busy=false;}});start.classList.add('primary');actions.append(start);}
-   else {if(catalogForRegion(region).slice(0,3).some(x=>x.id===m.id))actions.append(preview);else {const locked=node('a','🔒 Unlock Pro Pack — '+examPackPrice(region).label);locked.className='btn mint-unlock';locked.href='#pro-panel';actions.append(locked);}}
+   else {if(catalogForRegion(region).slice(0,3).some(x=>x.id===m.id))actions.append(preview);else {const locked=button('🔒 Unlock Pro Pack — '+examPackPrice(region).label,openAccess);locked.classList.add('mint-unlock');locked.setAttribute('aria-haspopup','dialog');locked.setAttribute('aria-controls',dialog.id);actions.append(locked);}}
    row.append(info,meta,actions);return row;
   }));
  }

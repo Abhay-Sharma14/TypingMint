@@ -65,18 +65,29 @@ test('static default Exam Pro is global, free preview copy is truthful, and no I
  assert.match(main,/Standard Prose/);assert.match(main,/Alphanumeric Data/);
 });
 
-test('Exam Pro contact label follows the catalog and the invite promise stays product-specific',async()=>{
- const {examContactLabel,earlyAccessForm}=await import('../src/early-access.mjs');
+test('Exam Pro uses one regional dialog for hero and locked cards',async()=>{
+ const {examAccessSubtitle}=await import('../src/early-access.mjs');
  for(const country of ['US','GB','CA','GLOBAL',undefined,'IN']){
-  assert.equal(examContactLabel(examPackRegion(country)),country==='IN'?'WhatsApp (optional)':'Phone / Messaging (optional)');
+  const region=examPackRegion(country);
+  assert.equal(examAccessSubtitle(region),`Get instant notification and checkout access for all 25 ${region==='IN'?'India':'US'} simulations (${examPackPrice(region).label} one-time).`);
  }
  const html=read('dist/exam-pro/index.html');
- assert.ok(html.includes('id="exam-contact-label">Phone / Messaging (optional)</span>'));
- assert.ok(html.includes("Submit your email and we'll send your Early Access invite and secure checkout link within 24 hours."));
- assert.doesNotMatch(html,/Do not transfer money until/);
+ const dialog=html.match(/<dialog id="exam-access"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+ assert.ok(dialog);
+ assert.match(dialog,/Join Exam Pro Early Access/);
+ assert.match(dialog,/name="email"[^>]*required/);
+ assert.match(dialog,/label hidden>WhatsApp \(optional\)<input[^>]+disabled/);
+ assert.match(dialog,/Request Early Access/);
+ assert.doesNotMatch(html.replace(dialog,''),/data-early-access="exam_pack"|href="#early-access"|href="#pro-panel"/);
+ assert.match(html,/id="pro-unavailable"[^>]+aria-controls="exam-access"/);
+ assert.match(html,/mint-unlock[^>]+aria-controls="exam-access"/);
+});
+
+test('Other products keep their inline forms',async()=>{
+ const {earlyAccessForm}=await import('../src/early-access.mjs');
  for(const product of ['business','certificate']){
   const form=earlyAccessForm(product);
-  assert.match(form,/WhatsApp \(optional\)/);
-  assert.doesNotMatch(form,/exam-contact-label|Early Access invite/);
+  assert.ok(form.includes('data-early-access="'+product+'"'));
+  assert.doesNotMatch(form,/<dialog|Join Exam Pro Early Access/);
  }
 });

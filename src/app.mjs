@@ -116,6 +116,6 @@ if(['paid-certificate','certificate-verify'].includes(mode)){const {initCertific
 
 if((mode==='account'&&!callback)||mode==='challenge'){const {initAccountPage,initChallenge}=await import('./growth-ui.mjs');if(mode==='account')await initAccountPage();else initChallenge();}
 
-if(['exam-pro','business-portal','business-landing'].includes(mode)){const {initMonetize}=await import('./monetize-ui.mjs');await initMonetize(mode);}
-
 if(document.querySelector('[data-early-access]')){const {initEarlyAccess}=await import('./early-access.mjs');initEarlyAccess();}
+
+if(['exam-pro','business-portal','business-landing'].includes(mode)){const {initMonetize}=await import('./monetize-ui.mjs');await initMonetize(mode);}
