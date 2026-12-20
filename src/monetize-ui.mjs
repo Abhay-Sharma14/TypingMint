@@ -119,7 +119,10 @@ async function businessLanding(){
  $('biz-plans').classList.add('mint-grid-two');
  $('biz-plans').hidden=plan==='pro';
  $('biz-pro-active').hidden=plan!=='pro';
- if(plan==='pro')$('early-access').querySelector('h2').textContent='Contact Sales';
+ if(plan==='pro'){
+  $('business-access-title').textContent='Contact Sales';
+  $('business-access-helper').textContent='Tell us how we can help your organization.';
+ }
 }
 async function business(){const {initBusinessDashboard}=await import('./business-dashboard-ui.mjs');await initBusinessDashboard(api,activeAccount);}
 function certificateCTA(link,country){

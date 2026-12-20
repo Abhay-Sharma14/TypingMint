@@ -83,7 +83,12 @@ test('pilot quota bars, remaining slots and Pro hero reflect the current plan',(
  assert.doesNotMatch(dashboardKPIs(d),/remaining|<progress/);
  for(const route of ['dashboard/business','for-business']){
   const html=read('dist/'+route+'/index.html');
-  assert.match(html,/id="biz-upgrade" hidden/);
+  if(route==='dashboard/business')assert.match(html,/id="biz-upgrade" hidden/);
+  else {
+   assert.match(html,/id="biz-upgrade">/);
+   assert.match(html,/id="biz-plans">/);
+   assert.match(html,/aria-controls="business-access">Request Pro access →/);
+  }
   assert.match(html,/2 batches &(?:amp;)? 25 candidate invitations/);
   assert.doesNotMatch(html,/5 batches|50 invitations/);
  }

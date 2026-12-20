@@ -83,9 +83,9 @@ test('Exam Pro uses one regional dialog for hero and locked cards',async()=>{
  assert.match(html,/mint-unlock[^>]+aria-controls="exam-access"/);
 });
 
-test('Other products keep their inline forms',async()=>{
+test('Certificate keeps its inline form',async()=>{
  const {earlyAccessForm}=await import('../src/early-access.mjs');
- for(const product of ['business','certificate']){
+ for(const product of ['certificate']){
   const form=earlyAccessForm(product);
   assert.ok(form.includes('data-early-access="'+product+'"'));
   assert.doesNotMatch(form,/<dialog|Join Exam Pro Early Access/);

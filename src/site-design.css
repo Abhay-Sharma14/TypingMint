@@ -1426,10 +1426,10 @@ body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>m
 .mint-how .mint-pilot-link{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:#047857;text-decoration:none}
 .mint-how .mint-pilot-link:is(:hover,:focus-visible){text-decoration:underline}
 body[data-theme=dark] .mint-how .mint-pilot-link{color:#6ee7b7}
-#business-captcha{min-height:76px;width:100%;overflow:visible;margin-bottom:16px}
+#business-captcha{min-height:76px;width:100%;overflow:visible;margin-bottom:12px}
 [data-early-access=business]{grid-template-columns:minmax(0,1fr);overflow:visible}
 [data-early-access=business] [role=status]:empty{display:none}
-body[data-mode=business-landing] #early-access>.mint-note{margin:12px 0 0}
+body[data-mode=business-landing] .mint-growth-page>.mint-note:last-child{margin:0}
 .mint-practice-links{margin:0}
 @media(max-width:540px){.mint-business-highlights{justify-content:flex-start;gap:6px}.mint-business-highlights>span{font-size:12px;padding:5px 9px}}
 
@@ -1437,23 +1437,34 @@ body[data-mode=business-landing] #early-access>.mint-note{margin:12px 0 0}
 body[data-mode=business-portal]{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body[data-mode=business-portal]>main{box-sizing:border-box;width:100%;max-width:64rem;margin:0 auto;padding:24px 16px 2.5rem;flex:1 1 0%;min-height:0}
 @media(min-width:640px){body[data-mode=business-portal]>main{padding-inline:24px}}
-body[data-mode=business-landing]>main{flex:1 1 0%}
+body[data-mode=business-landing]>main{flex:1 1 0%;padding-bottom:16px}
 body[data-mode=exam-pro]>main{flex:1 1 0%;padding-bottom:16px}
-body[data-mode=exam-pro]>footer{margin:auto 0 0;padding-bottom:0}
+body:is([data-mode=exam-pro],[data-mode=business-landing])>footer{margin:auto 0 0;padding-bottom:0}
 body[data-mode=exam-pro] .mint-growth-page>.mint-note:last-child{margin:0}
-#exam-access{margin:auto;padding:clamp(16px,4vw,26px)}
-#exam-access::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
-body:has(#exam-access[open]){overflow:hidden}
-#exam-access .biz-dialog-head h2{font-size:1.3rem;line-height:1.3}
-#exam-access .biz-dialog-head button{font-size:1.4rem;min-width:40px;padding:0}
-#exam-access-subtitle{margin:0 0 18px;color:var(--muted);line-height:1.5}
-#exam-access form{gap:14px}
-#exam-access .field{box-sizing:border-box;min-width:0;font-size:16px}
-#exam-access textarea{resize:vertical;min-height:80px}
-#exam-access [role=status]{margin:0}
-#exam-access-success{text-align:center}
-#exam-access-success button{margin-top:16px}
+:is(#exam-access,#business-access){margin:auto;padding:clamp(16px,4vw,26px)}
+:is(#exam-access,#business-access)::backdrop{background:rgb(10 34 27 / 48%);backdrop-filter:blur(5px)}
+body:has(:is(#exam-access,#business-access)[open]){overflow:hidden}
+:is(#exam-access,#business-access) .biz-dialog-head h2{font-size:1.3rem;line-height:1.3}
+:is(#exam-access,#business-access) .biz-dialog-head button{font-size:1.4rem;min-width:40px;padding:0}
+:is(#exam-access-subtitle,#business-access-subtitle){margin:0 0 18px;color:var(--muted);line-height:1.5}
+:is(#exam-access,#business-access) form{gap:14px}
+:is(#exam-access,#business-access) .field{box-sizing:border-box;min-width:0;font-size:16px}
+:is(#exam-access,#business-access) textarea{resize:vertical;min-height:80px}
+:is(#exam-access,#business-access) [role=status]{margin:0}
+:is(#exam-access-success,#business-access-success){text-align:center}
+:is(#exam-access-success,#business-access-success) button{margin-top:16px}
 #exam-access:has(#exam-access-success:not([hidden])) #exam-access-subtitle{display:none}
+#business-access{background-image:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa,#fb923c);background-size:100% 4px;background-repeat:no-repeat;max-height:calc(100dvh - 24px)}
+#business-access .biz-dialog-head{align-items:flex-start}
+#business-access .biz-dialog-head h2{margin-top:8px}
+#business-access .mint-tag{background:#f5efff;border-color:#e9ddfd;color:#56378c}
+body[data-theme=dark] #business-access .mint-tag{background:#302842;border-color:#514064;color:#e4d4ff}
+#business-access .business-lead-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#business-access textarea{min-height:64px}
+#business-access form{gap:10px}
+#business-access .mint-note{margin:0;font-size:12px;text-align:center}
+#business-access:has(#business-access-success:not([hidden])) #business-access-subtitle{display:none}
+@media(max-width:480px){#business-access .business-lead-pair{grid-template-columns:minmax(0,1fr)}}
 [data-early-access=exam_pack] [role=status]:empty{display:none}
 body:is([data-mode=business-portal],[data-mode=business-landing])>footer{margin:auto 0 0;flex:0 0 auto}
 .biz-dashboard{gap:18px}.biz-hero{padding:24px}.biz-crumb{display:inline-block;color:#047857;font-size:13px;font-weight:700;margin-bottom:13px}.biz-hero-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}.biz-hero-layout p{font-size:15px;color:#475569;margin-bottom:14px;max-width:540px}.biz-hero-layout h1{font-size:clamp(27px,3.4vw,39px)}.biz-hero-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:310px}.biz-hero-actions .btn{font-size:13px;min-height:38px;white-space:normal;text-align:center}.biz-hero-actions .btn:not(.primary):not(.biz-pro-button){background:var(--paper);border-color:var(--border);color:var(--text)}.biz-hero .mint-status{margin:0}
