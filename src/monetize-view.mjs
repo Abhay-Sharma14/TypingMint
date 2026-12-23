@@ -16,7 +16,74 @@ export const examProPage=`<div class="mint-growth-page"><section class="mint-gro
 ${examFilters('mock-profiles',EXAM_PACK_REGIONS.US.profiles,'Exam filter')}${examFilters('mock-languages',EXAM_PACK_REGIONS.US.modes,'Practice mode filter')}<div id="pro-mocks" class="mint-grid mint-mock-grid">${initialMocks}</div><div class="mint-catalog-more"><button type="button" class="btn mint-outline" id="mock-toggle" aria-controls="pro-mocks" aria-expanded="false" hidden>View All 25 Mocks ↓</button></div><p id="mock-empty" class="mint-empty" hidden>No mocks match those filters. Try another language or exam.</p></section>
 <section id="pro-history-wrap" class="panel mint-bento" hidden><h2>My mock results</h2><div id="pro-history" class="growth-history"></div></section><label class="mint-note"><input type="checkbox" id="pro-strict"> <span id="pro-strict-label">Strict Practice Mode</span> · Locked timer, no corrections until finish</label>${timer}<p class="mint-note">Independent practice simulations, not official recruitment tests or previous-year papers. Official marking rules and qualifying ranks may differ.</p></div>${examAccessDialog}`;
 export const examProPolicy=`<section class="hero tool-heading"><h1>Exam Pro purchase policy</h1><p>Free government exam practice remains available.</p></section>`+panel('pro-policy','<h2>What is included</h2><p>One-time ₹99 INR base price in India (international price $4.99 USD, subject to regional checkout availability) for access to 25 original timed practice simulations per catalog (India and US); applicable taxes and final price are shown at checkout. No recurring charge. Lifetime access means repeat access to this pack while TypingMint offers it and your account and purchase remain active; refunds revoke access. Purchase is optional. Not affiliated with a government recruitment authority. Scores are practice metrics, not official results.</p><h2>Delivery and support</h2><p>Sign in to your free account and return after payment. Access is unlocked only after payment-provider confirmation. If payment has been made but access is unavailable, do not pay again; contact <a href="/contact/">support</a>. Verified duplicate payments, unresolved delivery failures and applicable consumer remedies are handled through support. A full refund revokes pack access. Local free practice remains available. Deleting your free account removes access and practice history; payment records may be retained for reconciliation and applicable obligations.</p><p><a href="/exam-pro/">Return to Exam Pro</a> · <a href="/privacy/">Privacy notice</a></p>');
-export const businessLanding=`<div class="mint-growth-page"><section class="mint-growth-hero"><h1>TypingMint for Business 🏢</h1><span class="mint-status mint-status-live" id="biz-pro-active" hidden>Pro Plan Active</span><p>Give coaching institutes and hiring teams a simpler way to assess typing skills across 24+ supported languages.</p><div class="mint-actions"><a class="btn primary" href="/dashboard/business/">Open Pilot Portal →</a><button type="button" class="btn mint-outline" aria-haspopup="dialog" aria-controls="business-access">Contact Sales / Demo</button></div></section><div class="mint-business-highlights" aria-label="Pilot highlights"><span>✓ 24+ Languages</span><span>✓ Zero Candidate Sign-Up</span><span>✓ Instant CSV Export</span></div><div class="mint-grid mint-grid-two"><article class="mint-bento mint-sky"><h2>Student Batches</h2><p class="mint-card-subtitle">Coaching institutes</p><ul class="mint-checklist"><li>Generate reusable batch or private individual invite links</li><li>Assign timed typing drills</li><li>Track scores across student batches</li></ul></article><article class="mint-bento mint-purple"><h2>Candidate Screening</h2><p class="mint-card-subtitle">Hiring teams</p><ul class="mint-checklist"><li>Configure WPM and accuracy thresholds</li><li>Use shared prompts for consistent assessment</li><li>Export candidate results to CSV</li></ul></article></div><section class="mint-bento mint-how"><h2>How it works</h2><div class="mint-grid mint-grid-three"><article class="mint-step mint-emerald"><span>01</span><h3>Create Free Pilot Account</h3><p>Set up your organization.</p></article><article class="mint-step mint-sky"><span>02</span><h3>Set Language &amp; Thresholds</h3><p>Choose duration and review targets.</p></article><article class="mint-step mint-purple"><span>03</span><h3>Send Invites &amp; Export Results</h3><p>Share links and review scores.</p></article></div><a href="/dashboard/business/" class="mint-pilot-link">Open Pilot Portal →</a></section><section class="mint-grid mint-grid-two" id="biz-plans"><article class="mint-bento mint-emerald"><h2>Free Pilot</h2><p>Up to ${pilotAllowance}</p><a class="btn primary" href="/dashboard/business/">Start Free Pilot →</a></article><article class="mint-bento mint-purple" id="biz-upgrade"><h2>Institute / Team Pro</h2><strong data-institute-price>${institutePrice('US').label}</strong><p>Unlimited batches, up to ${proAllowance}, reusable links, CSV export, and priority support after activation.</p><button type="button" class="btn" aria-haspopup="dialog" aria-controls="business-access">Request Pro access →</button></article></section><p class="mint-note">Free Pilot includes up to ${pilotAllowance} per organization. Unproctored scores support human review; they do not verify identity or establish official employment qualifications.</p></div>${businessAccessDialog}`;
+const pilotCTA='Start Free Pilot (No Card Required) →';
+export const businessLanding=`<div class="mint-growth-page business-landing">
+<section class="mint-growth-hero business-landing-hero">
+ <h1>TypingMint for Business 🏢</h1>
+ <span class="mint-status mint-status-live" id="biz-pro-active" hidden>Pro Plan Active</span>
+ <p><strong>Built for Coaching Institutes &amp; Training Centers.</strong> Run multilingual typing assessments, manage student batches and track progress. Hiring teams can screen candidates, too.</p>
+ <div class="mint-actions business-start-actions">
+  <a class="btn primary" href="/dashboard/business/">${pilotCTA}</a>
+  <a class="business-login-link" href="/account/?purpose=business#cloud-sync">Institute Login →</a>
+ </div>
+ <p class="business-setup-note">Setup in 2 minutes · Works on mobile &amp; desktop · Zero student sign-up</p>
+ <div class="mint-actions business-sales-actions">
+  <button type="button" class="btn mint-outline" aria-haspopup="dialog" aria-controls="business-access">Contact Sales / Demo</button>
+  <a class="btn mint-outline business-whatsapp" id="business-sales-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Chat on WhatsApp →</a>
+ </div>
+ <p class="business-response-note" id="business-sales-response" hidden>Usually replies within 2–4 working hours on WhatsApp</p>
+</section>
+<div class="mint-grid mint-grid-two business-audience">
+ <article class="mint-bento mint-sky">
+  <h2>Student Batches</h2><p class="mint-card-subtitle">Coaching Institutes &amp; Training Centers</p>
+  <p class="business-presets"><strong>SSC CGL DEST, SSC CHSL, RRB NTPC, MP CPCT, State Clerk</strong> — English, Hindi &amp; more (24+ supported languages for general typing; preset languages vary).</p>
+  <ul class="mint-checklist"><li>Share reusable batch or private individual invite links</li><li>Assign timed exam practice and set review targets</li><li>Track scores across student batches</li></ul>
+ </article>
+ <article class="mint-bento mint-purple">
+  <h2>Candidate Screening</h2><p class="mint-card-subtitle">Hiring Teams</p>
+  <ul class="mint-checklist"><li>Configure WPM and accuracy thresholds</li><li>Use shared prompts for consistent assessment</li><li>Review candidate results and export to CSV</li></ul>
+ </article>
+</div>
+<section class="mint-bento mint-how">
+ <h2>How it works</h2>
+ <div class="mint-grid mint-grid-three">
+  <article class="mint-step mint-emerald"><span>01</span><h3>Create your free pilot</h3><p>Sign in and set up your organization.</p></article>
+  <article class="mint-step mint-sky"><span>02</span><h3>Choose a preset &amp; targets</h3><p>Select the exam, language, duration and review thresholds.</p></article>
+  <article class="mint-step mint-purple"><span>03</span><h3>Invite students &amp; review</h3><p>Share a link; scores appear in your dashboard.</p></article>
+ </div>
+ <a href="/dashboard/business/" class="btn primary mint-pilot-cta">${pilotCTA}</a>
+</section>
+<section class="panel mint-bento business-dashboard-preview">
+ <h2>What you get in dashboard</h2>
+ <ul class="mint-checklist business-preview-grid">
+  <li>Net WPM</li><li>Accuracy</li><li>Errors</li>
+  <li>Threshold review (Pass / Needs Review / Below threshold)</li>
+  <li>Student name / Roll No</li><li>Instant CSV export</li>
+ </ul>
+</section>
+<section class="mint-grid mint-grid-two" id="biz-plans">
+ <article class="mint-bento mint-emerald business-plan-card">
+  <h2>Free Pilot</h2><ul class="mint-checklist">
+   <li><strong>Up to ${pilotAllowance}</strong></li>
+   <li>Basic individual and reusable invite links</li>
+   <li>Basic score view and instant CSV export</li>
+   <li>Exam presets and configurable WPM/accuracy thresholds</li>
+  </ul><a class="btn primary" href="/dashboard/business/">${pilotCTA}</a>
+ </article>
+ <article class="mint-bento mint-purple business-plan-card" id="biz-upgrade">
+  <h2>Institute / Team Pro</h2>
+  <strong class="business-plan-price" data-institute-price>${institutePrice('US').label}</strong>
+  <ul class="mint-checklist">
+   <li>Everything in Free Pilot</li>
+   <li><strong>Unlimited batches</strong></li>
+   <li><strong>Up to ${proAllowance}</strong></li>
+   <li>Compare results across more batches and review your institute's assessment history</li>
+   <li id="business-pro-support">Priority support &amp; onboarding</li>
+  </ul><button type="button" class="btn" aria-haspopup="dialog" aria-controls="business-access">Request Pro access →</button>
+ </article>
+</section>
+<p class="mint-note business-pilot-fineprint">No credit card required for pilot · Invitations expire after 7 days · Unproctored scores support human review only.</p>
+</div>${businessAccessDialog}`;
 export {businessDashboardPage as businessPortal} from './business-dashboard-view.mjs';
 export const candidatePage=`<div class="mint-growth-page invite-page">
 <section class="mint-growth-hero">

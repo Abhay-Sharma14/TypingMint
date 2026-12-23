@@ -2,6 +2,7 @@ import {examAccessSubtitle} from './early-access.mjs';
 import {downloadExamReport} from './exam-report.mjs';
 import {examPackPrice,priceFor,institutePrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
+import {businessUpgrade} from './business-commerce.mjs';
 import {allMockCatalog,mockCatalogPage,mockPreviewHref,mockModeLabel,EXAM_PACK_REGIONS,examPackRegion,catalogForRegion} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
@@ -112,17 +113,32 @@ async function exam(){
  const args=new URLSearchParams(location.search),ref=args.get('payment_id');if(ref){history.replaceState(null,'',location.pathname);try{await api('exam/reconcile',{paymentId:ref})}catch{statusBadge('Payment confirmation pending. Refresh before paying again.');}}
  await refresh();
 }
+export function renderBusinessSales(commerce,root=document){
+ const link=root.getElementById('business-sales-whatsapp');
+ if(!link)return;
+ const response=root.getElementById('business-sales-response'),support=root.getElementById('business-pro-support');
+ const {whatsapp}=businessUpgrade(null,commerce);
+ link.hidden=!whatsapp;
+ if(whatsapp)link.href=whatsapp;else link.removeAttribute('href');
+ if(response)response.hidden=!whatsapp;
+ if(support)support.textContent=whatsapp?'Priority WhatsApp support & onboarding':'Priority support & onboarding';
+}
 async function businessLanding(){
- if(!activeAccount())return;
- const {plan}=await api('business/plan');
- $('biz-upgrade').hidden=plan==='pro';
- $('biz-plans').classList.add('mint-grid-two');
- $('biz-plans').hidden=plan==='pro';
- $('biz-pro-active').hidden=plan!=='pro';
- if(plan==='pro'){
-  $('business-access-title').textContent='Contact Sales';
-  $('business-access-helper').textContent='Tell us how we can help your organization.';
- }
+ // The sales CTA is available to visitors without a practice account, but only with a configured number.
+ const configTask=$('business-sales-whatsapp')?api('config').then(config=>renderBusinessSales(config.businessCommerce)).catch(()=>renderBusinessSales(null)):Promise.resolve();
+ if(!activeAccount())return configTask;
+ try{
+  const {plan}=await api('business/plan');
+  $('biz-upgrade').hidden=plan==='pro';
+  $('biz-plans').classList.add('mint-grid-two');
+  $('biz-plans').hidden=plan==='pro';
+  $('biz-pro-active').hidden=plan!=='pro';
+  if(plan==='pro'){
+   $('business-access-title').textContent='Contact Sales';
+   $('business-access-helper').textContent='Tell us how we can help your organization.';
+  }
+ }catch{}
+ await configTask;
 }
 async function business(){const {initBusinessDashboard}=await import('./business-dashboard-ui.mjs');await initBusinessDashboard(api,activeAccount);}
 function certificateCTA(link,country){

@@ -9,8 +9,8 @@ function secureLink(value,hosts){
   return url.protocol==='https:'&&hosts.has(url.hostname)&&!url.username&&!url.password&&!url.port&&url.pathname!=='/'?url.href:null;
  }catch{return null;}
 }
-export function businessCommerceConfig(env){
- const live=env.CERTIFICATE_MODE==='live';
+export function businessCommerceConfig(env,checkoutEnabled=true){
+ const live=checkoutEnabled&&env.CERTIFICATE_MODE==='live';
  const number=String(env.BUSINESS_WHATSAPP_NUMBER||'').trim().replace(/^\+/,'');
  return {
   checkoutIN:live?secureLink(env.BUSINESS_CHECKOUT_IN_URL,razorpayHosts):null,
@@ -21,6 +21,7 @@ export function businessCommerceConfig(env){
 export function businessUpgrade(country,commerce={}){
  const {region,label}=institutePrice(country);
  const checkout=region==='IN'?secureLink(commerce?.checkoutIN,razorpayHosts):secureLink(commerce?.checkoutGlobal,globalHosts);
- const whatsapp=secureLink(commerce?.whatsapp,new Set(['wa.me']));
+ const candidateWhatsApp=secureLink(commerce?.whatsapp,new Set(['wa.me']));
+ const whatsapp=candidateWhatsApp&&/^\/[1-9][0-9]{7,14}\/?$/.test(new URL(candidateWhatsApp).pathname)?candidateWhatsApp:null;
  return {label,region,checkout,whatsapp,cta:checkout?'Upgrade — Pay '+label+(region==='IN'?' (UPI/Razorpay)':''):'Upgrade — '+label};
 }

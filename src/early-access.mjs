@@ -1,7 +1,7 @@
 import {mountTurnstile} from './turnstile.mjs';
 
 import {examPackPrice,institutePrice} from './pricing.mjs';
-import {proAllowance} from './plans.mjs';
+import {proUpgradeSummary} from './plans.mjs';
 
 export function examAccessSubtitle(region){
  return `Get instant notification and checkout access for all 25 ${region==='IN'?'India':'US'} simulations (${examPackPrice(region).label} one-time).`;
@@ -24,7 +24,7 @@ export const examAccessDialog=`<dialog id="exam-access" class="biz-dialog" aria-
 export const businessAccessDialog=`<dialog id="business-access" class="biz-dialog" aria-labelledby="business-access-title" aria-describedby="business-access-subtitle">
  <div class="biz-dialog-head"><div><span class="mint-tag mint-purple">INSTITUTE / TEAM PRO</span><h2 id="business-access-title">Request Pro Access</h2></div>
  <button class="btn" type="button" aria-label="Close" data-close>×</button></div>
- <p id="business-access-subtitle">Unlimited batches, up to ${proAllowance}, reusable links, CSV export, and priority support (<span data-institute-price>${institutePrice('US').label}</span>).</p>
+ <p id="business-access-subtitle">Institute Pro includes ${proUpgradeSummary} (<span data-institute-price>${institutePrice('US').label}</span>).</p>
  <form class="biz-form" method="dialog" data-early-access="business">
  <input type="hidden" name="region" id="business-region" value="GLOBAL">
  <div class="biz-form-pair business-lead-pair">
@@ -36,7 +36,7 @@ export const businessAccessDialog=`<dialog id="business-access" class="biz-dialo
  <div id="business-captcha"></div>
  <p role="status" id="business-lead-status"></p>
  <button type="submit" class="btn primary" disabled>Request Pro Access →</button>
- <p class="mint-note" id="business-access-helper">We'll email your instant activation link and secure checkout details.</p>
+ <p class="mint-note" id="business-access-helper">We'll email secure checkout and onboarding details after reviewing your request.</p>
  </form>
  <div id="business-access-success" hidden><p role="status">✓ Request received. We will email you with activation and secure checkout instructions.</p>
  <button class="btn primary" type="button" data-close>Done</button></div>

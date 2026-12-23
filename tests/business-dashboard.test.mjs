@@ -246,11 +246,11 @@ test('candidate identity, threshold comparisons and averages use completed resul
 test('Pro copy, danger zone and candidate form are shipped consistently',()=>{
  const html=read('dist/dashboard/business/index.html');
  const upsell=html.match(/<section class="biz-upgrade"[\s\S]*?<\/section>/)[0];
- assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, reusable links, CSV export, and priority support \(₹999\/month India, \$19\/month Global\)/);
+ assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, and priority support\/onboarding \(₹999\/month India, \$19\/month Global\)/);
  assert.equal((upsell.match(/priority support/g)||[]).length,1);
  assert.match(upsell,/id="biz-pay"/);assert.match(upsell,/id="biz-whatsapp"/);
  assert.match(html,/<section id="biz-live-tools" class="biz-danger-zone"[^>]*hidden><div><h2[^>]*>Danger zone/);
- assert.match(read('dist/for-business/index.html'),/up to 1,000 invitations\/month/);
+ assert.match(read('dist/for-business/index.html'),/Up to 1,000 invitations\/month/);
  assert.match(read('dist/assessment/index.html'),/Student Name \/ Roll No<input[^>]*required/);
  assert.ok(read('dist/business-commerce.mjs'));
  assert.match(read('dist/privacy/index.html'),/candidate|Candidates provide a student name or roll number/);

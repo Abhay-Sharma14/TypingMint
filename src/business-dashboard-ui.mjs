@@ -1,6 +1,6 @@
 import {signOut} from './account-client.mjs';
 import {businessUpgrade} from './business-commerce.mjs';
-import {proAllowance} from './plans.mjs';
+import {proUpgradeSummary} from './plans.mjs';
 import {businessLanguages} from './monetize-core.mjs';
 import {reviewLabel,thresholdValues,completedResult,businessCSV,escapeDashboard as e,candidateStatus,candidateReferences,pilotLimits,invitationQuota,quotaWarning,BUSINESS_PAGE_SIZE} from './business-dashboard-core.mjs';
 import {dashboardTitle,maskOwnerEmail,dashboardHeading,dashboardQuota,dashboardKPIs,dashboardBatches,dashboardRows,dashboardBatchOptions} from './business-dashboard-view.mjs';
@@ -69,7 +69,7 @@ export async function initBusinessDashboard(api,activeAccount){
   if(demo||data.organization?.plan==='pro')return;
   const offer=businessUpgrade(country,commerce);
   if(!offer.checkout)return openUpgrade();
-  open('Upgrade to Institute Pro',`<p><strong>${e(offer.label)}</strong> — unlimited batches, up to ${proAllowance}, reusable links, CSV export, and priority support.</p><p>Confirm recurring price and terms with the secure payment provider. Access is activated after payment verification. If you already paid, contact support instead of paying again.</p><a class="btn primary" href="${e(offer.checkout)}" target="_blank" rel="noopener noreferrer">Continue to secure checkout →</a>`);
+  open('Upgrade to Institute Pro',`<p><strong>${e(offer.label)}</strong> — ${proUpgradeSummary}.</p><p>Confirm recurring price and terms with the secure payment provider. Access is activated after payment verification. If you already paid, contact support instead of paying again.</p><a class="btn primary" href="${e(offer.checkout)}" target="_blank" rel="noopener noreferrer">Continue to secure checkout →</a>`);
  }
  function createBatch(){
   if(!requirePilot())return;if(!data.organization)return setup();

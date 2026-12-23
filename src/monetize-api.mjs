@@ -69,7 +69,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),businessCommerce:businessReady(e)?businessCommerceConfig(e):null,leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
+ if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/razorpay-webhook'){

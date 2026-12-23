@@ -1694,3 +1694,31 @@ body[data-theme=dark] .biz-below{background:#4c1522;border-color:#9f1239;color:#
 body[data-theme=dark] .biz-danger-zone{background:#2d1721;border-color:#783046;color:#fecdd3}
 body[data-theme=dark] .biz-danger-zone .biz-danger-button{background:#431b2b;border-color:#9f1239;color:#fecdd3}
 @media(max-width:860px){.biz-upgrade-actions{flex:none;width:100%}.biz-upgrade-actions #biz-checkout-note{text-align:center}}
+
+
+/* Business landing conversion and plan clarity. */
+.business-landing .business-start-actions .btn,.business-landing .mint-pilot-cta,.business-landing .business-plan-card .btn{white-space:normal;text-align:center;text-decoration:none}
+.business-start-actions{gap:10px 16px}
+.business-login-link{display:inline-flex;align-items:center;font-size:14px;font-weight:650;color:#047857;text-decoration:none;min-height:40px}
+.business-login-link:is(:hover,:focus-visible){text-decoration:underline}
+.business-landing-hero>p.business-setup-note,.business-landing-hero>p.business-response-note{font-size:12px;line-height:1.5;color:#475569;margin:8px 0 0;max-width:none}
+.business-landing-hero .business-sales-actions{margin-top:16px;gap:8px}
+.business-sales-actions .btn{font-size:13px;min-height:38px;white-space:normal;text-decoration:none}
+.business-whatsapp{border-color:#059669;background:#ecfdf5;color:#047857}
+.business-whatsapp:is(:hover,:focus-visible){background:#d1fae5;color:#065f46}
+body[data-theme=dark] .business-login-link{color:#6ee7b7}
+body[data-theme=dark] .business-landing-hero>p.business-setup-note,body[data-theme=dark] .business-landing-hero>p.business-response-note{color:#cbd5e1}
+body[data-theme=dark] .business-whatsapp{background:#183d31;color:#6ee7b7;border-color:#285c47}
+.business-audience .business-presets{font-size:14px;line-height:1.5;margin:0 0 14px}
+.business-landing .mint-pilot-cta{margin-top:16px}
+.business-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.business-preview-grid>li{align-self:start}
+.business-plan-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px}
+.business-plan-card h2{margin:0}
+.business-plan-card .mint-checklist{flex:1}
+.business-plan-card .btn{margin-top:4px;min-height:42px}
+.business-plan-price{font-size:27px;font-weight:800;letter-spacing:-.5px}
+.business-pilot-fineprint{text-align:center}
+@media(min-width:768px){.business-audience{grid-template-columns:1.15fr 1fr}.business-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.business-start-actions .btn{flex:1 1 100%}.business-start-actions .business-login-link{min-height:34px}.business-plan-card .btn,.business-landing .mint-pilot-cta{width:100%}.business-pilot-fineprint{text-align:left}}
+@media(max-width:360px){.business-preview-grid{grid-template-columns:minmax(0,1fr)}}
