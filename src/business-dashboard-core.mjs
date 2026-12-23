@@ -1,5 +1,6 @@
 import {csvCell} from './monetize-core.mjs';
-export {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './plans.mjs';
+import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './plans.mjs';
+export {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT};
 export const BUSINESS_PAGE_SIZE=8;
 export const escapeDashboard=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function demoBusiness(){
@@ -20,6 +21,25 @@ export function summarizeBusiness(data,batchId){
 }
 export const displayAverage=(value,suffix)=>value===null?'—':value.toFixed(1)+suffix;
 export function candidateStatus(i,now=Date.now()){return i.result?'Completed':i.expires_at<=now?'Expired / revoked':i.started_at?'In progress':'Pending';}
+// Label duplicates consistently across sorting, filtering and pagination, without changing stored references.
+export function candidateReferences(invites){
+ const groups=new Map(),labels=new Map();
+ for(const invite of invites){
+  const key=String(invite.label??'').trim().toLowerCase();
+  const group=groups.get(key)||[];group.push(invite);groups.set(key,group);
+ }
+ for(const group of groups.values()){
+  group.sort((a,b)=>(a.created_at??0)-(b.created_at??0)||String(a.id??'').localeCompare(String(b.id??'')));
+  group.forEach((invite,index)=>labels.set(invite,group.length>1?invite.label+' · Attempt '+(index+1):invite.label));
+ }
+ return labels;
+}
+export function pilotLimits(data){
+ const free=!!data.organization&&data.organization.plan!=='pro';
+ const batchLimit=free&&data.batches.length>=PILOT_BATCH_LIMIT;
+ const usage=free?Math.max(data.batches.length/PILOT_BATCH_LIMIT,data.invites.length/PILOT_INVITE_LIMIT):0;
+ return {free,batchLimit,usage};
+}
 export function filterCandidates(data,{query='',batch='all'}={}){
  const q=String(query).trim().toLowerCase(),byId=new Map(data.batches.map(b=>[b.id,b.title]));
  return data.invites.filter(i=>(batch==='all'||i.batch_id===batch)&&(!q||[i.label,byId.get(i.batch_id)].some(v=>String(v??'').toLowerCase().includes(q))));
@@ -27,7 +47,7 @@ export function filterCandidates(data,{query='',batch='all'}={}){
 export function businessCSV(data,demo=false){
  const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review'];
  if(demo)headers.unshift('Data source');
- const rows=[headers];
- for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[i.label,b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b)];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
+ const rows=[headers],labels=candidateReferences(data.invites);
+ for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[labels.get(i),b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b)];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }

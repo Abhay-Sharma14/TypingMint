@@ -45,8 +45,8 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  assert.equal((await post('business/revoke',{inviteId:invite.id},b)).status,404);
  assert.deepEqual((await (await post('business/dashboard',{},b)).json()).invites,[]);
  assert.equal((await post('business/candidate/start',{token:invite.token})).status,400);
- const start=await (await post('business/candidate/start',{token:invite.token,consent:true})).json();assert.ok(start.prompt);
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc'})).status,422);
+ const start=await (await post('business/candidate/start',{token:invite.token,consent:true})).json();assert.ok(start.prompt);
  db.prepare('UPDATE business_invites SET deadline=? WHERE id=?').run(Date.now()-1,invite.id);
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc',assisted:true})).status,422);
  const result=await (await post('business/candidate/finish',{token:invite.token,typed:graphemes(start.prompt).slice(0,12).join('')})).json();assert.equal(result.result.accuracy,100);
@@ -233,5 +233,58 @@ test('pilot quotas combine direct and public invites across batches and lift for
   const dashboard=await (await post('business/dashboard',{},a)).json();
   assert.equal(dashboard.invites.length,27);
   assert.equal(dashboard.batches.length,3);
+ }finally{db.close();}
+});
+
+test('pending invite copy is owner-only, preserves quota, and requires explicit legacy replacement',async()=>{
+ const {db,env,account,post}=fixture();try{
+ const a=await account('a'),b=await account('b');
+ for(const owner of [a,b])assert.equal((await post('business/create',{name:'Institute',kind:'institute',terms:true},owner)).status,200);
+ const batch=await (await post('business/batch',{title:'Batch',language:'en',seconds:60,minWpm:20,minAccuracy:90,publicEnabled:true},a)).json();
+ const make=async label=>(await post('business/invite',{batchId:batch.id,label},a)).json();
+ const legacy=await make('Candidate 123f90d0');
+ const copy=(id,input={},owner=a)=>post('business/invite-link',{inviteId:id,...input},owner);
+ assert.equal((await copy(legacy.id,{},null)).status,401);
+ assert.equal((await copy(legacy.id,{knownToken:legacy.token},b)).status,404);
+ assert.equal((await copy(legacy.id,{replace:true},b)).status,404);
+ assert.deepEqual(await (await copy(legacy.id)).json(),{replacementRequired:true});
+ assert.equal((await (await copy(legacy.id,{knownToken:legacy.token})).json()).link,legacy.link);
+ const randomLegacy=await make('Random legacy');
+ const randomReplacement=await (await copy(randomLegacy.id,{replace:true})).json();
+ assert.notEqual(randomReplacement.link,randomLegacy.link);
+ assert.equal((await copy(randomLegacy.id,{knownToken:randomReplacement.token})).status,200);
+ assert.equal((await post('business/candidate/info',{token:randomLegacy.token})).status,404);
+ assert.equal((await post('business/candidate/start',{token:randomReplacement.token,consent:true})).status,200);
+ // Earlier user-requested early submit stays supported once the assessment has started.
+ assert.equal((await post('business/candidate/finish',{token:randomReplacement.token,typed:'abc'})).status,200);
+ const before=db.prepare('SELECT expires_at,created_at,token_hash FROM business_invites WHERE id=?').get(legacy.id);
+ assert.equal(before.token_hash,await digest(legacy.token));
+ // Enable recoverable future links without storing raw tokens.
+ env.BUSINESS_INVITE_SECRET='a-test-only-random-secret-at-least-32-characters';
+ const future=await make('Candidate 123f90d0');
+ assert.equal((await (await copy(future.id)).json()).link,future.link);
+ assert.equal((await (await copy(future.id,{replace:true})).json()).link,future.link);
+ const dashboard=await (await post('business/dashboard',{},a)).json();
+ assert.equal(dashboard.invites.length,3);
+ assert.ok(dashboard.invites.every(i=>i.created_at&&!Object.hasOwn(i,'token_hash')&&!Object.hasOwn(i,'token')));
+ const replacement=await (await copy(legacy.id,{replace:true})).json();
+ assert.notEqual(replacement.link,legacy.link);
+ assert.equal((await (await copy(legacy.id)).json()).link,replacement.link);
+ const after=db.prepare('SELECT expires_at,created_at,token_hash FROM business_invites WHERE id=?').get(legacy.id);
+ assert.equal(after.expires_at,before.expires_at);assert.equal(after.created_at,before.created_at);
+ assert.equal(after.token_hash,await digest(replacement.token));
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM business_invites').get().n,3);
+ assert.equal((await post('business/candidate/info',{token:legacy.token})).status,404);
+ assert.equal((await post('business/candidate/info',{token:replacement.token})).status,200);
+ assert.equal((await post('business/candidate/start',{token:replacement.token,consent:true})).status,200);
+ assert.equal((await copy(legacy.id,{replace:true})).status,404);
+ assert.equal((await post('business/revoke',{inviteId:future.id},a)).status,200);
+ assert.equal((await copy(future.id,{replace:true})).status,404);
+ const expired=await make('Expired');
+ db.prepare('UPDATE business_invites SET expires_at=? WHERE id=?').run(Date.now()-1,expired.id);
+ assert.equal((await copy(expired.id,{replace:true})).status,404);
+ const pub=await (await post('business/public/join',{batchId:batch.id,name:'Public candidate',consent:true})).json();
+ const pubId=db.prepare("SELECT id FROM business_invites WHERE label='Public candidate'").get().id;
+ assert.equal((await (await copy(pubId)).json()).link,pub.link);
  }finally{db.close();}
 });

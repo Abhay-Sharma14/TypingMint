@@ -84,3 +84,6 @@ Original lightweight SVG keyboard and feature illustrations, with blue for learn
 
 ## v0.2 growth (preview)
 Manual timed result scorecards, guest friend challenge links and optional free practice accounts with email sign-in and recent cloud progress. See [PRACTICE-ACCOUNT-SETUP.md](PRACTICE-ACCOUNT-SETUP.md) for the isolated database migration, staging configuration, privacy details and release gates. Account functionality remains disabled by default; existing free tools and certificate settings are unchanged.
+
+### Business Pilot invitation links
+The dashboard stores only invitation token hashes in D1. For repeatable Copy Link across reloads and devices, configure a dedicated, stable, randomly generated secret (at least 32 characters) named `BUSINESS_INVITE_SECRET` in the Worker. Set it through Cloudflare's encrypted secret settings or your existing Wrangler secret workflow; never commit it or reuse a payment/Turnstile secret. Without this secret, newly generated links can be copied during the current dashboard session. Older random links and links issued before a secret rotation can be replaced only with explicit owner confirmation; replacement invalidates the old URL, preserves expiry and uses no extra invitation quota. Started, completed, revoked and expired invitations cannot be replaced. No new database migration is required.

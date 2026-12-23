@@ -32,6 +32,16 @@ const changed=r=>Number(r.meta?.changes??r.changes??0)>0;
 const buyerCountry=(request,e)=>mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country;const buyerProduct=(request,e)=>buyerCountry(request,e)==='IN'?e.DODO_EXAM_PRODUCT_IN:e.DODO_EXAM_PRODUCT_USD;const provider=(request,e)=>buyerCountry(request,e)==='IN'&&razorReady(e)?'razorpay':'dodo';const allowedBuyer=(request,e)=>/^[A-Z]{2}$/.test(buyerCountry(request,e)||'')&&(provider(request,e)==='razorpay'||(dodoPackReady(e)&&/^pdt_[A-Za-z0-9_-]+$/.test(buyerProduct(request,e)||'')));
 const mockPass=(mock,score)=>{const b=benchmark(mock.profile,mock.language);return (!b.chars||score.correct>=b.chars)&&(!b.wpm||score.wpm>=b.wpm)&&(!b.accuracy||score.accuracy>=b.accuracy)&&(!b.kph||score.correct*3600/mock.seconds>=b.kph);};
 const owner=(e,id)=>first(e,'SELECT * FROM business_orgs WHERE owner_id=?',id);
+// Recover newly generated links without storing bearer tokens in D1.
+// A dedicated stable Worker secret enables re-copy on other devices; random tokens remain valid without it.
+async function derivedInviteToken(e,id){
+ if(typeof e.BUSINESS_INVITE_SECRET!=='string'||e.BUSINESS_INVITE_SECRET.length<32)return null;
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(e.BUSINESS_INVITE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=await crypto.subtle.sign('HMAC',key,enc.encode('typingmint:business-invite:v1:'+id));
+ return [...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+const newInviteToken=async(e,id)=>(await derivedInviteToken(e,id))||randomHex(32);
+
 async function settle(e,paymentId,payment){
  const p=payment||await dodo(e,'payments/'+encodeURIComponent(paymentId));if(p.payment_id!==paymentId)return false;
  const orderId=p.metadata?.exam_order_id;if(!idOK(orderId))return false;
@@ -91,7 +101,7 @@ export async function monetizationAPI(request,e){
    if(!b)return err('Batch link unavailable.',404);
    if(path.endsWith('/info'))return json({title:b.title,organization:b.organization,language:b.language,seconds:b.seconds});
    if((input.name&&!bounded(input.name,60))||input.consent!==true)return err('Enter a name and consent to sharing your score.');
-   const id=randomHex(16),token=randomHex(32),hash=await digest(token);
+   const id=randomHex(16),token=await newInviteToken(e,id),hash=await digest(token);
    const r=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,b.id,(input.name?.trim()||"Candidate "+id.slice(0,8)),hash,now,now+7*86400000,b.id,b.org_id,PILOT_INVITE_LIMIT);
    return changed(r)?json({link:url.origin+'/invite/'+token}):err('Invitation limit reached or batch closed.',429);
   }
@@ -104,8 +114,8 @@ export async function monetizationAPI(request,e){
    if(path==='business/candidate/start'){
     if(input.consent!==true)return err('Confirm that your performance metrics will be shared with the inviting organization.');
     if(invitation.result_json)return err('This invitation has already been completed.',409);
-    if(!invitation.started_at){await run(e,'UPDATE business_invites SET started_at=?,deadline=? WHERE id=? AND started_at IS NULL AND result_json IS NULL',now,now+invitation.seconds*1000,invitation.id);}
-    const row=await first(e,'SELECT started_at,deadline,result_json FROM business_invites WHERE id=?',invitation.id);if(row.result_json||row.deadline<=now)return err('Assessment expired. Ask the recruiter for a new invitation.',409);
+    if(!invitation.started_at){await run(e,'UPDATE business_invites SET started_at=?,deadline=? WHERE id=? AND token_hash=? AND expires_at>? AND started_at IS NULL AND result_json IS NULL',now,now+invitation.seconds*1000,invitation.id,invitation.token_hash,now);}
+    const row=await first(e,'SELECT started_at,deadline,result_json FROM business_invites WHERE id=? AND token_hash=? AND expires_at>?',invitation.id,invitation.token_hash,now);if(!row||!row.started_at||row.result_json||row.deadline<=now)return err('Assessment expired. Ask the recruiter for a new invitation.',409);
     return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:row.deadline,serverNow:now});
    }
    if(path==='business/candidate/finish'){
@@ -184,7 +194,7 @@ export async function monetizationAPI(request,e){
    if(path==='business/dashboard'){
     if(!org)return json({organization:null,batches:[],invites:[]});
     const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
-    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC',org.id);
+    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
     return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
    if(!org)return err('Create your organization first.',403);
@@ -204,9 +214,23 @@ export async function monetizationAPI(request,e){
    if(path==='business/invite'){
     if(!idOK(input.batchId)||!bounded(input.label,60))return err('Use a candidate or student reference (not sensitive PII).');
     const batch=await first(e,'SELECT id FROM business_batches WHERE id=? AND org_id=?',input.batchId,org.id);if(!batch)return err('Assessment not found.',404);
-    const token=randomHex(32),hash=await digest(token),id=randomHex(16);
+    const id=randomHex(16),token=await newInviteToken(e,id),hash=await digest(token);
     const result=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id,PILOT_INVITE_LIMIT);
     return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err(`Pilot limit: ${PILOT_INVITE_LIMIT} invitations.`,429);
+   }
+   if(path==='business/invite-link'){
+    if(!idOK(input.inviteId))return err('Invalid invitation.');
+    const invite=await first(e,'SELECT i.id,i.token_hash FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND i.id=? AND i.started_at IS NULL AND i.result_json IS NULL AND i.expires_at>?',org.id,input.inviteId,now);
+    if(!invite)return err('Pending invitation unavailable. Refresh your dashboard.',404);
+    const derived=await derivedInviteToken(e,invite.id);
+    for(const token of [input.knownToken,derived]){
+     if(tokenOK(token)&&await digest(token)===invite.token_hash)return json({token,link:url.origin+'/invite/'+token});
+    }
+    if(input.replace!==true)return json({replacementRequired:true});
+    // Explicitly replace legacy hash-only links in place, never consume another slot.
+    const token=derived||randomHex(32),hash=await digest(token);
+    const result=await run(e,'UPDATE business_invites SET token_hash=? WHERE id=? AND token_hash=? AND started_at IS NULL AND result_json IS NULL AND expires_at>? AND batch_id IN (SELECT id FROM business_batches WHERE org_id=?)',hash,invite.id,invite.token_hash,now,org.id);
+    return changed(result)?json({token,link:url.origin+'/invite/'+token}):err('Invitation changed. Refresh and retry.',409);
    }
    if(path==='business/revoke'){
     if(!idOK(input.inviteId))return err('Invalid invitation.');

@@ -93,3 +93,98 @@ test('pilot quota bars, remaining slots and Pro hero reflect the current plan',(
   assert.doesNotMatch(html,/5 batches|50 invitations/);
  }
 });
+
+test('batch-limit CTA respects the actual plan and only the batch quota',async()=>{
+ const {pilotLimits}=await import('../src/business-dashboard-core.mjs');
+ const d=demoBusiness();d.organization.plan='free_pilot';
+ assert.equal(pilotLimits(d).batchLimit,true);
+ assert.equal(pilotLimits({...d,batches:d.batches.slice(0,1)}).batchLimit,false);
+ assert.equal(pilotLimits({...d,batches:[]}).usage>1,true);
+ assert.deepEqual(pilotLimits({...d,organization:{plan:'pro'}}),{free:false,batchLimit:false,usage:0});
+ assert.equal(pilotLimits({...d,organization:null}).batchLimit,false);
+ const ui=read('src/business-dashboard-ui.mjs');
+ assert.match(ui,/if\(pilotLimits\(data\).batchLimit\)return openUpgrade\(\)/);
+ assert.match(ui,/Upgrade to Add Batch/);
+ assert.match(ui,/if\(err.status===429\)\{await refresh\(\);openUpgrade\(\)/);
+});
+test('same candidate reference gets chronological attempt labels in table, filtered view and export',()=>{
+ const d=demoBusiness();
+ const original=d.invites[0],repeated=d.invites[1];
+ Object.assign(original,{label:'Candidate 123f90d0',created_at:2000});
+ Object.assign(repeated,{label:'Candidate 123f90d0',created_at:1000});
+ assert.match(dashboardRows(d,'Candidate 123f90d0').html,/Candidate 123f90d0 · Attempt 2.*Candidate 123f90d0 · Attempt 1/);
+ assert.match(dashboardRows(d,'Candidate 123f90d0',repeated.batch_id).html,/Candidate 123f90d0 · Attempt 1/);
+ assert.match(businessCSV(d),/Candidate 123f90d0 · Attempt 2/);
+ const pending=d.invites.find(i=>candidateStatus(i)==='Pending');
+ assert.match(dashboardRows(d,pending.label).html,/data-biz-action="copy-pending"[^>]*>Copy Link<\/button>.*>Resend<\/button>/);
+ assert.doesNotMatch(dashboardRows(d,original.label).html,/Copy Link/);
+});
+test('dashboard has shared regional upgrade modal, sentence layout, active Business nav and compact footer',()=>{
+ for(const route of ['dashboard/business','business-portal']){
+  const html=read('dist/'+route+'/index.html'),header=html.split('</header>')[0];
+  assert.match(header,/<a aria-current="page" href="\/for-business\/">For Business/);
+  assert.doesNotMatch(header,/aria-current="page" id="practice-account-nav"/);
+  assert.match(html,/<span><span id="biz-limit-message"><\/span> Upgrade to Institute Pro for <span data-institute-price><\/span>.<\/span>/);
+  assert.match(html,/id="biz-upgrade-cta" aria-controls="business-access">Upgrade to Pro →/);
+  assert.match(html,/id="business-access"/);
+  assert.match(html,/aria-controls="business-access">Request Pro access →/);
+ }
+ const css=read('src/site-design.css');
+ assert.match(css,/body\[data-mode=business-portal\]\{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column\}/);
+ assert.match(css,/body\[data-mode=business-portal\]>main\{[^}]+padding:24px 16px 16px;flex:1 1 0%/);
+ assert.match(css,/body\[data-mode=business-portal\]>footer\{margin-top:auto;padding-bottom:0\}/);
+});
+
+test('dashboard click handlers open upgrade at limit, copy pending links and confirm legacy replacement',async t=>{
+ const {initBusinessDashboard}=await import('../src/business-dashboard-ui.mjs');
+ const data=demoBusiness();data.organization.plan='free_pilot';
+ const pending=data.invites.find(i=>candidateStatus(i)==='Pending'),elements=new Map(),handlers={};
+ function el(id){
+  if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',hidden:false,disabled:false,open:false,
+   addEventListener(type,fn,capture){handlers[id+type+(capture?'capture':'')]=fn;},
+   querySelector(sel){return el(id+sel);},showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){}});
+  return elements.get(id);
+ }
+ el('biz-batch-filter').value='all';
+ const requests=[],clipboard=[];
+ let legacy=false,upgradeClicks=0;
+ const bizModal=el('business-access');bizModal.querySelector('form').elements={orgName:{value:''},email:{value:''}};
+ el('biz-upgrade-cta').click=()=>{
+  upgradeClicks++;
+  handlers['business-dashboardclickcapture']({target:{closest:()=>el('biz-upgrade-cta')}});
+  bizModal.showModal();
+ };
+ const globals={document:{getElementById:el,hidden:false},window:{addEventListener(){}},setInterval:()=>1,
+  navigator:{clipboard:{writeText:async link=>clipboard.push(link)}}};
+ for(const [key,value] of Object.entries(globals)){
+  const original=Object.getOwnPropertyDescriptor(globalThis,key);
+  t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+  Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
+ }
+ const token='a'.repeat(64),link='https://typingmint.com/invite/'+token;
+ await initBusinessDashboard(async (path,input)=>{
+  requests.push({path,input});
+  if(path==='config')return {business:true};
+  if(path==='business/dashboard')return data;
+  if(path==='business/invite-link')return legacy&&!input.replace?{replacementRequired:true}:{link,token};
+  throw Error('Unexpected API request: '+path);
+ },()=>({email:'owner@example.org'}));
+ const click=(act,id)=>handlers['business-dashboardclick']({target:{closest:()=>({dataset:{bizAction:act,id},disabled:false})}});
+ assert.equal(el('biz-limit-message').textContent,'Free pilot limit reached.');
+ assert.equal(el('biz-quota-warning').hidden,false);
+ assert.equal(el('business-dashboard[data-biz-action=batch]').textContent,'🔒 Upgrade to Add Batch');
+ await click('batch');
+ assert.equal(upgradeClicks,1);assert.equal(bizModal.open,true);assert.equal(el('biz-dialog').open,false);
+ assert.equal(bizModal.querySelector('form').elements.email.value,'owner@example.org');
+ assert.ok(!requests.some(r=>r.path==='business/batch'));
+ bizModal.close();
+ await click('copy-pending',pending.id);
+ assert.equal(clipboard[0],link);assert.equal(el('biz-copy-status').textContent,'Link copied. Share privately.');
+ legacy=true;
+ await click('copy-pending',pending.id);
+ assert.equal(el('biz-dialog').open,true);
+ assert.match(el('biz-dialog-body').innerHTML,/old link will stop working/);
+ assert.equal(clipboard.length,1);
+ await click('replace-link',pending.id);
+ assert.equal(requests.at(-1).input.replace,true);assert.equal(clipboard.length,2);assert.equal(el('biz-dialog').open,false);
+});

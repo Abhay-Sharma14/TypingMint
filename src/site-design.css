@@ -1435,7 +1435,7 @@ body[data-mode=business-landing] .mint-growth-page>.mint-note:last-child{margin:
 
 /* Business dashboard uses the same centered growth container. */
 body[data-mode=business-portal]{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
-body[data-mode=business-portal]>main{box-sizing:border-box;width:100%;max-width:64rem;margin:0 auto;padding:24px 16px 2.5rem;flex:1 1 0%;min-height:0}
+body[data-mode=business-portal]>main{box-sizing:border-box;width:100%;max-width:64rem;margin:0 auto;padding:24px 16px 16px;flex:1 1 0%;min-height:0}
 @media(min-width:640px){body[data-mode=business-portal]>main{padding-inline:24px}}
 body[data-mode=business-landing]>main{flex:1 1 0%;padding-bottom:16px}
 body[data-mode=exam-pro]>main{flex:1 1 0%;padding-bottom:16px}
@@ -1661,3 +1661,13 @@ body[data-theme=dark][data-mode=history] main .history-tool-card:nth-child(4){ba
 .history-tool-card>span{font-weight:700}
 @media(max-width:767px){body:is([data-mode=progress],[data-mode=history])>main{padding:16px 16px 16px}}
 @media(max-width:360px){.history-related-grid{grid-template-columns:1fr}.history-actions .btn{flex:1 1 100%}}
+
+/* Dashboard quota actions and compact activity table. */
+body[data-mode=business-portal]>footer{margin-top:auto;padding-bottom:0}
+.biz-dashboard .biz-quota-warning{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:10px 14px}
+.biz-quota-warning>span{flex:1 1 250px}
+.biz-quota-warning>.btn{min-height:36px;white-space:nowrap}
+.biz-candidate-actions{display:flex;gap:6px;flex-wrap:wrap}
+.biz-candidate-actions .btn{white-space:nowrap}
+#biz-dialog-status:empty,#biz-copy-status:empty{display:none}
+@media(max-width:540px){body[data-mode=business-portal]>main{padding-top:16px}.biz-quota-warning>.btn{width:100%}}
