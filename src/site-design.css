@@ -1764,3 +1764,37 @@ body[data-theme=dark] .mint-growth-hero>p.practice-baseline:not([hidden]){color:
 body[data-theme=dark] .practice-text-link{color:#6ee7b7}
 @media(max-width:540px){.practice-purchase-row,.practice-next-step{align-items:flex-start;flex-direction:column;gap:8px}.practice-next-step .btn{max-width:100%;white-space:normal}.practice-account-facts{grid-template-columns:1fr}.practice-offer{padding:14px}}
 #practice-upgrades .mint-grid:has(>.practice-offer[hidden])>.practice-offer:not([hidden]){grid-column:1/-1}
+
+/* Exam Pro checkout: one pricing destination and clear verified-payment states. */
+#pro-panel{scroll-margin-top:90px}
+#pro-history-wrap,#pro-run{scroll-margin-top:90px}
+#pro-panel .exam-history-note{font-size:14px;line-height:1.5;color:var(--muted);margin:14px 0 6px}
+#pro-panel .exam-history-note a,.exam-text-link{font:inherit;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;text-underline-offset:3px}
+button.exam-text-link{border:0;background:none;cursor:pointer;padding:7px 0}
+.exam-text-link:is(:hover,:focus-visible),#pro-panel .exam-history-note a:is(:hover,:focus-visible){text-decoration:underline}
+.exam-checkout-utilities{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.exam-checkout-utilities #pro-refresh{margin:0}
+#growth-login{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#growth-login small{color:var(--muted);font-size:12px}
+#pro-order{gap:12px}
+.exam-manual-payment{width:100%;max-width:520px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--paper)}
+.exam-manual-payment p{margin:0 0 10px;font-size:14px}
+.exam-manual-destinations{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#pro-manual-qr img{width:144px;height:144px;background:#fff;border:6px solid white;border-radius:8px;display:block}
+.exam-manual-links{display:flex;flex-wrap:wrap;gap:8px}
+.exam-manual-payment label{display:grid;gap:5px;font-weight:600}
+.exam-manual-payment small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.exam-payment-support{border:1px solid var(--border);padding:12px;border-radius:10px;margin-top:12px}
+.exam-payment-support p{font-size:13px;margin:0 0 8px;line-height:1.5}
+.exam-strict-option{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:8px 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--paper);font-size:14px}
+.exam-strict-option input{margin-top:3px}
+.exam-strict-option span{min-width:0}
+.exam-strict-option small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.mint-mock-actions a.mint-unlock{text-decoration:none;font-weight:700}
+.exam-result-offers{border:1px solid var(--mint-emerald-border,#b9ead0);border-radius:12px;background:var(--mint-emerald,#e6f9ee);color:var(--mint-ink,#15392e);padding:14px;margin-top:12px}
+.exam-result-offers h3{font-size:16px;margin:0 0 5px}
+.exam-result-offers p{font-size:13px;line-height:1.5;margin:0 0 10px}
+.exam-result-offers .btn{font-size:13px;text-decoration:none}
+body[data-theme=dark] .exam-result-offers{background:#183d31;color:#d1fae5;border-color:#285c47}
+body[data-theme=dark] .exam-result-offers .btn.mint-outline{color:#a7f3d0;border-color:#a7f3d0}
+@media(max-width:540px){#growth-login{align-items:stretch;flex-direction:column}.exam-manual-payment{padding:12px}.exam-strict-option{padding:10px}.exam-result-offers .btn{white-space:normal}}

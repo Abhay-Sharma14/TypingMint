@@ -78,6 +78,19 @@ test('paid mocks: checkout ownership and authorization, gateway verification, ti
  assert.equal((await post('exam/finish',{id:start.id,typed:'abc',assisted:true},a)).status,422);
  assert.equal((await (await post('exam/finish',{id:start.id,typed:start.prompt.slice(0,100)},a)).json()).result.accuracy,100);
  const global=await (await post('exam/start',{mockId:'us-mock-02'},a)).json();assert.equal(global.seconds,300);assert.equal(global.language,'en');assert.match(global.prompt,/^CASE-/);db.prepare('UPDATE exam_mock_attempts SET deadline=? WHERE id=?').run(Date.now()-1,global.id);assert.equal((await (await post('exam/finish',{id:global.id,typed:global.prompt.slice(0,100)},a)).json()).result.accuracy,100);
+ // A fresh device signs in via a new one-time link to the verified purchase email.
+ const token='1'.repeat(64);
+ const {practiceAccountAPI}=await import('../src/practice-account-api.mjs');
+ db.prepare('INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)').run(await digest(token),'a@example.com',Date.now()+60000);
+ const redeem=await practiceAccountAPI(new Request(origin+'/api/account/redeem',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({token})}),env);
+ assert.equal(redeem.status,200);
+ const recovered=(await redeem.json()).account,session=redeem.headers.get('Set-Cookie').split(';')[0].split('=')[1];
+ assert.equal(recovered.id,a.id);
+ assert.notEqual(session,a.session);
+ const restored=await (await post('exam/status',{}, {id:recovered.id,session})).json();
+ assert.equal(restored.state,'paid');assert.equal(restored.attempts.length,2);
+ assert.ok(restored.attempts.every(x=>x.status==='finished'&&x.result));
+ assert.deepEqual((await (await post('exam/status',{},b)).json()).attempts,[]);
  payment.refund_status='full';const raw=JSON.stringify({type:'refund.succeeded',data:{payment_id:'pay_exam'}}),ts=String(Math.floor(Date.now()/1000)),id='event_1',sig=createHmac('sha256',Buffer.from(secret.slice(6),'base64')).update(id+'.'+ts+'.'+raw).digest('base64');
  const hook=signature=>monetizationAPI(new Request(origin+'/api/growth/exam/webhook',{method:'POST',body:raw,headers:{'webhook-id':id,'webhook-timestamp':ts,'webhook-signature':signature}}),env);
  assert.equal((await hook('v1,invalid')).status,401);assert.equal((await hook('v1,'+sig)).status,200);assert.equal((await hook('v1,'+sig)).status,200);
@@ -129,6 +142,13 @@ test('manual payment references never grant access until verified by operator',a
   assert.equal((await (await post('exam/status',{},a)).json()).state,'paid');
   assert.equal((await post('exam/start',{mockId:mockCatalog[0].id},a)).status,200);
   assert.equal(db.prepare('SELECT status FROM exam_pack_entitlements WHERE email=?').get('a@example.com').status,'active');
+  assert.equal((await post('exam/manual',{...terms,reference:'OTHERUTR123456'},b)).status,200);
+  db.prepare("UPDATE manual_payment_requests SET status='rejected',reviewed_at=? WHERE reference=?").run(Date.now(),'OTHERUTR123456');
+  const rejected=await (await post('exam/status',{},b)).json();
+  assert.equal(rejected.manualRejected,true);assert.equal(rejected.manualPending,false);
+  assert.equal((await post('exam/start',{mockId:mockCatalog[0].id},b)).status,403);
+  assert.equal((await post('exam/manual',{...terms,reference:'NEWUTR123456'},b)).status,409);
+
  }finally{db.close();}
 });
 test('business leads validate Turnstile, store region, deduplicate and rate limit without a login',async t=>{
@@ -387,4 +407,21 @@ test('candidate client requires name or roll number for individual and public in
   assert.deepEqual(calls.at(-1),{path:'business/candidate/prepare',payload:{token,name:'Roll 24',consent:true}});
   assert.equal(el('start').disabled,false);
  }
+});
+
+test('checkout config prioritizes regional Razorpay, safely exposes verified manual destinations, and keeps test mode isolated',async()=>{
+ const {db,env}=fixture();try{
+  const config=async country=>{const request=new Request(origin+'/api/growth/config');Object.defineProperty(request,'cf',{value:{country}});return (await monetizationAPI(request,env)).json();};
+  Object.assign(env,{CERTIFICATE_MODE:'live',RAZORPAY_KEY_ID:'rzp_live_merchant',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_EXAM_WEBHOOK_SECRET:'webhook',MANUAL_PAYMENTS_ENABLED:'true',MANUAL_UPI_ID:'merchant@bank',MANUAL_PAYMENT_LINK:'https://rzp.io/i/merchant',EXAM_WHATSAPP_NUMBER:'919876543210'});
+  let data=await config('IN');
+  assert.equal(data.examProvider,'razorpay');assert.equal(data.price,9900);assert.equal(data.currency,'INR');assert.equal(data.manual,null);
+  delete env.RAZORPAY_KEY_SECRET;
+  data=await config('IN');assert.equal(data.examProvider,'manual');assert.equal(data.manual.amount,9900);assert.equal(data.manual.upi,'merchant@bank');
+  assert.equal(data.manual.link,'https://rzp.io/i/merchant');assert.match(data.examWhatsapp,/^https:\/\/wa\.me\/919876543210\?/);
+  data=await config('US');assert.equal(data.examPack,false);assert.equal(data.manual,null);assert.equal(data.price,499);
+  env.EXAM_WHATSAPP_NUMBER='https://evil.example/919876543210';assert.equal((await config('IN')).examWhatsapp,null);
+  env.CERTIFICATE_MODE='test';env.EXAM_WHATSAPP_NUMBER='919876543210';delete env.DODO_PAYMENTS_API_KEY;
+  data=await config('IN');assert.deepEqual(data.manual,{amount:9900,currency:'INR',test:true});assert.equal(data.examWhatsapp,null);
+  delete env.MANUAL_UPI_ID;env.MANUAL_PAYMENT_LINK='https://evil.example/pay';data=await config('IN');assert.equal(data.examPack,false);assert.equal(data.manual,null);
+ }finally{db.close();}
 });

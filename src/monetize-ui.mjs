@@ -1,40 +1,38 @@
 import {examAccessSubtitle} from './early-access.mjs';
-import {downloadExamReport} from './exam-report.mjs';
+import {downloadExamReport,renderExamResultOffers} from './exam-report.mjs';
 import {examPackPrice,priceFor,institutePrice} from './pricing.mjs';
 import {activeAccount} from './account-client.mjs';
 import {businessUpgrade} from './business-commerce.mjs';
-import {allMockCatalog,mockCatalogPage,mockPreviewHref,mockModeLabel,EXAM_PACK_REGIONS,examPackRegion,catalogForRegion} from './monetize-core.mjs';
+import {allMockCatalog,mockCatalogPage,mockPreviewHref,mockModeLabel,EXAM_PACK_REGIONS,examPackRegion,catalogForRegion,freePreviewMock,freePreviewMocks,mockCountLabel,examCheckoutState} from './monetize-core.mjs';
 import {graphemes,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 const $=id=>document.getElementById(id),status=()=> $('monetize-status'),message=s=>{status().textContent=s;};
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const say=(id,v)=>{$(id).textContent=v;};
 async function api(path,data={},auth=true){
- const r=await fetch('/api/growth/'+path,{method:path==='config'?'GET':'POST',cache:'no-store',credentials:'same-origin',...(path==='config'?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,...(auth?{accountId:activeAccount()?.id}:{} )})})});
+ const r=await fetch('/api/growth/'+path,{method:path==='config'?'GET':'POST',cache:'no-store',credentials:'same-origin',...(['config','exam/status'].includes(path)?{signal:AbortSignal.timeout(8000)}:{}),...(path==='config'?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,...(auth?{accountId:activeAccount()?.id}:{} )})})});
  let j;try{j=await r.json()}catch{throw Error('Could not connect. Please retry.')}if(!r.ok)throw Object.assign(Error(j.error||'Request failed.'),{status:r.status});return j;
 }
 function button(label,fn){const b=node('button',label);b.type='button';b.className='btn';b.onclick=fn;return b;}
 function option(value,text){const el=node('option',text);el.value=value;return el;}
 function lang(code){try{return new Intl.DisplayNames(['en'],{type:'language'}).of(code)||code}catch{return code}}
 function scoreLabel(s){return s.wpm+' WPM · '+s.accuracy+'% accuracy · '+s.errors+' errors · '+s.correct+' correct characters';}
-function makeRunner(onFinish,onFirstKey=null){
- const wrap=$('pro-run'),input=$('pro-input'),prompt=$('pro-prompt'),assist=practiceInput(input),submit=$('pro-submit');let timer,deadline=0,total=0,text='',last='',target=[],done=false,sending=false,composing=false,strict=false,waiting=false,starting=false;const strictToggle=$('pro-strict');
+function makeRunner(onFinish,onFirstKey=null,onBusyChange=()=>{}){
+ const wrap=$('pro-run'),input=$('pro-input'),prompt=$('pro-prompt'),assist=practiceInput(input),submit=$('pro-submit');let timer,deadline=0,total=0,text='',last='',target=[],done=false,sending=false,composing=false,strict=false,waiting=false,starting=false,india=false;const strictToggle=$('pro-strict');
  function draw(){const typed=graphemes(normalize(input.value));const start=Math.max(0,typed.length-50),end=Math.min(target.length,typed.length+220),frag=document.createDocumentFragment();let correct=0;for(let i=0;i<typed.length;i++)if(typed[i]===target[i])correct++;
- for(let i=start;i<end;i++){const el=node('span',target[i]);el.className=i<typed.length?(strict&&!done?'':typed[i]===target[i]?'correct':'wrong'):i===typed.length?'cursor':'';frag.append(el)}prompt.replaceChildren(frag);const caret=prompt.querySelector('.cursor');if(caret){const a=prompt.getBoundingClientRect(),b=caret.getBoundingClientRect();if(b.bottom>a.bottom-8)prompt.scrollTop+=b.bottom-a.bottom+8;}const elapsed=Math.max(1,total-Math.max(0,(deadline-performance.now())/1000));say('pro-live',strict&&!done?typed.length+' / 2,000 Keys':assist.assisted?'Assisted attempt':Math.round(correct*12/elapsed)+' WPM · '+(typed.length?Math.round(correct/typed.length*100):100)+'% accuracy');}
- async function finish(){if(sending)return;sending=true;submit.disabled=true;try{const result=await onFinish({typed:last,assisted:assist.assisted});say('pro-run-status',scoreLabel(result));submit.hidden=true;const upsell=node('a');certificateCTA(upsell,$('site-country')?.dataset.country);upsell.href='/certificate-assessment/';upsell.className='btn';$('pro-run-status').after(upsell);}catch(e){say('pro-run-status',e.message);submit.disabled=false;}finally{sending=false;}}
+ for(let i=start;i<end;i++){const el=node('span',target[i]);el.className=i<typed.length?(strict&&!done?'':typed[i]===target[i]?'correct':'wrong'):i===typed.length?'cursor':'';frag.append(el)}prompt.replaceChildren(frag);const caret=prompt.querySelector('.cursor');if(caret){const a=prompt.getBoundingClientRect(),b=caret.getBoundingClientRect();if(b.bottom>a.bottom-8)prompt.scrollTop+=b.bottom-a.bottom+8;}const elapsed=Math.max(1,total-Math.max(0,(deadline-performance.now())/1000));say('pro-live',strict&&!done?typed.length+(india?' / 2,000 Keys':' Keys'):assist.assisted?'Assisted attempt':Math.round(correct*12/elapsed)+' WPM · '+(typed.length?Math.round(correct/typed.length*100):100)+'% accuracy');}
+ async function finish(){if(sending)return;sending=true;onBusyChange(true);submit.disabled=true;try{const result=await onFinish({typed:last,assisted:assist.assisted});say('pro-run-status',scoreLabel(result));submit.hidden=true;renderExamResultOffers($('pro-result-next'),india?'IN':'US');}catch(e){say('pro-run-status',e.message);submit.disabled=false;}finally{sending=false;onBusyChange(false);}}
  function tick(){if(waiting||starting)return;let left=Math.max(0,Math.ceil((deadline-performance.now())/1000));say('pro-time',Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));if(left===0&&!done){done=true;if(strictToggle)strictToggle.disabled=false;clearInterval(timer);input.value=last;draw();input.disabled=true;submit.hidden=false;void finish();}}
- input.oninput=async()=>{if(done||composing||starting)return;if(waiting){if(!input.value)return;starting=true;input.disabled=true;try{const d=await onFirstKey();deadline=performance.now()+Math.max(0,d.deadline-d.serverNow);waiting=false;}catch(e){say("pro-run-status",e.message);input.value="";return;}finally{starting=false;input.disabled=false;input.focus();}}if(performance.now()>=deadline){input.value=last;tick();return;}input.value=normalize(input.value).slice(0,text.length+100);if(strict){if(!input.value.startsWith(last))input.value=last;input.value=graphemes(input.value).slice(0,2000).join('');}last=input.value;draw();};
+ input.oninput=async()=>{if(done||composing||starting)return;if(waiting){if(!input.value)return;starting=true;input.disabled=true;try{const d=await onFirstKey();deadline=performance.now()+Math.max(0,d.deadline-d.serverNow);waiting=false;}catch(e){say("pro-run-status",e.message);input.value="";return;}finally{starting=false;input.disabled=false;input.focus();}}if(performance.now()>=deadline){input.value=last;tick();return;}input.value=normalize(input.value).slice(0,text.length+100);if(strict){if(!input.value.startsWith(last))input.value=last;input.value=graphemes(input.value).slice(0,india?2000:target.length).join('');}last=input.value;draw();};
  input.addEventListener('beforeinput',e=>{if(strict&&!done&&!composing&&e.inputType.startsWith('delete')&&e.cancelable)e.preventDefault()});input.addEventListener('keydown',e=>{if(strict&&!done&&!composing&&['Backspace','Delete'].includes(e.key))e.preventDefault()});input.addEventListener('compositionstart',()=>composing=true);input.addEventListener('compositionend',()=>{composing=false;input.dispatchEvent(new Event('input'));});submit.onclick=finish;document.addEventListener('visibilitychange',()=>{if(!wrap.hidden&&!done)tick()});window.addEventListener('pagehide',()=>clearInterval(timer));
- return data=>{clearInterval(timer);waiting=!!onFirstKey&&!data.deadline;starting=false;deadline=waiting?Infinity:performance.now()+Math.max(0,data.deadline-data.serverNow);total=data.seconds;strict=!!strictToggle?.checked;if(strictToggle)strictToggle.disabled=true;text=data.prompt;target=graphemes(normalize(text));if(strict)target=target.slice(0,2000);last='';done=false;composing=false;assist.reset();input.value='';input.disabled=false;input.lang=data.language;prompt.lang=data.language;prompt.dir=data.language==='ur'?'rtl':'ltr';input.dir=prompt.dir;prompt.scrollTop=0;wrap.hidden=false;submit.hidden=true;say('pro-run-status','');draw();if(waiting)say('pro-time',Math.floor(total/60)+':00');tick();timer=setInterval(tick,100);input.focus();};
+ return data=>{clearInterval(timer);waiting=!!onFirstKey&&!data.deadline;starting=false;deadline=waiting?Infinity:performance.now()+Math.max(0,data.deadline-data.serverNow);total=data.seconds;strict=!!strictToggle?.checked;india=data.region==='IN';if(strictToggle)strictToggle.disabled=true;text=data.prompt;target=graphemes(normalize(text));if(strict&&india)target=target.slice(0,2000);last='';done=false;composing=false;assist.reset();input.value='';input.disabled=false;input.lang=data.language;prompt.lang=data.language;prompt.dir=data.language==='ur'?'rtl':'ltr';input.dir=prompt.dir;prompt.scrollTop=0;wrap.hidden=false;submit.hidden=true;say('pro-run-status','');$('pro-result-next').hidden=true;$('pro-result-next').replaceChildren();draw();if(waiting)say('pro-time',Math.floor(total/60)+':00');tick();timer=setInterval(tick,100);input.focus();};
 }
-async function exam(){
- const mocks=$('pro-mocks');let manualPending=false,attempt='',state='unpaid',busy=false,available=false,profile='all',language='all',expanded=false,config,region='US',attempts=[];
- const run=makeRunner(async payload=>{const data=await api('exam/finish',{id:attempt,...payload});await refresh();return data.result;});
- const statusBadge=(text,kind='soon')=>{message(text);status().className='mint-status mint-status-'+kind;};
- const comingSoon=()=>statusBadge('Early Access • Free Practice Live Now');
+export async function exam(){
+ const mocks=$('pro-mocks');let order={},attempt='',state=activeAccount()?'checking':'unpaid',busy=false,purchaseBusy=false,refreshing=false,profile='all',language='all',expanded=false,config=null,configLoaded=false,region='US',attempts=[],runActive=false;
+ const run=makeRunner(async payload=>{const data=await api('exam/finish',{id:attempt,...payload});await refresh();return data.result;},null,active=>{runActive=active;draw();});
+ const statusBadge=(text,kind='soon')=>{message((config?.mode==='test'?'TEST MODE · ':'')+text);status().className='mint-status mint-status-'+kind;};
  const dialog=$('exam-access'),form=dialog.querySelector('form');
- const openAccess=()=>dialog.showModal();
- $('pro-unavailable').onclick=openAccess;
+ $('pro-unavailable').onclick=()=>dialog.showModal();
  for(const close of dialog.querySelectorAll('[data-close]'))close.onclick=()=>dialog.close();
  dialog.addEventListener('click',event=>{
   if(event.target!==dialog)return;
@@ -47,22 +45,45 @@ async function exam(){
   if(!form.querySelector('button').disabled)form.querySelector('[role=status]').textContent='';
  });
  const selectedCountry=()=>document.getElementById('site-country')?.dataset.country;
+ const checkout=()=>examCheckoutState(config,state,region,!!activeAccount(),order);
  function fillFilters(id,items,label){
   const group=$(id);group.setAttribute('aria-label',label);group.replaceChildren(...items.map(([key,name])=>{const b=node('button',name);b.type='button';b.className='mint-filter';b.dataset.filter=key;b.setAttribute('aria-pressed',String(key==='all'));return b;}));
  }
+ function syncBuy(){
+  const c=checkout(),ref=$('pro-manual-reference').value.trim();
+  $('pro-buy').disabled=purchaseBusy||!c.canPay||!$('pro-terms').checked||!$('pro-authorized').checked||(c.manual&&!/^[A-Za-z0-9-]{6,64}$/.test(ref));
+ }
  function syncCheckout(){
-  const quote=examPackPrice(region);
-  available=!!config?.examPack&&config.currency===quote.currency;
-  if(state==='paid'&&dialog.open)dialog.close();
-  const paid=state==='paid',canOrder=!manualPending&&available&&['unpaid','ordered'].includes(state);
-  $('pro-unavailable').hidden=paid||canOrder||['ordering','revoked'].includes(state);
-  $('growth-login').hidden=!canOrder||!!activeAccount();
-  $('pro-order').hidden=!canOrder||!activeAccount();
-  say('pro-login-link','Unlock All 25 Mocks — '+quote.label);
-  say('pro-buy',config?.manual?'Submit payment reference':state==='ordered'?'Resume checkout':'Unlock All 25 Mocks — '+quote.label);
-  if(!config?.examPack&&!paid&&state==='unpaid')comingSoon();else if(config?.manual&&state==='unpaid'&&available)statusBadge('Early Access: Pay via UPI / payment link','live');
-  else if(!available&&!paid&&state==='unpaid')statusBadge('Regional checkout differs from this preview • Free Practice Live Now');
-  else statusBadge((config?.mode==='test'?'TEST MODE · ':'')+(paid?'✓ Your mock pack is unlocked.':manualPending?'Payment reference received — awaiting manual verification. Do not pay again.':state==='ordered'?'Payment pending — complete or resume checkout.':state==='ordering'?'Checkout is being reconciled. Contact support if it remains pending.':state==='revoked'?'Pack access was revoked. Contact support for questions.':activeAccount()?'✓ Checkout ready — unlock your 25 mocks.':'✓ Checkout available — sign in to unlock.'),paid||canOrder?'live':'soon');
+  const {quote,available,canOrder,canPay,canSignIn,manual}=checkout(),paid=state==='paid';
+  if(paid&&dialog.open)dialog.close();
+  $('pro-unavailable').hidden=paid||purchaseBusy||!configLoaded||['checking','ordering','ordered','revoked','unknown'].includes(state);
+  $('growth-login').hidden=!canSignIn;
+  $('pro-order').hidden=!canPay;
+  $('pro-manual').hidden=!manual;
+  $('pro-recover').hidden=!!activeAccount()&&!paid;
+  Object.assign($('pro-recover'),paid?{href:'#pro-history-wrap',textContent:'View my mock results →'}:{href:'/account/?purpose=checkout#cloud-sync',textContent:'Sign in with purchase email →'});
+  Object.assign($('exam-pro-unlock-link'),paid?{href:'#pro-history-wrap',textContent:'View My Mock Results →'}:{href:'#pro-panel',textContent:'Unlock All 25 Mocks — '+quote.label});
+  say('pro-login-link',manual?'Pay '+quote.label+' via UPI — Sign in': 'Pay '+quote.label+' & Unlock Instantly');
+  say('pro-buy',purchaseBusy?'Confirming checkout…':manual?'Submit UTR / Reference →':state==='ordered'?'Resume checkout →':'Pay '+quote.label+' & Unlock Instantly');
+  const support=$('pro-payment-support'),whatsapp=$('pro-whatsapp'),billing=$('pro-billing-region');
+  billing.hidden=!(config?.examPack&&config.currency!==quote.currency&&state==='unpaid');
+  if(!billing.hidden)billing.textContent='Switch to '+(config.currency==='INR'?'India':'US')+' checkout →';
+  support.hidden=!configLoaded||(!order.manualPending&&!order.manualRejected&&!['ordering','revoked','unknown'].includes(state)&&!(state==='ordered'&&!canOrder)&&!(state==='unpaid'&&!available));
+  say('pro-support-copy',order.manualPending?'Your reference has been submitted. Access will unlock after our operator verifies the actual payment. Do not transfer again.':order.manualRejected?'The reference could not be verified. Contact support before making another payment.':state==='ordered'||state==='ordering'?'An existing order needs review. Do not pay again until its status is confirmed.':state==='revoked'?'Contact support if you have questions about your purchase.':state==='unknown'?'We could not confirm your purchase status. Refresh before paying again.':'Checkout is not available for this selected region. Free previews remain available.');
+  whatsapp.hidden=!(order.manualPending||order.manualRejected)||!config?.examWhatsapp;
+  if(!whatsapp.hidden)whatsapp.href=config.examWhatsapp;else whatsapp.removeAttribute('href');
+  if(!configLoaded||state==='checking')statusBadge('Checking checkout and purchase status…');
+  else if(paid)statusBadge('✓ Your mock pack is unlocked.','live');
+  else if(order.manualRejected)statusBadge('Payment reference needs review. Contact support.');
+  else if(order.manualPending)statusBadge('Payment reference received — awaiting manual verification.');
+  else if(state==='unknown')statusBadge('Could not confirm purchase status. Refresh to retry.');
+  else if(state==='ordering')statusBadge('Checkout is being reconciled. Contact support if it remains pending.');
+  else if(state==='revoked')statusBadge('Pack access was revoked.');
+  else if(state==='ordered')statusBadge(canOrder?'Payment pending — resume secure checkout.':'Existing order needs support before paying again.');
+  else if(!available)statusBadge(config?.examPack?'Checkout quote differs from this preview. Check your billing region and refresh.':'Checkout unavailable · Free previews live now');
+  else statusBadge(manual?'UPI / payment link · Manual verification required':'Secure checkout available · Instant unlock after confirmed payment','live');
+  $('pro-refresh').hidden=!activeAccount()&&(!configLoaded||!!config);
+  syncBuy();
  }
  function changeRegion(country){
   region=examPackRegion(country);const pack=EXAM_PACK_REGIONS[region],other=EXAM_PACK_REGIONS[region==='IN'?'US':'IN'];
@@ -72,20 +93,26 @@ async function exam(){
   contact.disabled=contact.closest('label').hidden=region!=='IN';
   if(contact.disabled)contact.value='';
   say('exam-pro-subtitle',pack.subtitle);say('exam-price',examPackPrice(region).label);say('exam-pack-duration',pack.duration);say('pro-strict-label',pack.strictLabel);say('mock-region-label','Viewing: '+pack.label);say('mock-region-switch','Switch to '+other.label);
-  $('exam-pro-free-link').href='/exam-typing-practice/?country='+region;
+  $('exam-pro-free-link').href=mockPreviewHref(freePreviewMocks(region)[0]);
   fillFilters('mock-profiles',pack.profiles,'Exam filter');fillFilters('mock-languages',pack.modes,region==='IN'?'Language filter':'Practice mode filter');
   syncCheckout();draw();drawHistory();
  }
  $('mock-region-switch').onclick=()=>changeRegion(region==='IN'?'US':'IN');
+ $('pro-billing-region').onclick=()=>changeRegion(config?.currency==='INR'?'IN':'US');
  document.addEventListener('typingmint:regionchange',e=>changeRegion(e.detail.country));
  function draw(){
-  const {items,total,canExpand}=mockCatalogPage(profile,language,expanded,region);const toggle=$('mock-toggle');toggle.hidden=!canExpand;toggle.setAttribute('aria-expanded',String(expanded&&canExpand));toggle.textContent=expanded?'Show Fewer Mocks ↑':'View All '+total+' Mocks ↓';say('mock-count',items.length<total?'Showing '+items.length+' of '+total+' mocks':total+' '+(total===1?'mock':'mocks'));$('mock-empty').hidden=total>0;
+  const page=mockCatalogPage(profile,language,expanded,region),{items,total,canExpand}=page;const toggle=$('mock-toggle');toggle.hidden=!canExpand;toggle.setAttribute('aria-expanded',String(expanded&&canExpand));toggle.textContent=expanded?'Show Fewer Mocks ↑':'Show All '+total+' Mocks ↓';say('mock-count',mockCountLabel(page));$('mock-empty').hidden=total>0;
   mocks.replaceChildren(...items.map(m=>{
    const row=node('article'),info=node('h3',m.name),meta=node('div'),actions=node('div');row.className='mint-mock-card';row.dataset.profile=m.profile;row.dataset.language=m.language;row.dataset.mode=m.mode||m.language;meta.className='mint-mock-meta';actions.className='mint-mock-actions';
-   const l=node('span',mockModeLabel(m,region)),duration=node('span',m.seconds/60+'m');l.className='mint-tag mint-sky';duration.className='mint-tag';meta.append(l,duration);
-   const preview=node('a','Start Preview →');preview.className='btn';preview.href=mockPreviewHref(m);
-   if(state==='paid'){const start=button('Start mock →',async()=>{if(busy)return;busy=true;try{const d=await api('exam/start',{mockId:m.id});attempt=d.id;run(d);$('pro-run').scrollIntoView({block:'start'});statusBadge('Timer is running. Submit the full attempt.','live');}catch(e){statusBadge(e.message);}finally{busy=false;}});start.classList.add('primary');actions.append(start);}
-   else {if(catalogForRegion(region).slice(0,3).some(x=>x.id===m.id))actions.append(preview);else {const locked=button('🔒 Unlock Pro Pack — '+examPackPrice(region).label,openAccess);locked.classList.add('mint-unlock');locked.setAttribute('aria-haspopup','dialog');locked.setAttribute('aria-controls',dialog.id);actions.append(locked);}}
+   const tags=[mockModeLabel(m,region),...(region==='US'?['English']:[]),m.seconds/60+'m',...(state!=='paid'&&freePreviewMock(m.id)?['Free preview']:[])];
+   for(const [i,text] of tags.entries()){const tag=node('span',text);tag.className='mint-tag'+(i===0?' mint-sky':'');meta.append(tag);}
+   if(state==='paid'){
+    const start=button('Start mock →',async()=>{if(busy||runActive)return;busy=true;try{const d=await api('exam/start',{mockId:m.id});attempt=d.id;runActive=true;run({...d,region:m.id.startsWith('us-mock-')?'US':'IN'});draw();$('pro-run').scrollIntoView({block:'start'});statusBadge('Timer is running. Submit the full attempt.','live');}catch(e){statusBadge(e.message);}finally{busy=false;}});start.classList.add('primary');start.disabled=runActive;actions.append(start);
+   }else if(freePreviewMock(m.id)){
+    const preview=node('a','Start Preview →');preview.className='btn';preview.href=mockPreviewHref(m);actions.append(preview);
+   }else{
+    const locked=node('a','🔒 Unlock '+examPackPrice(region).label+' →');locked.className='btn mint-unlock';locked.href='#pro-panel';actions.append(locked);
+   }
    row.append(info,meta,actions);return row;
   }));
  }
@@ -100,17 +127,64 @@ async function exam(){
   chart.append(history.length?bars:node('p','Complete a mock in this region to start your trend.'));$('pro-history').before(chart);
   const wrap=node('div');wrap.className='biz-table-scroll';const table=node('table');table.className='biz-table';const head=node('thead'),header=node('tr');for(const name of ['Mock','Language','Duration','Net WPM','Accuracy','Errors','Practice benchmark','Completed','Report'])header.append(node('th',name));head.append(header);const tbody=node('tbody');for(const a of history){const row=node('tr'),m=allMockCatalog.find(m=>m.id===a.mock_id),name=m?.name||a.mock_id;for(const value of [name,lang(m?.language||'en'),(a.result.seconds/60)+'m',a.result.wpm,a.result.accuracy+'%',a.result.errors,a.result.passed===undefined?'Not recorded':a.result.passed?'Pass':'Below target',new Date(a.result.completedAt||a.started_at).toLocaleDateString()])row.append(node('td',String(value)));const report=node('td');if(a.result.report)report.append(button('PDF',async()=>{try{await downloadExamReport(a.result.report,a.result,name)}catch{statusBadge('Unable to generate PDF report.')}}));row.append(report);tbody.append(row);}table.append(head,tbody);wrap.append(table);$('pro-history').replaceChildren(history.length?wrap:node('p','No saved attempts yet.'));
  }
+
  async function refresh(){
-  try{const s=await api('exam/status');state=s.state;manualPending=!!s.manualPending;attempts=s.attempts||[];$('pro-refresh').hidden=false;syncCheckout();draw();drawHistory();return s;}
-  catch{statusBadge('Checkout could not be confirmed. Refresh to retry or use free practice.');$('pro-refresh').hidden=false;}
+  if(!activeAccount())return;
+  try{const s=await api('exam/status');order=s;state=s.state;attempts=s.attempts||[];syncCheckout();draw();drawHistory();return s;}
+  catch{state='unknown';syncCheckout();draw();drawHistory();}
  }
- try{config=await api('config');}catch{comingSoon();return;}
- if(config.manual){const box=$('pro-manual');box.hidden=false;const m=config.manual;box.querySelector('p').textContent=(m.test?'TEST MODE — do not transfer real money. ':'')+'Pay ₹99 only to the configured merchant, then enter your UTR/reference. Access requires manual verification.';if(m.upi&&!m.test){$('pro-manual-upi').textContent=m.upi;$('pro-manual-upi').href='upi://pay?'+new URLSearchParams({pa:m.upi,pn:'TypingMint',am:'99',cu:'INR'});if(!m.test){const {default:qr}=await import('./qrcode-vendor.mjs');const code=qr(0,'M');code.addData($('pro-manual-upi').href);code.make();const img=new Image();img.src=code.createDataURL(5,20);img.alt='Merchant UPI payment QR';box.append(img);}}if(m.link&&!m.test){$('pro-manual-link').href=m.link;$('pro-manual-link').hidden=false;}}syncCheckout();draw();
- if(!config.examPack&&!(config.examService&&activeAccount()))return;
+ async function configure(){
+  try{config=await api('config');}catch{config=null;}
+  configLoaded=true;
+  const m=config?.manual,qrBox=$('pro-manual-qr'),upi=$('pro-manual-upi'),link=$('pro-manual-link');
+  qrBox.replaceChildren();qrBox.hidden=true;upi.hidden=true;link.hidden=true;$('pro-manual-vpa').hidden=true;
+  upi.removeAttribute('href');link.removeAttribute('href');
+  if(m){
+   say('pro-manual-copy',m.test?'TEST MODE — do not transfer real money. Enter a simulated UTR/reference for operator review.':'Pay ₹99 only to the configured merchant, then submit your UTR/reference.');
+   if(m.upi&&!m.test){
+    upi.href='upi://pay?'+new URLSearchParams({pa:m.upi,pn:'TypingMint',am:'99',cu:'INR'});upi.hidden=false;say('pro-manual-vpa','Merchant UPI ID: '+m.upi);$('pro-manual-vpa').hidden=false;
+    try{const {default:qr}=await import('./qrcode-vendor.mjs');const code=qr(0,'M');code.addData(upi.href);code.make();const img=new Image();img.src=code.createDataURL(5,20);img.alt='Scan to pay ₹99 to the configured TypingMint merchant';qrBox.append(img);qrBox.hidden=false;}catch{/* The UPI payment link is still available. */}
+   }
+   if(m.link&&!m.test){link.href=m.link;link.hidden=false;}
+  }
+  syncCheckout();draw();
+ }
+ $('pro-terms').onchange=syncBuy;$('pro-authorized').onchange=syncBuy;$('pro-manual-reference').oninput=syncBuy;
+ $('pro-refresh').onclick=async()=>{if(purchaseBusy||refreshing)return;refreshing=true;$('pro-refresh').disabled=true;try{await configure();await refresh();}finally{refreshing=false;$('pro-refresh').disabled=false;}};
+ $('pro-buy').onclick=async()=>{
+  const c=checkout();if(!c.canPay||$('pro-buy').disabled||purchaseBusy||refreshing)return;
+  const terms=$('pro-terms').checked,purchaseAuthorized=$('pro-authorized').checked;
+  purchaseBusy=true;syncCheckout();
+  const release=warning=>{purchaseBusy=false;syncCheckout();if(warning)statusBadge(warning);};
+  let modalOpen=false,failure='';
+  try{
+   if(c.manual){
+    await api('exam/manual',{reference:$('pro-manual-reference').value,terms,purchaseAuthorized});
+    state='ordered';order={manualPending:true,provider:'manual'};$('pro-manual-reference').value='';syncCheckout();
+    await refresh();return;
+   }
+   const d=await api('exam/order',{expectedCurrency:c.quote.currency,terms,purchaseAuthorized});
+   if(d.state==='ordered'){state='ordered';order={provider:config.examProvider,currency:c.quote.currency};}
+   if(d.checkoutUrl){modalOpen=true;location.assign(d.checkoutUrl);return;}
+   if(d.orderId&&d.keyId){
+    if(d.amount!==c.quote.amount||d.currency!==c.quote.currency)throw Error('Checkout amount or currency differs. Contact support before paying.');
+    if(!globalThis.Razorpay)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=()=>reject(Error('Secure checkout could not load. Please retry.'));document.head.append(script)});
+    let handled=false;
+    const widget=new globalThis.Razorpay({key:d.keyId,amount:d.amount,currency:d.currency,order_id:d.orderId,name:'TypingMint',description:'Exam Pro Mock Pack',prefill:{email:activeAccount()?.email},handler:async r=>{
+     handled=true;let warning='';
+     try{await api('exam/reconcile',{orderId:r.razorpay_order_id,paymentId:r.razorpay_payment_id,signature:r.razorpay_signature});await refresh();}
+     catch{await refresh();if(state!=='paid')warning='Payment confirmation pending. Refresh before paying again.';}
+     finally{release(warning);}
+    },modal:{ondismiss:async()=>{if(!handled){await refresh();release();}}}});
+    widget.open();modalOpen=true;
+   }else await refresh();
+  }catch(e){await refresh();failure=e.message;}
+  finally{if(!modalOpen)release(failure);}
+ };
+ await configure();
  if(!activeAccount())return;
- const sync=()=>{$('pro-buy').disabled=!$('pro-terms').checked||!$('pro-authorized').checked};$('pro-terms').onchange=sync;$('pro-authorized').onchange=sync;sync();
- $('pro-refresh').onclick=refresh;$('pro-buy').onclick=async()=>{if(!available)return;const b=$('pro-buy');b.disabled=true;try{if(config.manual){const ref=$('pro-manual-reference').value;await api('exam/manual',{reference:ref,terms:$('pro-terms').checked,purchaseAuthorized:$('pro-authorized').checked});await refresh();return;}const d=await api('exam/order',{expectedCurrency:examPackPrice(region).currency,terms:$('pro-terms').checked,purchaseAuthorized:$('pro-authorized').checked});if(d.checkoutUrl)location.assign(d.checkoutUrl);else if(d.orderId&&d.keyId){if(!globalThis.Razorpay)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=reject;document.head.append(script)});new globalThis.Razorpay({key:d.keyId,amount:d.amount,currency:d.currency,order_id:d.orderId,name:'TypingMint',description:'Exam Pro Pass',handler:async r=>{try{await api('exam/reconcile',{orderId:r.razorpay_order_id,paymentId:r.razorpay_payment_id,signature:r.razorpay_signature});await refresh();}catch(e){statusBadge('Payment confirmation pending. Refresh before paying again.');}},modal:{ondismiss:()=>{sync();void refresh()}}}).open();}else await refresh();}catch(e){statusBadge(e.message);sync();}};
- const args=new URLSearchParams(location.search),ref=args.get('payment_id');if(ref){history.replaceState(null,'',location.pathname);try{await api('exam/reconcile',{paymentId:ref})}catch{statusBadge('Payment confirmation pending. Refresh before paying again.');}}
+ const args=new URLSearchParams(location.search),ref=args.get('payment_id');
+ if(ref){history.replaceState(null,'',location.pathname+location.hash);try{await api('exam/reconcile',{paymentId:ref})}catch{statusBadge('Payment confirmation pending. Refresh before paying again.');}}
  await refresh();
  if(state==='paid'&&location.hash==='#pro-history-wrap')$('pro-history-wrap').scrollIntoView({block:'start'});
 }

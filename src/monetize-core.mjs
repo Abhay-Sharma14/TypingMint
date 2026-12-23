@@ -4,6 +4,7 @@ import {profiles,examText} from './advanced.mjs';
 import {dataPassage} from './exam-benchmarks.mjs';
 import {languagePassages,priorityLanguages} from './global.mjs';
 import {graphemes,normalize} from './engine.mjs';
+import {examPackPrice} from './pricing.mjs';
 export const PACK_PRICE=9900, PACK_CURRENCY='INR';
 export const mockCatalog=Object.freeze(Array.from({length:25},(_,i)=>{const profile=['cgl','chsl','rrb','cpct'][i%4],p=profiles[profile],lang=p.langs[Math.floor(i/4)%p.langs.length];return {id:'mock-'+String(i+1).padStart(2,'0'),profile,name:p.name+' · Practice '+(Math.floor(i/4)+1),language:lang,seconds:p.seconds,length:p.length};}));
 export const examPackRegion=country=>String(country||'').toUpperCase()==='IN'?'IN':'US';
@@ -45,7 +46,24 @@ export function matchPackPayment(payment,order){return !!(payment&&order&&paymen
 export function csvCell(s){const v=String(s??'');return '"'+(/^[\s\uFEFF]*[=+\-@]/.test(v)?"'"+v:v).replaceAll('"','""')+'"';}
 
 export function filterMocks(profile='all',language='all',country='IN'){const region=examPackRegion(country);return catalogForRegion(region).filter(m=>(profile==='all'||m.profile===profile)&&(language==='all'||(region==='IN'?m.language:m.mode)===language));}
-export function mockPreviewHref(m){return '/exam-typing-practice/?country='+(m.id.startsWith('us-mock-')?'US':'IN')+'&profile='+encodeURIComponent(m.profile)+'&lang='+encodeURIComponent(m.language);}
+// One preview per exam profile, independent of pagination, filters or sort order.
+export function freePreviewMocks(country='IN'){
+ const seen=new Set();
+ return catalogForRegion(country).filter(m=>{if(seen.has(m.profile))return false;seen.add(m.profile);return true;});
+}
+export function freePreviewMock(id){
+ return [...freePreviewMocks('IN'),...freePreviewMocks('US')].find(m=>m.id===id)||null;
+}
+export function mockPreviewHref(m){return '/exam-typing-practice/?country='+(m.id.startsWith('us-mock-')?'US':'IN')+'&profile='+encodeURIComponent(m.profile)+'&lang='+encodeURIComponent(m.language)+(freePreviewMock(m.id)?'&preview='+encodeURIComponent(m.id):'');}
+export function mockCountLabel({items,total}){return total?'Showing '+items.length+' of '+total+' '+(total===1?'mock':'mocks'):'0 mocks';}
+export function examCheckoutState(config,state,country,signedIn=false,order={}){
+ const quote=examPackPrice(country);
+ const available=!!config?.examPack&&config.currency===quote.currency&&config.price===quote.amount;
+ const pending=state==='ordered'&&order.manualPending;
+ const resumable=state==='ordered'&&!pending&&!order.manualRejected&&!config?.manual&&(!order.provider||order.provider===config?.examProvider)&&(!order.currency||order.currency===quote.currency);
+ const canOrder=available&&(state==='unpaid'||resumable);
+ return {available,canOrder,canPay:canOrder&&signedIn,canSignIn:canOrder&&!signedIn,manual:canOrder&&!!config?.manual,quote};
+}
 
-export const MOCK_PREVIEW_LIMIT=6;
+export const MOCK_PREVIEW_LIMIT=8;
 export function mockCatalogPage(profile='all',language='all',expanded=false,country='IN'){const matches=filterMocks(profile,language,country);return {total:matches.length,items:expanded?matches:matches.slice(0,MOCK_PREVIEW_LIMIT),canExpand:matches.length>MOCK_PREVIEW_LIMIT};}

@@ -4,7 +4,7 @@ import {examPackPrice,institutePrice} from './pricing.mjs';
 import {proUpgradeSummary} from './plans.mjs';
 
 export function examAccessSubtitle(region){
- return `Get instant notification and checkout access for all 25 ${region==='IN'?'India':'US'} simulations (${examPackPrice(region).label} one-time).`;
+ return `Get notified when checkout is available for all 25 ${region==='IN'?'India':'US'} simulations (${examPackPrice(region).label} one-time).`;
 }
 
 export const examAccessDialog=`<dialog id="exam-access" class="biz-dialog" aria-labelledby="exam-access-title" aria-describedby="exam-access-subtitle">

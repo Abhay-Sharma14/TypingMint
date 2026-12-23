@@ -1,4 +1,5 @@
 import {graphemes,normalize} from './engine.mjs';
+import {certificateDisplayPrice} from './pricing.mjs';
 export function examReport(prompt,typed,seconds){
  const a=graphemes(normalize(prompt)),b=graphemes(normalize(typed)),weak={};let correct=0;
  b.forEach((c,i)=>{if(c===a[i])correct++;else if(a[i])weak[a[i]]=(weak[a[i]]||0)+1});
@@ -15,6 +16,16 @@ export function renderExamReport(parent,report,samples=[]){
  if(samples.length>1){const chart=make('div','');chart.className='growth-speed-chart';const max=Math.max(1,...samples.map(x=>x.wpm));for(const s of samples){const bar=make('span','');bar.style.height=Math.max(2,s.wpm/max*100)+'%';bar.title=s.seconds+'s: '+s.wpm+' WPM';chart.append(bar)}parent.append(make('h3','Speed over time'),chart,make('small','Interval speed (WPM), from start to finish. Hover over a bar for the value.'))}
  parent.append(make('p','Practice estimate: full = word mismatch, half = case or punctuation only. Not official TCS/NTA scoring.'));
  const link=make('a','Unlock Exam Pro history & reports →');link.href='/exam-pro/';link.className='btn primary';const share=make('button','Copy error summary');share.type='button';share.className='btn';share.onclick=async()=>{try{await navigator.clipboard.writeText('TypingMint practice · '+report.net+' Net WPM · '+report.gross+' Gross WPM · '+report.full+' full / '+report.half+' half mistakes · https://typingmint.com/exam-pro/');share.textContent='Summary copied!'}catch{share.textContent='Clipboard unavailable'}};parent.append(share,link);parent.hidden=false;
+}
+
+export function renderExamResultOffers(container,country){
+ const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
+ const title=make('h3','Take your result further'),description=make('p','Earn a separate verifiable certificate with the 10-minute assessment, or run typing assessments for your institute.');
+ const actions=make('div','');actions.className='mint-actions';
+ const certificate=make('a','Get TypingMint Certificate — '+certificateDisplayPrice(country).replace(/\.00$/,'')+' →');
+ certificate.href='/certificate/';certificate.className='btn primary';
+ const pilot=make('a','Try Business / Coaching Pilot →');pilot.href='/for-business/';pilot.className='btn mint-outline';
+ actions.append(certificate,pilot);container.className='exam-result-offers';container.replaceChildren(title,description,actions);container.hidden=false;
 }
 export async function downloadExamReport(report,score,title='Exam Pro mock'){
  const canvas=document.createElement('canvas');canvas.width=1240;canvas.height=1754;const ctx=canvas.getContext('2d');if(!ctx)throw Error('PDF rendering unavailable');

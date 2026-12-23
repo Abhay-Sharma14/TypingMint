@@ -1,4 +1,4 @@
-import {manualInstructions,validReference} from './manual-commerce.mjs';
+import {manualInstructions,validReference,examPaymentWhatsapp} from './manual-commerce.mjs';
 import {benchmark,internationalProfiles} from './exam-benchmarks.mjs';
 import {examText,profiles} from './advanced.mjs';
 import {dataPassage} from './exam-benchmarks.mjs';
@@ -69,7 +69,10 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
+ if(path==='config'&&request.method==='GET'){
+  const country=buyerCountry(request,e),quote=examPackPrice(country),ready=packReady(e),automated=ready&&allowedBuyer(request,e),manual=ready&&!automated?manualInstructions(e,country):null;
+  return json({examPack:!!(automated||manual),examProvider:automated?provider(request,e):manual?'manual':null,manual:manual?.test?{amount:manual.amount,currency:manual.currency,test:true}:manual,examWhatsapp:ready?examPaymentWhatsapp(e):null,examService:ready,business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});
+ }
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/razorpay-webhook'){
@@ -151,7 +154,11 @@ export async function monetizationAPI(request,e){
   const account=await practiceSession(request,e);if(!account||input.accountId!==account.id)return err('Sign in again to continue.',401);
   if(path.startsWith('exam/')){
    const row=await first(e,'SELECT * FROM exam_pack_orders WHERE account_id=? AND environment=?',account.id,mode(e));
-   if(path==='exam/status'){const attempts=row?.status==='paid'?await all(e,"SELECT mock_id,started_at,status,result_json,id FROM exam_mock_attempts WHERE account_id=? AND environment=? ORDER BY started_at DESC LIMIT 100",account.id,mode(e)):[];return json({state:row?.status||'unpaid',manualPending:row?.status==='ordered'&&row.pay_provider==='manual',checkoutUrl:row?.status==='ordered'?checkoutURL(row.checkout_url):null,attempts:attempts.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});}
+   if(path==='exam/status'){
+    const manualReview=row?.status==='ordered'&&row.pay_provider==='manual'?await first(e,"SELECT status FROM manual_payment_requests WHERE product='exam_pack' AND subject_id=? AND environment=?",row.id,mode(e)):null;
+    const attempts=row?.status==='paid'?await all(e,"SELECT mock_id,started_at,status,result_json,id FROM exam_mock_attempts WHERE account_id=? AND environment=? AND status='finished' AND result_json IS NOT NULL ORDER BY started_at DESC LIMIT 100",account.id,mode(e)):[];
+    return json({state:row?.status||'unpaid',provider:row?.pay_provider||null,currency:row?.pay_currency||null,manualPending:row?.status==='ordered'&&row.pay_provider==='manual'&&manualReview?.status!=='rejected',manualRejected:manualReview?.status==='rejected',checkoutUrl:row?.status==='ordered'?checkoutURL(row.checkout_url):null,attempts:attempts.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
+   }
    if(path==='exam/manual'){
     if(!manualInstructions(e,buyerCountry(request,e))||allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true||!validReference(input.reference))return err('Valid manual payment reference and terms required.');
     if(row)return err('An order already exists. Refresh status before paying again.',409);
@@ -164,6 +171,7 @@ export async function monetizationAPI(request,e){
     if(row?.status==='paid')return json({state:'paid'});
     const expectedCurrency=row?.status==='ordered'?row.pay_currency:examPackPrice(buyerCountry(request,e)).currency;if(input.expectedCurrency!==undefined&&input.expectedCurrency!==expectedCurrency)return err('The checkout currency differs from your selected preview. Switch regions and refresh before purchasing.',409);
     if(row?.status==='ordered'&&row.pay_provider==='manual')return json({state:'ordered'});
+    if(row?.status==='ordered'&&row.pay_provider!==provider(request,e))return err('The original checkout provider is unavailable. Contact support before paying again.',409);
     if(row?.status==='ordered')return row.pay_provider==='razorpay'?json({state:'ordered',orderId:row.checkout_id,keyId:e.RAZORPAY_KEY_ID,amount:row.pay_amount,currency:row.pay_currency}):json({state:'ordered',checkoutUrl:checkoutURL(row.checkout_url)});
     if(row)return err('This purchase needs support or reconciliation. Contact support.',409);
     const id=randomHex(16),payProvider=provider(request,e),product=payProvider==='razorpay'?'razorpay-exam-v1':buyerProduct(request,e),quote=examPackPrice(buyerCountry(request,e));
