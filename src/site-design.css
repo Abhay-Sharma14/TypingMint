@@ -1671,3 +1671,26 @@ body[data-mode=business-portal]>footer{margin-top:auto;padding-bottom:0}
 .biz-candidate-actions .btn{white-space:nowrap}
 #biz-dialog-status:empty,#biz-copy-status:empty{display:none}
 @media(max-width:540px){body[data-mode=business-portal]>main{padding-top:16px}.biz-quota-warning>.btn{width:100%}}
+
+
+/* Business dashboard: review targets, separate upgrade actions and destructive zone. */
+.biz-threshold-values{display:block;margin-top:4px;font-size:11px;white-space:nowrap;color:var(--muted)}
+.biz-below{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+body[data-theme=dark] .biz-below{background:#4c1522;border-color:#9f1239;color:#fecdd3}
+.biz-upgrade>div:first-child{min-width:0;flex:1}
+.biz-upgrade>div:first-child>p+p{margin-top:7px}
+.biz-upgrade-actions{display:grid;gap:8px;justify-items:stretch;flex:0 0 min(100%,345px)}
+.biz-upgrade-actions .btn{white-space:normal;text-align:center;min-height:40px;text-decoration:none}
+.biz-upgrade-secondary{display:flex;gap:8px;flex-wrap:wrap}
+.biz-upgrade-secondary .btn{flex:1 1 auto;font-size:13px}
+.biz-upgrade-actions #biz-checkout-note{font-size:12px;line-height:1.45}
+.biz-whatsapp{color:#047857;border-color:#6ee7b7}
+.biz-danger-zone{align-self:start;justify-self:stretch!important;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid #fecdd3;background:#fff7f8;border-radius:14px;color:#9f1239}
+.biz-danger-zone>div{flex:1 1 260px}
+.biz-danger-zone h2{font-size:16px;margin:0 0 4px;color:inherit}
+.biz-danger-zone p{margin:0;font-size:13px;line-height:1.5;color:inherit}
+.biz-danger-zone .biz-danger-button{border-color:#fda4af;color:#9f1239;background:white;font-size:13px;text-decoration:none}
+.biz-danger-zone .biz-danger-button:hover{background:#ffe4e6;border-color:#fb7185;color:#881337}
+body[data-theme=dark] .biz-danger-zone{background:#2d1721;border-color:#783046;color:#fecdd3}
+body[data-theme=dark] .biz-danger-zone .biz-danger-button{background:#431b2b;border-color:#9f1239;color:#fecdd3}
+@media(max-width:860px){.biz-upgrade-actions{flex:none;width:100%}.biz-upgrade-actions #biz-checkout-note{text-align:center}}

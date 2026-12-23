@@ -1,6 +1,7 @@
 import {mountTurnstile} from './turnstile.mjs';
 
 import {examPackPrice,institutePrice} from './pricing.mjs';
+import {proAllowance} from './plans.mjs';
 
 export function examAccessSubtitle(region){
  return `Get instant notification and checkout access for all 25 ${region==='IN'?'India':'US'} simulations (${examPackPrice(region).label} one-time).`;
@@ -23,7 +24,7 @@ export const examAccessDialog=`<dialog id="exam-access" class="biz-dialog" aria-
 export const businessAccessDialog=`<dialog id="business-access" class="biz-dialog" aria-labelledby="business-access-title" aria-describedby="business-access-subtitle">
  <div class="biz-dialog-head"><div><span class="mint-tag mint-purple">INSTITUTE / TEAM PRO</span><h2 id="business-access-title">Request Pro Access</h2></div>
  <button class="btn" type="button" aria-label="Close" data-close>×</button></div>
- <p id="business-access-subtitle">Unlimited batches, reusable links, CSV export, and priority support (<span data-institute-price>${institutePrice('US').label}</span>).</p>
+ <p id="business-access-subtitle">Unlimited batches, up to ${proAllowance}, reusable links, CSV export, and priority support (<span data-institute-price>${institutePrice('US').label}</span>).</p>
  <form class="biz-form" method="dialog" data-early-access="business">
  <input type="hidden" name="region" id="business-region" value="GLOBAL">
  <div class="biz-form-pair business-lead-pair">

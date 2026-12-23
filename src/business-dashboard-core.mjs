@@ -1,6 +1,6 @@
 import {csvCell} from './monetize-core.mjs';
-import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './plans.mjs';
-export {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT};
+import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT,PRO_MONTHLY_INVITE_LIMIT,utcMonthWindow} from './plans.mjs';
+export {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT,PRO_MONTHLY_INVITE_LIMIT};
 export const BUSINESS_PAGE_SIZE=8;
 export const escapeDashboard=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function demoBusiness(){
@@ -13,9 +13,15 @@ export function demoBusiness(){
  const recent=[0,12,10,26,1,13,2,14].map(i=>invites[i]);
  return {organization:{id:'demo',name:'Sample organization',kind:'institute'},batches,invites:[...recent,...invites.filter(i=>!recent.includes(i))]};
 }
-export const reviewLabel=(r,b)=>!r||!b?'—':r.wpm>=b.min_wpm&&r.accuracy>=b.min_accuracy?'Pass':r.wpm>=b.min_wpm*.9&&r.accuracy>=b.min_accuracy-3?'Needs review':'Fail';
+export const reviewLabel=(r,b)=>!r||!b?'—':r.wpm>=b.min_wpm&&r.accuracy>=b.min_accuracy?'Pass':r.wpm>=b.min_wpm*.9&&r.accuracy>=b.min_accuracy-3?'Needs review':'Below threshold';
+export const completedResult=i=>i?.result&&Number.isFinite(i.result.wpm)&&Number.isFinite(i.result.accuracy)?i.result:null;
+export const candidateIdentity=i=>i.candidate_identity||i.label;
+export function thresholdValues(r,b){
+ if(!b)return '—';
+ return r?`${r.wpm}/${b.min_wpm} WPM · ${r.accuracy}%/${b.min_accuracy}%`:`Target: ${b.min_wpm} WPM · ${b.min_accuracy}%`;
+}
 export function summarizeBusiness(data,batchId){
- const invites=(data.invites||[]).filter(i=>!batchId||i.batch_id===batchId),completed=invites.filter(i=>i.result&&Number.isFinite(i.result.wpm)&&Number.isFinite(i.result.accuracy));
+ const invites=(data.invites||[]).filter(i=>!batchId||i.batch_id===batchId),completed=invites.filter(i=>completedResult(i));
  const average=key=>completed.length?completed.reduce((sum,i)=>sum+i.result[key],0)/completed.length:null;
  return {batches:data.batches.length,invited:invites.length,completed:completed.length,wpm:average('wpm'),accuracy:average('accuracy'),passRate:completed.length?100*completed.filter(i=>reviewLabel(i.result,data.batches.find(b=>b.id===i.batch_id))==='Pass').length/completed.length:null};
 }
@@ -25,29 +31,45 @@ export function candidateStatus(i,now=Date.now()){return i.result?'Completed':i.
 export function candidateReferences(invites){
  const groups=new Map(),labels=new Map();
  for(const invite of invites){
-  const key=String(invite.label??'').trim().toLowerCase();
+  const key=String(candidateIdentity(invite)??'').trim().toLowerCase();
   const group=groups.get(key)||[];group.push(invite);groups.set(key,group);
  }
  for(const group of groups.values()){
   group.sort((a,b)=>(a.created_at??0)-(b.created_at??0)||String(a.id??'').localeCompare(String(b.id??'')));
-  group.forEach((invite,index)=>labels.set(invite,group.length>1?invite.label+' · Attempt '+(index+1):invite.label));
+  group.forEach((invite,index)=>labels.set(invite,group.length>1?candidateIdentity(invite)+' · Attempt '+(index+1):candidateIdentity(invite)));
  }
  return labels;
+}
+export function invitationQuota(data,now=data.serverNow??Date.now()){
+ const pro=data.organization?.plan==='pro',max=pro?PRO_MONTHLY_INVITE_LIMIT:PILOT_INVITE_LIMIT;
+ const [start,end]=utcMonthWindow(now);
+ const used=pro?data.invites.filter(i=>i.created_at>=start&&i.created_at<end).length:data.invites.length;
+ return {pro,max,used,remaining:Math.max(0,max-used),full:used>=max};
 }
 export function pilotLimits(data){
  const free=!!data.organization&&data.organization.plan!=='pro';
  const batchLimit=free&&data.batches.length>=PILOT_BATCH_LIMIT;
- const usage=free?Math.max(data.batches.length/PILOT_BATCH_LIMIT,data.invites.length/PILOT_INVITE_LIMIT):0;
+ const quota=invitationQuota(data);
+ const usage=free?Math.max(data.batches.length/PILOT_BATCH_LIMIT,quota.used/quota.max):0;
  return {free,batchLimit,usage};
+}
+export function quotaWarning(data){
+ if(!data.organization)return '';
+ const {free,batchLimit,usage}=pilotLimits(data),quota=invitationQuota(data);
+ if(!free)return quota.full?'Monthly invitation limit reached (1,000/1,000). New invitations are available next month (UTC).':'';
+ if(batchLimit&&quota.full)return 'Free pilot limit reached.';
+ if(batchLimit)return 'Batch limit reached ('+PILOT_BATCH_LIMIT+'/'+PILOT_BATCH_LIMIT+'). '+quota.remaining+' candidate '+(quota.remaining===1?'invite':'invites')+' remaining.';
+ if(quota.full){const remaining=Math.max(0,PILOT_BATCH_LIMIT-data.batches.length);return 'Candidate invitation limit reached ('+PILOT_INVITE_LIMIT+'/'+PILOT_INVITE_LIMIT+'). '+remaining+' batch '+(remaining===1?'slot':'slots')+' remaining.';}
+ return usage>=0.8?'Free pilot limit almost reached.':'';
 }
 export function filterCandidates(data,{query='',batch='all'}={}){
  const q=String(query).trim().toLowerCase(),byId=new Map(data.batches.map(b=>[b.id,b.title]));
- return data.invites.filter(i=>(batch==='all'||i.batch_id===batch)&&(!q||[i.label,byId.get(i.batch_id)].some(v=>String(v??'').toLowerCase().includes(q))));
+ return data.invites.filter(i=>(batch==='all'||i.batch_id===batch)&&(!q||[i.label,i.candidate_identity,byId.get(i.batch_id)].some(v=>String(v??'').toLowerCase().includes(q))));
 }
 export function businessCSV(data,demo=false){
- const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review'];
+ const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review','Organizer reference'];
  if(demo)headers.unshift('Data source');
  const rows=[headers],labels=candidateReferences(data.invites);
- for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[labels.get(i),b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b)];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
+ for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[labels.get(i),b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b),i.label];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }

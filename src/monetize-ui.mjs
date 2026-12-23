@@ -239,21 +239,25 @@ async function candidate(){
  say('candidate-info','One timed '+d.seconds/60+'-minute '+lang(d.language)+' assessment. Results are sent directly to '+orgName+'.');
  if(d.completed){message('✓ Result submitted to '+orgName);status().className='submitted';$('invite-notice').hidden=true;return;}
  const form=$('candidate-form'),start=form.querySelector('button');
- $('invite-name-field').hidden=!batchId;
+ const identity=$('invite-name'),needsIdentity=!!batchId||(!d.started&&!d.identityCaptured);
+ $('invite-name-field').hidden=!needsIdentity;identity.required=needsIdentity;identity.disabled=!needsIdentity;
  form.hidden=false;
  message(d.started?'Your timer is running. Resume before it expires.':'Your timer starts when you type the first character.');
  if(d.started)start.textContent='Resume assessment →';
  form.onsubmit=async e=>{
-  e.preventDefault();if(start.disabled)return;start.disabled=true;
+  e.preventDefault();if(start.disabled)return;
+  const name=identity.value.trim();
+  if(identity.required&&!name){message('Enter your student name or roll number before starting.');identity.focus();return;}
+  start.disabled=true;
   try{
    if(!token){
-    const joined=await api('business/public/join',{batchId,name:$('invite-name').value.trim(),consent:true},false);
+    const joined=await api('business/public/join',{batchId,name,consent:true},false);
     const path=new URL(joined.link).pathname;
     token=/^\/invite\/([a-f0-9]{64})$/.exec(path)?.[1];
     if(!token)throw Error('Invalid invitation. Contact your organizer.');
-    history.replaceState(null,'',path);$('invite-name-field').hidden=true;
+    history.replaceState(null,'',path);$('invite-name-field').hidden=true;identity.required=false;identity.disabled=true;
    }
-   const data=await api('business/candidate/prepare',{token,consent:true},false);
+   const data=await api('business/candidate/prepare',{token,name,consent:true},false);
    if(data.deadline&&data.deadline<=data.serverNow)throw Error('Assessment expired. Ask your organizer for a new link.');
    message('');form.hidden=true;inlineAssessment(data,token,orgName);
   }catch(error){message(error.message);start.disabled=false;}

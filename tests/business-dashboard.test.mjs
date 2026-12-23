@@ -31,7 +31,8 @@ test('business hero identifies the active institute without exposing its name be
  const org={kind:'institute',name:'Apex coaching'};
  const html=dashboardHeading(org,'owner@example.org');
  assert.match(html,/Active institute.*<h2 dir="auto">Apex Coaching<\/h2>/);
- assert.match(html,/owner@example.org<\/bdi> · Owner/);
+ assert.match(html,/o\*\*\*@example.org<\/bdi> · Owner/);
+ assert.doesNotMatch(html,/owner@example.org/);
  assert.match(html,/data-biz-action="logout">Sign Out/);
  assert.doesNotMatch(dashboardHeading(null),/Owner|Sign Out/);
  assert.match(dashboardHeading(org),/>AC<\/span>/);
@@ -80,7 +81,9 @@ test('pilot quota bars, remaining slots and Pro hero reflect the current plan',(
  assert.match(dashboardKPIs(d),/value="24" max="25"/);
  d.organization.plan='pro';
  assert.equal(dashboardQuota(d),'Pro Plan Active');
- assert.doesNotMatch(dashboardKPIs(d),/remaining|<progress/);
+ assert.match(dashboardKPIs(d),/1,000/);
+ assert.match(dashboardKPIs(d),/Invited This Month/);
+ assert.doesNotMatch(dashboardKPIs(d),/slots remaining/);
  for(const route of ['dashboard/business','for-business']){
   const html=read('dist/'+route+'/index.html');
   if(route==='dashboard/business')assert.match(html,/id="biz-upgrade" hidden/);
@@ -124,7 +127,7 @@ test('dashboard has shared regional upgrade modal, sentence layout, active Busin
   const html=read('dist/'+route+'/index.html'),header=html.split('</header>')[0];
   assert.match(header,/<a aria-current="page" href="\/for-business\/">For Business/);
   assert.doesNotMatch(header,/aria-current="page" id="practice-account-nav"/);
-  assert.match(html,/<span><span id="biz-limit-message"><\/span> Upgrade to Institute Pro for <span data-institute-price><\/span>.<\/span>/);
+  assert.match(html,/<span><span id="biz-limit-message"><\/span><span id="biz-warning-price"> Upgrade to Institute Pro for <span data-institute-price><\/span>.<\/span>/);
   assert.match(html,/id="biz-upgrade-cta" aria-controls="business-access">Upgrade to Pro →/);
   assert.match(html,/id="business-access"/);
   assert.match(html,/aria-controls="business-access">Request Pro access →/);
@@ -154,7 +157,7 @@ test('dashboard click handlers open upgrade at limit, copy pending links and con
   handlers['business-dashboardclickcapture']({target:{closest:()=>el('biz-upgrade-cta')}});
   bizModal.showModal();
  };
- const globals={document:{getElementById:el,hidden:false},window:{addEventListener(){}},setInterval:()=>1,
+ const globals={document:{getElementById:el,hidden:false,addEventListener:(type,fn)=>{handlers[type]=fn;}},window:{addEventListener(){}},setInterval:()=>1,
   navigator:{clipboard:{writeText:async link=>clipboard.push(link)}}};
  for(const [key,value] of Object.entries(globals)){
   const original=Object.getOwnPropertyDescriptor(globalThis,key);
@@ -162,9 +165,10 @@ test('dashboard click handlers open upgrade at limit, copy pending links and con
   Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
  }
  const token='a'.repeat(64),link='https://typingmint.com/invite/'+token;
+ el('site-country').dataset={country:'IN'};
  await initBusinessDashboard(async (path,input)=>{
   requests.push({path,input});
-  if(path==='config')return {business:true};
+  if(path==='config')return {business:true,businessCommerce:{checkoutIN:'https://rzp.io/l/test-merchant',checkoutGlobal:'https://buy.stripe.com/test-merchant',whatsapp:'https://wa.me/911234567890'}};
   if(path==='business/dashboard')return data;
   if(path==='business/invite-link')return legacy&&!input.replace?{replacementRequired:true}:{link,token};
   throw Error('Unexpected API request: '+path);
@@ -178,6 +182,14 @@ test('dashboard click handlers open upgrade at limit, copy pending links and con
  assert.equal(bizModal.querySelector('form').elements.email.value,'owner@example.org');
  assert.ok(!requests.some(r=>r.path==='business/batch'));
  bizModal.close();
+ assert.equal(el('biz-pay').textContent,'Upgrade — Pay ₹999/month (UPI/Razorpay)');
+ assert.equal(el('biz-whatsapp').hidden,false);
+ await click('pay');
+ assert.match(el('biz-dialog-body').innerHTML,/https:\/\/rzp.io\/l\/test-merchant/);
+ assert.match(el('biz-dialog-body').innerHTML,/after payment verification/);
+ el('biz-dialog').close();
+ handlers['typingmint:regionchange']({detail:{country:'US'}});
+ assert.equal(el('biz-pay').textContent,'Upgrade — Pay $19/month');
  await click('copy-pending',pending.id);
  assert.equal(clipboard[0],link);assert.equal(el('biz-copy-status').textContent,'Link copied. Share privately.');
  legacy=true;
@@ -187,4 +199,72 @@ test('dashboard click handlers open upgrade at limit, copy pending links and con
  assert.equal(clipboard.length,1);
  await click('replace-link',pending.id);
  assert.equal(requests.at(-1).input.replace,true);assert.equal(clipboard.length,2);assert.equal(el('biz-dialog').open,false);
+});
+
+test('warning distinguishes batch-only, invite-only, both-full and Pro monthly limits',async()=>{
+ const {quotaWarning,invitationQuota}=await import('../src/business-dashboard-core.mjs');
+ const now=Date.UTC(2026,11,23),d={...demoBusiness(),serverNow:now,organization:{plan:'free_pilot'}};
+ d.invites=d.invites.slice(0,4);
+ assert.equal(quotaWarning(d),'Batch limit reached (2/2). 21 candidate invites remaining.');
+ d.invites=Array.from({length:25},(_,i)=>({...d.invites[0],id:String(i)}));
+ assert.equal(quotaWarning(d),'Free pilot limit reached.');
+ d.batches.length=1;
+ assert.equal(quotaWarning(d),'Candidate invitation limit reached (25/25). 1 batch slot remaining.');
+ d.organization.plan='pro';
+ d.invites=Array.from({length:1000},(_,i)=>({id:String(i),created_at:now}));
+ d.invites.push({id:'previous-month',created_at:Date.UTC(2026,10,30)});
+ assert.equal(invitationQuota(d).used,1000);
+ assert.match(quotaWarning(d),/Monthly invitation limit reached/);
+ assert.match(dashboardKPIs(d),/1,000 \/ 1,000/);
+ assert.equal(invitationQuota(d,Date.UTC(2027,0,1)).used,0);
+});
+test('candidate identity, threshold comparisons and averages use completed results only',()=>{
+ const batch={id:'a',title:'SSC Batch',min_wpm:35,min_accuracy:95};
+ const mk=(label,identity,started,result)=>({label,candidate_identity:identity,batch_id:'a',started_at:started,expires_at:Date.now()+600000,result});
+ const data={batches:[batch],invites:[mk('Candidate 123f90d0','Priya Sharma',1,{wpm:32,accuracy:100,errors:0}),mk('Candidate abcd','Roll 42',0,null),mk('Candidate efgh',null,1,null),mk('Candidate again','Priya Sharma',1,{wpm:20,accuracy:91,errors:5})]};
+ assert.equal(summarizeBusiness(data).completed,2);
+ assert.equal(summarizeBusiness(data).wpm,26);
+ assert.equal(summarizeBusiness(data).accuracy,95.5);
+ assert.match(dashboardKPIs(data),/26.0 WPM/);
+ assert.match(dashboardBatches(data),/4<\/b> Candidates/);
+ assert.match(dashboardBatches(data),/26.0 WPM/);
+ assert.match(dashboardBatches(data),/95.5%/);
+ assert.match(dashboardBatches(data),/2 completed tests/);
+ const html=dashboardRows(data).html;
+ assert.match(html,/Priya Sharma · Attempt 1/);
+ assert.match(html,/32\/35 WPM · 100%\/95%/);
+ assert.match(html,/Below threshold/);
+ assert.match(html,/Target: 35 WPM · 95%/);
+ assert.match(html,/Roll 42/);
+ assert.doesNotMatch(html,/Candidate 123f90d0|>Fail</);
+ assert.equal(dashboardRows(data,'Priya').total,2);
+ assert.match(businessCSV(data),/Priya Sharma/);
+ const blank={batches:[batch],invites:data.invites.slice(1,3)};
+ assert.equal(summarizeBusiness(blank).wpm,null);
+ assert.equal(summarizeBusiness(blank).accuracy,null);
+});
+test('Pro copy, danger zone and candidate form are shipped consistently',()=>{
+ const html=read('dist/dashboard/business/index.html');
+ const upsell=html.match(/<section class="biz-upgrade"[\s\S]*?<\/section>/)[0];
+ assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, reusable links, CSV export, and priority support \(₹999\/month India, \$19\/month Global\)/);
+ assert.equal((upsell.match(/priority support/g)||[]).length,1);
+ assert.match(upsell,/id="biz-pay"/);assert.match(upsell,/id="biz-whatsapp"/);
+ assert.match(html,/<section id="biz-live-tools" class="biz-danger-zone"[^>]*hidden><div><h2[^>]*>Danger zone/);
+ assert.match(read('dist/for-business/index.html'),/up to 1,000 invitations\/month/);
+ assert.match(read('dist/assessment/index.html'),/Student Name \/ Roll No<input[^>]*required/);
+ assert.ok(read('dist/business-commerce.mjs'));
+ assert.match(read('dist/privacy/index.html'),/candidate|Candidates provide a student name or roll number/);
+});
+test('regional checkout and WhatsApp destinations fail closed unless configured',async()=>{
+ const {businessCommerceConfig,businessUpgrade}=await import('../src/business-commerce.mjs');
+ const env={BUSINESS_CHECKOUT_IN_URL:'https://rzp.io/l/merchant-test',BUSINESS_CHECKOUT_GLOBAL_URL:'https://buy.stripe.com/merchant-test',BUSINESS_WHATSAPP_NUMBER:'+919123456789'};
+ const notLive=businessCommerceConfig({...env,CERTIFICATE_MODE:'test'});
+ assert.equal(notLive.checkoutIN,null);assert.equal(notLive.checkoutGlobal,null);
+ const config=businessCommerceConfig({...env,CERTIFICATE_MODE:'live'});
+ assert.equal(businessUpgrade('IN',config).cta,'Upgrade — Pay ₹999/month (UPI/Razorpay)');
+ assert.equal(businessUpgrade('US',config).cta,'Upgrade — Pay $19/month');
+ assert.match(config.whatsapp,/^https:\/\/wa.me\/919123456789\?/);
+ assert.equal(businessUpgrade('IN',{}).cta,'Upgrade — ₹999/month');
+ const bad=businessCommerceConfig({CERTIFICATE_MODE:'live',BUSINESS_CHECKOUT_IN_URL:'https://rzp.io.evil.test/steal',BUSINESS_CHECKOUT_GLOBAL_URL:'javascript:alert(1)',BUSINESS_WHATSAPP_NUMBER:'bad'});
+ assert.deepEqual(bad,{checkoutIN:null,checkoutGlobal:null,whatsapp:null});
 });

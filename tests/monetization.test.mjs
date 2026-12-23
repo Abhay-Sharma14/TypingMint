@@ -26,7 +26,7 @@ test('regional landing pages link to existing tools, private pages excluded from
 const origin='https://typingmint.com';
 const secret='whsec_'+Buffer.from('exam-test-secret').toString('base64');
 function fixture(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0001_certificates.sql')+read('migrations/0002_certificate_accounts.sql')+read('migrations/0003_dodo_checkout.sql')+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql')+read('migrations/0007_pilot_commerce.sql')+read('migrations/0008_business_lead_region.sql'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0001_certificates.sql')+read('migrations/0002_certificate_accounts.sql')+read('migrations/0003_dodo_checkout.sql')+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql')+read('migrations/0007_pilot_commerce.sql')+read('migrations/0008_business_lead_region.sql')+read('migrations/0009_business_candidate_identity.sql'));
  const env={PRACTICE_ACCOUNTS_ENABLED:'true',EXAM_PACK_ENABLED:'true',BUSINESS_PILOT_ENABLED:'true',CERTIFICATE_MODE:'test',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test',DODO_EXAM_WEBHOOK_KEY:secret,DODO_EXAM_PRODUCT_IN:'pdt_exam',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return{first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
  async function account(seed){const id=seed.repeat(32),session=seed.repeat(64);db.prepare('INSERT INTO practice_accounts VALUES(?,?,?)').run(id,seed+'@example.com',Date.now());db.prepare('INSERT INTO practice_sessions VALUES(?,?,?)').run(await digest(session),id,Date.now()+3600000);return {id,session};}
  const post=(path,data={},a=null,orig=origin)=>monetizationAPI(new Request(origin+'/api/growth/'+path,{method:'POST',headers:{Origin:orig,'Content-Type':'application/json',...(a?{Cookie:'__Host-typingmint-practice='+a.session}:{})},body:JSON.stringify({...data,...(a?{accountId:a.id}:{})})}),env);
@@ -46,7 +46,7 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  assert.deepEqual((await (await post('business/dashboard',{},b)).json()).invites,[]);
  assert.equal((await post('business/candidate/start',{token:invite.token})).status,400);
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc'})).status,422);
- const start=await (await post('business/candidate/start',{token:invite.token,consent:true})).json();assert.ok(start.prompt);
+ const start=await (await post('business/candidate/start',{token:invite.token,consent:true,name:'Student 001'})).json();assert.ok(start.prompt);
  db.prepare('UPDATE business_invites SET deadline=? WHERE id=?').run(Date.now()-1,invite.id);
  assert.equal((await post('business/candidate/finish',{token:invite.token,typed:'abc',assisted:true})).status,422);
  const result=await (await post('business/candidate/finish',{token:invite.token,typed:graphemes(start.prompt).slice(0,12).join('')})).json();assert.equal(result.result.accuracy,100);
@@ -197,7 +197,7 @@ test('reusable invite joins once and prepares the stored batch passage without s
   const a=await account('a');
   await post('business/create',{name:'Apex',kind:'institute',terms:true},a);
   const {id}=await (await post('business/batch',{title:'SSC Batch C',language:'en',seconds:60,minWpm:30,minAccuracy:90,publicEnabled:true},a)).json();
-  const {link}=await (await post('business/public/join',{batchId:id,name:'',consent:true})).json();
+  const {link}=await (await post('business/public/join',{batchId:id,name:'Roll 123',consent:true})).json();
   const token=link.split('/').pop();
   const prepared=await (await post('business/candidate/prepare',{token,consent:true})).json();
   assert.equal(prepared.deadline,null);
@@ -207,7 +207,7 @@ test('reusable invite joins once and prepares the stored batch passage without s
   assert.equal(db.prepare('SELECT count(*) AS n FROM business_invites').get().n,1);
  }finally{db.close();}
 });
-test('pilot quotas combine direct and public invites across batches and lift for Pro',async()=>{
+test('pilot quotas combine direct and public invites across batches and increase for Pro',async()=>{
  const {db,account,post}=fixture();
  try{
   const a=await account('a');
@@ -254,7 +254,7 @@ test('pending invite copy is owner-only, preserves quota, and requires explicit 
  assert.notEqual(randomReplacement.link,randomLegacy.link);
  assert.equal((await copy(randomLegacy.id,{knownToken:randomReplacement.token})).status,200);
  assert.equal((await post('business/candidate/info',{token:randomLegacy.token})).status,404);
- assert.equal((await post('business/candidate/start',{token:randomReplacement.token,consent:true})).status,200);
+ assert.equal((await post('business/candidate/start',{token:randomReplacement.token,consent:true,name:'Student Legacy'})).status,200);
  // Earlier user-requested early submit stays supported once the assessment has started.
  assert.equal((await post('business/candidate/finish',{token:randomReplacement.token,typed:'abc'})).status,200);
  const before=db.prepare('SELECT expires_at,created_at,token_hash FROM business_invites WHERE id=?').get(legacy.id);
@@ -276,7 +276,7 @@ test('pending invite copy is owner-only, preserves quota, and requires explicit 
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM business_invites').get().n,3);
  assert.equal((await post('business/candidate/info',{token:legacy.token})).status,404);
  assert.equal((await post('business/candidate/info',{token:replacement.token})).status,200);
- assert.equal((await post('business/candidate/start',{token:replacement.token,consent:true})).status,200);
+ assert.equal((await post('business/candidate/start',{token:replacement.token,consent:true,name:'Student Replaced'})).status,200);
  assert.equal((await copy(legacy.id,{replace:true})).status,404);
  assert.equal((await post('business/revoke',{inviteId:future.id},a)).status,200);
  assert.equal((await copy(future.id,{replace:true})).status,404);
@@ -287,4 +287,104 @@ test('pending invite copy is owner-only, preserves quota, and requires explicit 
  const pubId=db.prepare("SELECT id FROM business_invites WHERE label='Public candidate'").get().id;
  assert.equal((await (await copy(pubId)).json()).link,pub.link);
  }finally{db.close();}
+});
+
+test('individual and reusable invites require candidate identity and consent before a new timer',async()=>{
+ const {db,account,post}=fixture();try{
+  const a=await account('a'),b=await account('b');
+  for(const owner of [a,b])await post('business/create',{name:'Institute',kind:'institute',terms:true},owner);
+  const batch=await (await post('business/batch',{title:'Batch',language:'en',seconds:60,minWpm:35,minAccuracy:95,publicEnabled:true},a)).json();
+  const invite=await (await post('business/invite',{batchId:batch.id,label:'ADMIN-001'},a)).json();
+  assert.equal((await post('business/candidate/prepare',{token:invite.token,consent:true,name:'   '})).status,400);
+  assert.equal((await post('business/candidate/start',{token:invite.token,consent:true})).status,400);
+  assert.equal((await post('business/candidate/prepare',{token:invite.token,consent:false,name:'Priya'})).status,409);
+  assert.equal((await post('business/public/join',{batchId:batch.id,consent:true,name:''})).status,400);
+  assert.equal((await post('business/public/join',{batchId:batch.id,consent:true,name:'a'.repeat(61)})).status,400);
+  const prepare=await (await post('business/candidate/prepare',{token:invite.token,consent:true,name:' Priya Sharma '})).json();
+  assert.equal(prepare.deadline,null);
+  const record=db.prepare('SELECT label,candidate_identity,started_at FROM business_invites WHERE id=?').get(invite.id);
+  assert.equal(record.label,'ADMIN-001');assert.equal(record.candidate_identity,'Priya Sharma');assert.equal(record.started_at,null);
+  const info=await (await post('business/candidate/info',{token:invite.token})).json();
+  assert.equal(info.identityCaptured,true);assert.ok(!JSON.stringify(info).includes('Priya Sharma'));
+  const start=await (await post('business/candidate/start',{token:invite.token,consent:true,name:'Other name'})).json();
+  assert.ok(start.deadline>start.serverNow);
+  const dashboard=await (await post('business/dashboard',{},a)).json();
+  assert.equal(dashboard.invites[0].candidate_identity,'Priya Sharma');
+  assert.equal(dashboard.invites[0].label,'ADMIN-001');
+  assert.deepEqual((await (await post('business/dashboard',{},b)).json()).invites,[]);
+  const publicJoin=await (await post('business/public/join',{batchId:batch.id,consent:true,name:'Roll 42'})).json();
+  const publicToken=publicJoin.link.split('/').pop();
+  assert.equal((await (await post('business/candidate/info',{token:publicToken})).json()).identityCaptured,true);
+  assert.equal((await post('business/candidate/start',{token:publicToken,consent:true})).status,200);
+  assert.equal(db.prepare("SELECT candidate_ref FROM batch_candidates WHERE organizer_ref='ADMIN-001'").get().candidate_ref,'Priya Sharma');
+  // A pre-migration already-started candidate can still resume using its original reference.
+  const old=await (await post('business/invite',{batchId:batch.id,label:'OLD'},a)).json();
+  db.prepare('UPDATE business_invites SET started_at=?,deadline=? WHERE id=?').run(Date.now(),Date.now()+60000,old.id);
+  assert.equal((await post('business/candidate/start',{token:old.token,consent:true})).status,200);
+ }finally{db.close();}
+});
+
+test('Pro monthly limit counts individual and public joins in the UTC month, not historical invitations',async()=>{
+ const {db,account,post}=fixture();try{
+  const a=await account('a');
+  await post('business/create',{name:'Institute',kind:'institute',terms:true},a);
+  db.prepare("UPDATE business_orgs SET plan='pro' WHERE owner_id=?").run(a.id);
+  const batch=await (await post('business/batch',{title:'Batch',language:'en',seconds:60,minWpm:35,minAccuracy:95,publicEnabled:true},a)).json();
+  const now=Date.now(),month=new Date(now),previous=Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1)-1;
+  const stmt=db.prepare('INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)');
+  db.exec('BEGIN');
+  for(let i=0;i<1000;i++)stmt.run('i'+i,batch.id,'Candidate '+i,'hash'+i,i===0?previous:now,0);
+  db.exec('COMMIT');
+  const join=()=>post('business/public/join',{batchId:batch.id,name:'Roll 42',consent:true});
+  const direct=()=>post('business/invite',{batchId:batch.id,label:'ADMIN'},a);
+  assert.equal((await join()).status,200); // exactly 1,000 in current month
+  assert.equal((await direct()).status,429);
+  assert.equal((await join()).status,429);
+  const current=db.prepare("SELECT id FROM business_invites WHERE label='Roll 42'").get().id;
+  assert.equal((await post('business/revoke',{inviteId:current},a)).status,200);
+  assert.equal((await direct()).status,429); // revocation does not return a quota slot
+  assert.equal((await post('business/batch',{title:'More batches',language:'en',seconds:60,minWpm:35,minAccuracy:95},a)).status,200);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM business_invites').get().n,1001);
+ }finally{db.close();}
+});
+
+test('candidate client requires name or roll number for individual and public invite links before prepare',async t=>{
+ const {initMonetize}=await import('../src/monetize-ui.mjs');
+ const token='a'.repeat(64),batchId='b'.repeat(32),calls=[],elements=new Map();
+ function el(id){
+  if(!elements.has(id))elements.set(id,{hidden:true,value:'',disabled:false,focus(){this.focused=true},querySelector(){return el('start')}});
+  return elements.get(id);
+ }
+ const location={pathname:'/invite/'+token,hash:''};
+ const globals={
+  document:{getElementById:el},location,history:{replaceState(_s,_t,path){location.pathname=path;}},
+  fetch:async(url,options)=>{
+   const path=url.split('/api/growth/')[1],payload=JSON.parse(options.body);calls.push({path,payload});
+   if(path.endsWith('/info'))return Response.json({organization:'academy',title:'Batch',language:'en',seconds:60,started:false,identityCaptured:false});
+   if(path==='business/public/join')return Response.json({link:'https://typingmint.com/invite/'+token});
+   // Stop before the inline test renderer: we are testing the successful setup request and retry.
+   if(path==='business/candidate/prepare')return Response.json({error:'Retry prepare'},{status:503});
+   throw Error('Unexpected request: '+path);
+  }
+ };
+ for(const [key,value] of Object.entries(globals)){
+  const original=Object.getOwnPropertyDescriptor(globalThis,key);
+  t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+  Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
+ }
+ const consent={preventDefault(){}};
+ for(const id of [token,batchId]){
+  location.pathname='/invite/'+id;calls.length=0;el('invite-name').value='';
+  await initMonetize('candidate-assessment');
+  assert.equal(el('invite-name-field').hidden,false);
+  assert.equal(el('invite-name').required,true);
+  assert.equal(el('invite-name').disabled,false);
+  await el('candidate-form').onsubmit(consent);
+  assert.equal(calls.length,1);assert.equal(el('invite-name').focused,true);
+  el('invite-name').value='Roll 24';
+  await el('candidate-form').onsubmit(consent);
+  if(id===batchId){assert.deepEqual(calls[1],{path:'business/public/join',payload:{batchId,name:'Roll 24',consent:true}});assert.equal(location.pathname,'/invite/'+token);}
+  assert.deepEqual(calls.at(-1),{path:'business/candidate/prepare',payload:{token,name:'Roll 24',consent:true}});
+  assert.equal(el('start').disabled,false);
+ }
 });

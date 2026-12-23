@@ -7,7 +7,8 @@ import {examPackPrice} from './pricing.mjs';
 import {practiceAccountsReady,practiceSession,verifyTurnstile} from './practice-account-api.mjs';
 import {randomHex,digest,hmacValid} from './certificate-core.mjs';
 import {dodo,dodoMode,dodoSignature,checkoutURL} from './dodo-certificate.mjs';
-import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT} from './plans.mjs';
+import {PILOT_BATCH_LIMIT,PILOT_INVITE_LIMIT,PRO_MONTHLY_INVITE_LIMIT,utcMonthWindow} from './plans.mjs';
+import {businessCommerceConfig} from './business-commerce.mjs';
 import {PACK_PRICE,PACK_CURRENCY,allMockCatalog,mockPrompt,matchPackPayment,businessLanguages,assessmentPrompt,scoreAssessment} from './monetize-core.mjs';
 const q=(e,s,...a)=>e.CERT_DB.prepare(s).bind(...a),first=(e,s,...a)=>q(e,s,...a).first(),run=(e,s,...a)=>q(e,s,...a).run(),all=async(e,s,...a)=>(await q(e,s,...a).all()).results||[];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
@@ -41,6 +42,20 @@ async function derivedInviteToken(e,id){
  return [...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 const newInviteToken=async(e,id)=>(await derivedInviteToken(e,id))||randomHex(32);
+// Check the current organization plan and invitation count inside the INSERT, including public joins.
+const inviteQuotaSQL=`EXISTS(SELECT 1 FROM business_orgs o WHERE o.id=? AND
+ (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id
+  WHERE b.org_id=o.id AND (o.plan<>'pro' OR (i.created_at>=? AND i.created_at<?)))
+ < CASE WHEN o.plan='pro' THEN ? ELSE ? END)`;
+const inviteQuotaArgs=(orgId,now)=>[orgId,...utcMonthWindow(now),PRO_MONTHLY_INVITE_LIMIT,PILOT_INVITE_LIMIT];
+async function captureCandidateIdentity(e,invitation,name,now){
+ if(invitation.candidate_identity||invitation.started_at)return true; // resume pre-migration active sessions
+ if(!bounded(name,60))return false;
+ await run(e,'UPDATE business_invites SET candidate_identity=? WHERE id=? AND token_hash=? AND expires_at>? AND candidate_identity IS NULL AND started_at IS NULL AND result_json IS NULL',name.trim(),invitation.id,invitation.token_hash,now);
+ const current=await first(e,'SELECT candidate_identity FROM business_invites WHERE id=? AND token_hash=? AND expires_at>?',invitation.id,invitation.token_hash,now);
+ return !!current?.candidate_identity;
+}
+
 
 async function settle(e,paymentId,payment){
  const p=payment||await dodo(e,'payments/'+encodeURIComponent(paymentId));if(p.payment_id!==paymentId)return false;
@@ -54,7 +69,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
- if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
+ if(path==='config'&&request.method==='GET'){const quote=examPackPrice(mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country);return json({examPack:packReady(e)&&(allowedBuyer(request,e)||!!manualInstructions(e,buyerCountry(request,e))),manual:packReady(e)&&!allowedBuyer(request,e)?manualInstructions(e,buyerCountry(request,e)):null,examService:packReady(e),business:businessReady(e),businessCommerce:businessReady(e)?businessCommerceConfig(e):null,leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});}
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{
   if(path==='exam/razorpay-webhook'){
@@ -100,31 +115,36 @@ export async function monetizationAPI(request,e){
    const b=await first(e,'SELECT b.*,o.name AS organization FROM business_batches b JOIN business_orgs o ON o.id=b.org_id WHERE b.id=? AND b.public_enabled=1',input.batchId);
    if(!b)return err('Batch link unavailable.',404);
    if(path.endsWith('/info'))return json({title:b.title,organization:b.organization,language:b.language,seconds:b.seconds});
-   if((input.name&&!bounded(input.name,60))||input.consent!==true)return err('Enter a name and consent to sharing your score.');
+   if(!bounded(input.name,60)||input.consent!==true)return err('Enter your student name or roll number and consent to sharing your score.');
    const id=randomHex(16),token=await newInviteToken(e,id),hash=await digest(token);
-   const r=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,b.id,(input.name?.trim()||"Candidate "+id.slice(0,8)),hash,now,now+7*86400000,b.id,b.org_id,PILOT_INVITE_LIMIT);
+   const r=await run(e,`INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at,candidate_identity) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_batches WHERE id=? AND public_enabled=1) AND ${inviteQuotaSQL}`,id,b.id,input.name.trim(),hash,now,now+7*86400000,input.name.trim(),b.id,...inviteQuotaArgs(b.org_id,now));
    return changed(r)?json({link:url.origin+'/invite/'+token}):err('Invitation limit reached or batch closed.',429);
   }
   if(path.startsWith('business/candidate/')){
    if(!tokenOK(input.token))return err('Invalid invitation.',404);
    const invitation=await first(e,'SELECT i.*,b.title,b.language,b.seconds,b.prompt,b.brand_name,b.brand_logo,o.name AS org_name FROM business_invites i JOIN business_batches b ON b.id=i.batch_id JOIN business_orgs o ON o.id=b.org_id WHERE i.token_hash=?',await digest(input.token));
    if(!invitation||invitation.expires_at<=now)return err('Invitation expired or unavailable.',404);
-   if(path==='business/candidate/info')return json({title:invitation.title,organization:invitation.org_name,language:invitation.language,seconds:invitation.seconds,completed:!!invitation.result_json,started:!!invitation.started_at});
-   if(path==='business/candidate/prepare'){if(input.consent!==true||invitation.result_json)return err('Confirm consent and use an unused invitation.',409);return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:invitation.deadline,serverNow:now});}
+   if(path==='business/candidate/info')return json({title:invitation.title,organization:invitation.org_name,language:invitation.language,seconds:invitation.seconds,completed:!!invitation.result_json,started:!!invitation.started_at,identityCaptured:!!invitation.candidate_identity});
+   if(path==='business/candidate/prepare'){
+    if(input.consent!==true||invitation.result_json)return err('Confirm consent and use an unused invitation.',409);
+    if(!await captureCandidateIdentity(e,invitation,input.name,now))return err('Enter your student name or roll number before starting.');
+    return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:invitation.deadline,serverNow:now});
+   }
    if(path==='business/candidate/start'){
     if(input.consent!==true)return err('Confirm that your performance metrics will be shared with the inviting organization.');
     if(invitation.result_json)return err('This invitation has already been completed.',409);
+    if(!await captureCandidateIdentity(e,invitation,input.name,now))return err('Enter your student name or roll number before starting.');
     if(!invitation.started_at){await run(e,'UPDATE business_invites SET started_at=?,deadline=? WHERE id=? AND token_hash=? AND expires_at>? AND started_at IS NULL AND result_json IS NULL',now,now+invitation.seconds*1000,invitation.id,invitation.token_hash,now);}
     const row=await first(e,'SELECT started_at,deadline,result_json FROM business_invites WHERE id=? AND token_hash=? AND expires_at>?',invitation.id,invitation.token_hash,now);if(!row||!row.started_at||row.result_json||row.deadline<=now)return err('Assessment expired. Ask the recruiter for a new invitation.',409);
     return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:row.deadline,serverNow:now});
    }
    if(path==='business/candidate/finish'){
-    if(invitation.result_json)return json({result:JSON.parse(invitation.result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.label}:null});
+    if(invitation.result_json)return json({result:JSON.parse(invitation.result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.candidate_identity||invitation.label}:null});
     if(!invitation.started_at||now>invitation.deadline+60000)return err('Start the assessment before submitting, and submit within one minute of expiry.',422);
     if(input.assisted===true)return err('Assisted attempt is not eligible. Request a new invitation.',422);
     const score=scoreAssessment(invitation.prompt,input.typed,invitation.seconds);if(!score)return err('Invalid typing attempt.',422);
     await run(e,'UPDATE business_invites SET result_json=?,completed_at=? WHERE id=? AND result_json IS NULL',JSON.stringify(score),now,invitation.id);
-    return json({result:JSON.parse((await first(e,'SELECT result_json FROM business_invites WHERE id=?',invitation.id)).result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.label}:null});
+    return json({result:JSON.parse((await first(e,'SELECT result_json FROM business_invites WHERE id=?',invitation.id)).result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.candidate_identity||invitation.label}:null});
    }
    return err('Unknown candidate endpoint.',404);
   }
@@ -194,8 +214,8 @@ export async function monetizationAPI(request,e){
    if(path==='business/dashboard'){
     if(!org)return json({organization:null,batches:[],invites:[]});
     const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
-    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
-    return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
+    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.candidate_identity,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
+    return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},serverNow:now,batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
    if(!org)return err('Create your organization first.',403);
    if(path==='business/batch'){
@@ -215,8 +235,8 @@ export async function monetizationAPI(request,e){
     if(!idOK(input.batchId)||!bounded(input.label,60))return err('Use a candidate or student reference (not sensitive PII).');
     const batch=await first(e,'SELECT id FROM business_batches WHERE id=? AND org_id=?',input.batchId,org.id);if(!batch)return err('Assessment not found.',404);
     const id=randomHex(16),token=await newInviteToken(e,id),hash=await digest(token);
-    const result=await run(e,"INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? AND (SELECT plan FROM business_orgs WHERE id=b.org_id)<>'pro')<?",id,batch.id,input.label.trim(),hash,now,now+7*86400000,org.id,PILOT_INVITE_LIMIT);
-    return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err(`Pilot limit: ${PILOT_INVITE_LIMIT} invitations.`,429);
+    const result=await run(e,`INSERT INTO business_invites(id,batch_id,label,token_hash,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE ${inviteQuotaSQL}`,id,batch.id,input.label.trim(),hash,now,now+7*86400000,...inviteQuotaArgs(org.id,now));
+    return changed(result)?json({id,token,link:url.origin+'/invite/'+token}):err(org.plan==='pro'?'Monthly invitation limit: 1,000 invitations (UTC).':`Pilot limit: ${PILOT_INVITE_LIMIT} invitations.`,429);
    }
    if(path==='business/invite-link'){
     if(!idOK(input.inviteId))return err('Invalid invitation.');
