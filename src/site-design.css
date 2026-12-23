@@ -1722,3 +1722,45 @@ body[data-theme=dark] .business-whatsapp{background:#183d31;color:#6ee7b7;border
 @media(min-width:768px){.business-audience{grid-template-columns:1.15fr 1fr}.business-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.business-start-actions .btn{flex:1 1 100%}.business-start-actions .business-login-link{min-height:34px}.business-plan-card .btn,.business-landing .mint-pilot-cta{width:100%}.business-pilot-fineprint{text-align:left}}
 @media(max-width:360px){.business-preview-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Cloud practice: purchase states, compact account settings and useful next steps. */
+.mint-growth-hero>p.practice-baseline:not([hidden]){font-size:14px;font-weight:650;color:#047857;margin-top:-8px;margin-bottom:14px}
+body[data-theme=dark] .mint-growth-hero>p.practice-baseline:not([hidden]){color:#a7f3d0}
+.mint-growth-page .btn.practice-ghost{background:transparent;border-color:transparent;color:var(--muted);box-shadow:none}
+.mint-growth-page .btn.practice-ghost:is(:hover,:focus-visible){background:var(--paper);border-color:var(--border);color:var(--text)}
+#practice-accuracy{font-size:clamp(17px,2vw,23px);letter-spacing:-.35px}
+#practice-accuracy-note{line-height:1.45}
+#progress-status:not(:empty){font-size:13px;color:var(--muted);margin:0 0 12px}
+.practice-cloud-content{display:grid;gap:22px;min-width:0}
+.practice-cloud-content section>h3{margin:0 0 10px;font-size:17px}
+.practice-purchase-scope{color:var(--muted);font-size:12px;margin:0 0 10px}
+.practice-purchase-list{display:grid;gap:8px}
+.practice-purchase-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--border);border-radius:12px}
+.practice-purchase-row>div{display:grid;gap:3px;min-width:0}
+.practice-purchase-row strong{font-size:14px}
+.practice-purchase-row small{font-size:13px;color:var(--muted)}
+.practice-text-link{font-size:13px;font-weight:700;color:#047857;text-decoration:none;text-underline-offset:3px}
+.practice-text-link:is(:hover,:focus-visible){text-decoration:underline}
+.practice-offer{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:17px}
+.practice-offer h4{font-size:17px;line-height:1.35;margin:0;font-weight:750}
+.practice-offer p{font-size:13px;line-height:1.55;margin:0}
+.practice-offer .btn{margin-top:auto;font-size:13px}
+.practice-offer small{font-size:12px;opacity:.8}
+.practice-settings{border:1px solid var(--border);border-radius:12px;padding:13px 15px}
+.practice-settings summary{font-size:14px;font-weight:700;cursor:pointer}
+.practice-account-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 15px;margin:16px 0}
+.practice-account-facts div{min-width:0}
+.practice-account-facts dt{color:var(--muted);font-size:12px}
+.practice-account-facts dd{margin:3px 0 0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.practice-settings p{font-size:13px;color:var(--muted);line-height:1.55}
+.practice-settings .btn{font-size:13px}
+.practice-delete-link{display:inline-block;margin:12px 0 0;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer}
+.practice-delete-link:hover{color:#be123c;text-decoration:underline}
+.practice-next-step{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px;border:1px solid var(--mint-emerald-border);background:var(--mint-emerald);color:var(--mint-ink);border-radius:13px}
+.practice-next-step h3{margin:0 0 4px}
+.practice-next-step p{font-size:13px;margin:0;line-height:1.5}
+.practice-next-step .btn{font-size:13px;flex-shrink:0}
+.practice-business-link{font-size:13px;color:var(--muted);margin:0;text-align:center}
+body[data-theme=dark] .practice-text-link{color:#6ee7b7}
+@media(max-width:540px){.practice-purchase-row,.practice-next-step{align-items:flex-start;flex-direction:column;gap:8px}.practice-next-step .btn{max-width:100%;white-space:normal}.practice-account-facts{grid-template-columns:1fr}.practice-offer{padding:14px}}
+#practice-upgrades .mint-grid:has(>.practice-offer[hidden])>.practice-offer:not([hidden]){grid-column:1/-1}

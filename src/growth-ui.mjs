@@ -1,3 +1,4 @@
+import {examPackPrice,certificateDisplayPrice} from './pricing.mjs';
 import {mountTurnstile} from './turnstile.mjs';
 import {viralPrompt,viralToken,parseViral} from './viral-core.mjs';
 import {cloudPracticeSummary,readLocalPractice,readPracticeAction,exportLocalPractice} from './local-practice.mjs';
@@ -168,9 +169,37 @@ export async function initProgressSync(){
  await connectPracticeSignIn({triggers:[$('progress-sync-link')]});
 }
 
+export function maskPracticeEmail(email){
+ const at=String(email||'').lastIndexOf('@');
+ if(at<1)return 'Signed in';
+ const name=email.slice(0,at);
+ return name.slice(0,Math.min(7,Math.max(0,name.length-2)))+'***'+email.slice(at);
+}
+
+export function practicePurchasePresentation(data,country){
+ const examPrice=examPackPrice(country).label,certPrice=certificateDisplayPrice(country).replace(/\.00$/,'');
+ const exam={
+  paid:['Unlocked','View history →','/exam-pro/#pro-history-wrap',false],
+  unpaid:['Not unlocked','Unlock '+examPrice+' →','/exam-pro/',true],
+  ordered:['Payment pending','Review order →','/exam-pro/',false],
+  ordering:['Checkout pending','Review order →','/exam-pro/',false],
+  revoked:['Access revoked','View Exam Pro →','/exam-pro/',false]
+ }[data?.examPack]||['Status unavailable','View Exam Pro →','/exam-pro/',false];
+ const certificate={
+  issued:['Issued','View certificates →','/my-certificates/',false],
+  not_issued:['Not issued','Get for '+certPrice+' →','/certificate/',true],
+  ordered:['Payment pending','Review certificates →','/my-certificates/',false],
+  ordering:['Checkout pending','Review certificates →','/my-certificates/',false],
+  revoked:['Certificate revoked','View certificates →','/my-certificates/',false]
+ }[data?.certificate]||['Status unavailable','View certificates →','/my-certificates/',false];
+ return {exam,certificate,examPrice,certPrice};
+}
+
 export async function initAccountPage(callback){
  function renderStats(data){
   show($('local-best-wpm'),data.bestWpm);
+  $('practice-baseline').hidden=data.bestWpm!==0;
+  show($('practice-wpm-note'),data.bestWpm===0?'First practice goal: 30 WPM at 95% accuracy.':'Words per minute');
   show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);
   show($('local-streak'),data.streak+(data.streak===1?' day':' days'));
   show($('local-streak-note'),data.streak?'Consecutive practice days':'Complete 1 test today to start your streak!');
@@ -193,10 +222,47 @@ export async function initAccountPage(callback){
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1];
  const params=new URLSearchParams(location.search),purpose=params.get('purpose');
  const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
+ let purchaseData=null,region=$('site-country')?.dataset?.country||'US',hasTimedBaseline=false;
+ function renderNextStep(){
+  if(!hasTimedBaseline){
+   show($('practice-next-copy'),'Start a 1-minute test to set your baseline WPM.');
+   Object.assign($('practice-next-action'),{href:'/1-minute-typing-test/',textContent:'Start 1-Min Test →'});
+  }else{
+   show($('practice-next-copy'),'Build your speed and keep your streak going with a fresh passage.');
+   Object.assign($('practice-next-action'),{href:'/daily-typing-challenge/',textContent:'Try Today’s Challenge →'});
+  }
+ }
+ function renderPurchases(){
+  const {exam,certificate,examPrice,certPrice}=practicePurchasePresentation(purchaseData,region);
+  const update=(product,values)=>{
+   const [state,label,href,offer]=values;
+   show($('practice-'+product+'-status'),state);
+   Object.assign($('practice-'+product+'-action'),{href,textContent:label});
+   $('practice-'+product+'-upsell').hidden=!offer;
+  };
+  update('exam',exam);update('cert',certificate);
+  $('practice-upgrades').hidden=!exam[3]&&!certificate[3];
+  show($('practice-exam-price'),examPrice);show($('practice-cert-price'),certPrice);
+  show($('practice-exam-unlock'),'Unlock '+examPrice+' →');
+  show($('practice-exam-copy'),region==='IN'?'SSC CGL DEST, SSC CHSL, RRB NTPC, MP CPCT — 25 simulations.':'US Civil Service, USPS Data Conversion, Court Clerk, Federal Admin — 25 simulations.');
+  show($('practice-plan-status'),exam[0]+(exam[0]==='Unlocked'?' · One-time access':''));
+  show($('practice-certificate-setting'),certificate[0]);
+  show($('practice-purchase-scope'),(purchaseData?.mode==='test'?'TEST MODE · ':'')+'Status for your signed-in email. Certificates bought with another email can be accessed in My Certificates.');
+ }
+ function updateRegion(country){
+  region=country||'US';
+  $('practice-exam-link').href='/exam-typing-practice/?country='+encodeURIComponent(region==='IN'?'IN':'US');
+  if(activeAccount()&&purchaseData)renderPurchases();
+ }
+ if(!purpose){
+  updateRegion(region);
+  document.addEventListener?.('typingmint:regionchange',event=>updateRegion(event.detail.country));
+ }
  if(purpose==='business'){
   const hero=$('practice-checking').closest('section');
   hero.querySelector('h1').textContent='Business Account Sign-in';
   hero.querySelector('p').textContent='Sign in to manage your organization, batches and candidate invitations.';
+  $('practice-baseline').hidden=true;
   for(const id of ['practice-summary','practice-links','local-mode-status','practice-sign-in'])$(id).hidden=true;
   $('quick-practice-title').closest('section').hidden=true;
   cloud.querySelector('h2').textContent='Sign in to Business Portal';
@@ -210,14 +276,16 @@ export async function initAccountPage(callback){
 
  const modal=$('practice-sync-dialog');
  function showOnly(element){for(const el of [login,confirm,dashboard])el.hidden=el!==element;}
- async function display(){
+ async function display(announce=false){
   const account=activeAccount(),refresh=$('practice-refresh'),progress=$('progress-status');
   if(!account||refresh.disabled)return;
   refresh.disabled=true;
   if($('cloud-identity').hidden){
    if(modal.open)modal.close();
    showOnly(dashboard);
-   show($('practice-user'),account.email);
+   show($('practice-user'),maskPracticeEmail(account.email));
+   show($('practice-account-email'),account.email);
+   $('practice-baseline').hidden=true;
    show($('practice-title'),'Cloud Practice Dashboard');
    for(const id of ['practice-checking','local-mode-status','practice-sign-in','practice-links','local-utility','account-sync-status'])$(id).hidden=true;
    for(const id of ['cloud-identity','practice-logout','practice-summary','practice-accuracy-card','practice-refresh','cloud-sync'])$(id).hidden=false;
@@ -228,20 +296,27 @@ export async function initAccountPage(callback){
    $('quick-lessons-link').href='/typing-lessons/';
   }
   show(progress,'Loading your progress…');
+  const purchases=accountAPI('purchases',{accountId:account.id},{signal:AbortSignal.timeout(5000)})
+   .then(data=>{purchaseData=data;})
+   .catch(()=>{purchaseData={};})
+   .then(()=>{if(activeAccount()?.id===account.id)renderPurchases();});
   try{
    const synced=await flushProgress(),data=await fetchProgress(),h=data.history||[];
    const summary=cloudPracticeSummary(data);
    renderStats(summary);
    show($('home-streak'),'🔥 '+summary.streak+' Day Streak');
-   show($('practice-accuracy'),summary.accuracy===null?'—':summary.accuracy+'%');
+   show($('practice-accuracy'),summary.accuracy===null?'No tests yet':summary.accuracy+'%');
+   show($('practice-accuracy-note'),summary.accuracy===null?'Take a 1-min test to see your accuracy.':'Across synced sessions');
+   hasTimedBaseline=summary.bestWpm>0;
+   renderNextStep();
    $('practice-secondary').href=$('quick-lessons-link').href=summary.lessonHref;
-   show(progress,synced?'':'Cloud sync pending. Refresh to retry.');
+   show(progress,synced?(announce?'Progress synced ✓ Just now':''):'Cloud sync pending. Refresh to retry.');
    const area=$('practice-history');area.replaceChildren();if(!h.length){area.textContent='No synced sessions yet. Take your first test.';return;}for(const x of h.slice(0,100)){const row=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('span');title.textContent=({words:'Typing test',global:'Multilingual',lessons:'Lesson',challenge:'Friend challenge',game:'Word Sprint',race:'Typing Race',meteor:'Word Meteor'})[x.mode]||x.mode;detail.textContent=[new Date(x.date).toLocaleDateString(),x.seconds+'s',Number.isFinite(x.wpm)?x.wpm+' WPM':'',x.accuracy+'% accuracy'].filter(Boolean).join(' · ');row.append(title,detail);area.append(row);}
-  }catch(e){show(progress,e.message);}finally{refresh.disabled=false;}
+  }catch(e){show(progress,e.message);}finally{await purchases;refresh.disabled=false;}
  }
- $('practice-refresh').onclick=display;
- $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display();}catch(e){show($('progress-status'),e.message)}};
- for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
+ $('practice-refresh').onclick=()=>display(true);
+ $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display(true);}catch(e){show($('progress-status'),e.message)}};
+ for(const id of ['practice-logout','practice-settings-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Exam Pro access and mock history are linked to this account and may be lost. Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
  try{
   if(activeAccount()&&!token){if(purpose)location.replace(destination);else await display();return;}
   const config=await accountAPI('config');

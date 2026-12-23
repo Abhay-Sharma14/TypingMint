@@ -1,4 +1,4 @@
-import {randomHex,digest,validEmail} from './certificate-core.mjs';
+import {randomHex,digest,validEmail,paymentEnvironment} from './certificate-core.mjs';
 import {cleanPractice,cleanLesson} from './practice-account-core.mjs';
 import {lessons} from './learning.mjs';
 const COOKIE='__Host-typingmint-practice',TTL=30*86400000;
@@ -57,6 +57,22 @@ export async function practiceAccountAPI(request,env){
    return json({account},200,cookie(token,TTL/1000));
   }
   const account=await practiceSession(request,env);if(!account||input.accountId!==account.id)return error('Sign in again to continue.',401);
+  if(path==='purchases'){
+   // The practice magic link verifies the same email used by the separate certificate
+   // account. Return only status, never another account's purchase or certificate details.
+   const mode=['test','live'].includes(env.CERTIFICATE_MODE)?env.CERTIFICATE_MODE:null;
+   const certMode=paymentEnvironment(env);
+   const exam=async()=>{if(!mode)return null;try{
+    const row=await first(env,'SELECT status FROM exam_pack_orders WHERE account_id=? AND environment=?',account.id,mode);
+    return row?.status||'unpaid';
+   }catch{return null;}};
+   const certificate=async()=>{if(!certMode)return null;try{
+    const row=await first(env,"SELECT status FROM certificate_attempts WHERE owner_email=? AND environment=? AND status IN ('issued','ordering','ordered','revoked') ORDER BY CASE status WHEN 'issued' THEN 0 WHEN 'ordered' THEN 1 WHEN 'ordering' THEN 2 ELSE 3 END LIMIT 1",account.email,certMode);
+    return row?.status||'not_issued';
+   }catch{return null;}};
+   const [examPack,certificateStatus]=await Promise.all([exam(),certificate()]);
+   return json({examPack,certificate:certificateStatus,mode});
+  }
   if(path==='progress'){
    const events=await q(env,'SELECT record_json FROM practice_events WHERE account_id=? ORDER BY recorded_at DESC,event_id DESC LIMIT 250',account.id).all(),done=await q(env,'SELECT lesson_id FROM practice_lessons WHERE account_id=?',account.id).all();
    return json({history:events.results.map(x=>JSON.parse(x.record_json)),lessons:done.results.map(x=>x.lesson_id)});

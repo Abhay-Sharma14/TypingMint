@@ -40,7 +40,8 @@ function savedPracticeLanguage(){try{return localStorage.getItem('typingmint.pra
 const locales=()=>navigator.languages||[navigator.language];
 export async function initGlobal(mode){
  const header=$('site-country');if(!header)return;
- const saved=validCountry(read());let country=(supportedCountries.includes(saved)?saved:({hi:'IN',bn:'IN',de:'DE'}[localeFromPath(location.pathname)]||(locales().some(loc=>/(?:^|-)IN(?:-|$)/i.test(loc))?'IN':'US'))),manual=true,apply=()=>{},interacted=false;
+ const saved=validCountry(read()),cached=validCountry(read(true));
+ let country=(supportedCountries.includes(saved)?saved:supportedCountries.includes(cached)?cached:({hi:'IN',bn:'IN',de:'DE'}[localeFromPath(location.pathname)]||(locales().some(loc=>/(?:^|-)IN(?:-|$)/i.test(loc))?'IN':'US'))),manual=supportedCountries.includes(saved),apply=()=>{},interacted=false;
  const openPicker=createRegionPicker(header,choose,()=>country);
  function renderExamDiscovery(code){const region=examCountry(code),label=examCountries[region],names={cgl:'SSC CGL DEST',chsl:'SSC CHSL',rrb:'RRB NTPC',cpct:'MP CPCT',regional:'State Clerk / regional practice'};for(const el of document.querySelectorAll('[data-exam-heading]'))el.textContent=label+' exams';for(const list of document.querySelectorAll('[data-exam-links]')){list.replaceChildren();for(const id of countryProfiles[region]){const link=document.createElement('a');link.className='mega-item';link.href='/exam-typing-practice/?country='+region+'&profile='+id;const icon=document.createElement('span');icon.className='mega-icon emerald';icon.setAttribute('aria-hidden','true');icon.textContent='⌨';const copy=document.createElement('span');copy.className='mega-copy';const title=document.createElement('strong');title.textContent=names[id]||internationalProfiles[id].name;const desc=document.createElement('small');desc.textContent=id==='regional'?'Custom regional practice':benchmarkLabel(id,'en',internationalProfiles[id]?.seconds||(['chsl','rrb'].includes(id)?600:900));copy.append(title,desc);link.append(icon,copy);list.append(link);}}for(const link of document.querySelectorAll('[data-exam-home-link]')){link.href='/exam-typing-practice/?country='+region;link.textContent=label+' exam practice →';}}
  function update(next){country=validCountry(next)||country;header.value=country;header.dataset.country=country;if(localeFromPath(location.pathname)==='en')$('site-country-flag').src=flagPath(country);applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);renderExamDiscovery(country);apply(country);document.dispatchEvent(new CustomEvent('typingmint:regionchange',{detail:{country}}))}
@@ -58,5 +59,18 @@ export async function initGlobal(mode){
 
  if(['global','hindi'].includes(mode)){const all=$('regional-all-languages');if(all)all.onclick=()=>{header.click();$('region-dialog').querySelector('.picker-search')?.focus()};if(mode==='hindi')document.querySelector('[data-regional-language=hi]')?.setAttribute('aria-current','page');let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),day=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(day()))d.setDate(d.getDate()-1);let n=0;while(days.includes(day())&&n<366){n++;d.setDate(d.getDate()-1)}if($('home-streak'))$('home-streak').textContent='🔥 '+n+' Day Streak';}
  update(country);
+ // Country-only edge metadata establishes a default without delaying page rendering.
+ // Keep a user-selected region authoritative, even if the network responds later.
+ if(!manual&&!cached)void (async()=>{
+  try{
+   const response=await fetch('/api/country',{cache:'no-store',signal:AbortSignal.timeout(1500)});
+   if(!response.ok)return;
+   const detected=validCountry((await response.json()).country);
+   if(!detected||manual)return;
+   const next=supportedCountries.includes(detected)?detected:'US';
+   write(next,true);
+   if(!interacted&&next!==country)update(next);
+  }catch{/* Browser locale remains the fallback. */}
+ })();
 
 }

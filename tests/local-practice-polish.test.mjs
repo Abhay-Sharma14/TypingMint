@@ -45,7 +45,7 @@ test('My Practice switches the drills description with the navbar country',async
  assert.deepEqual(visible(),[globalCopy]);
  for(const country of ['US','IN','GB','IN','CA',null]){
   applyRegionVisibility(cards,country);
-  assert.deepEqual(visible(),[country==='IN'?'SSC, RRB & CPCT plus Java, JS, Python, SQL, TS.':globalCopy]);
+  assert.deepEqual(visible(),[country==='IN'?'SSC CGL DEST, SSC CHSL, RRB NTPC, MP CPCT & code drills.':globalCopy]);
  }
 });
 test('My Practice keeps the footer at natural height and reserves space before sign-in',()=>{

@@ -63,3 +63,38 @@ test('sign-in email has one private CTA, matching text fallback and scoped desti
  assert.match(local.html,/Local test link/);
  assert.ok(local.text.includes('http://localhost:8787/account/?purpose=business#login='+token));
 });
+
+test('purchase summary uses verified practice account identity, isolates environments and handles unavailable tables',{skip:!sqlite},async()=>{
+ const db=new sqlite.DatabaseSync(':memory:');
+ try{
+  for(const name of ['0001_certificates.sql','0002_certificate_accounts.sql','0004_practice_accounts.sql','0005_exam_business.sql'])db.exec(read('migrations/'+name));
+  const env={PRACTICE_ACCOUNTS_ENABLED:'true',CERTIFICATE_MODE:'live',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)};}}}}};
+  const now=Date.now(),email='verified@example.com',token='f'.repeat(64),other='e'.repeat(64);
+  for(const [id,address,t] of [['a',email,token],['b','another@example.com',other]]){
+   db.prepare('INSERT INTO practice_accounts(id,email,created_at) VALUES(?,?,?)').run(id,address,now);
+   db.prepare('INSERT INTO practice_sessions(token_hash,account_id,expires_at) VALUES(?,?,?)').run(await digest(t),id,now+60000);
+  }
+  const purchase=(accountId='a',session=token)=>api(req('purchases',{accountId,email:'another@example.com'},session),env);
+  assert.equal((await purchase('b')).status,401);
+  assert.equal((await purchase('a','')).status,401);
+  assert.deepEqual(await (await purchase()).json(),{examPack:'unpaid',certificate:'not_issued',mode:'live'});
+  const exam=(id,account,mode,state)=>db.prepare('INSERT INTO exam_pack_orders(id,account_id,environment,product_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').run(id,account,mode,'price',state,now,now);
+  const cert=(id,owner,mode,state)=>db.prepare('INSERT INTO certificate_attempts(id,token_hash,environment,prompt,started_at,deadline,updated_at,owner_email,status) VALUES(?,?,?,?,?,?,?,?,?)').run(id,'hash',mode,'',now,now,now,owner,state);
+  exam('test-a','a','test','paid');cert('test-cert',email,'test','issued');
+  exam('other','b','live','paid');cert('other-cert','another@example.com','live','issued');
+  assert.deepEqual(await (await purchase()).json(),{examPack:'unpaid',certificate:'not_issued',mode:'live'});
+  exam('live-a','a','live','ordered');cert('pending',email,'live','ordered');
+  assert.deepEqual(await (await purchase()).json(),{examPack:'ordered',certificate:'ordered',mode:'live'});
+  db.exec("UPDATE exam_pack_orders SET status='paid' WHERE id='live-a'");
+  cert('issued',email,'live','issued');
+  const response=await purchase();
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(await response.json(),{examPack:'paid',certificate:'issued',mode:'live'});
+  db.exec("UPDATE exam_pack_orders SET status='revoked' WHERE id='live-a'; UPDATE certificate_attempts SET status='revoked' WHERE owner_email='verified@example.com' AND environment='live'");
+  assert.deepEqual(await (await purchase()).json(),{examPack:'revoked',certificate:'revoked',mode:'live'});
+  db.exec('DROP TABLE exam_pack_orders');
+  assert.deepEqual(await (await purchase()).json(),{examPack:null,certificate:'revoked',mode:'live'});
+  env.CERTIFICATE_MODE='disabled';
+  assert.deepEqual(await (await purchase()).json(),{examPack:null,certificate:null,mode:null});
+ }finally{db.close();}
+});

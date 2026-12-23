@@ -12,3 +12,34 @@ test('all region recommendations have valid default language and English fallbac
 test('curated rollout has exactly 24 languages, 12 in each group',()=>{assert.equal(indiaPriority.length,12);assert.equal(internationalPriority.length,12);assert.equal(new Set(priorityLanguages).size,24);assert.deepEqual(practiceLanguages('IN'),indiaPriority);assert.ok(!priorityLanguages.includes('sat'));for(const code of priorityLanguages)assert.equal(languagePassages(code).length,3,code);assert.equal(languagePassages('zh','traditional').length,3);assert.deepEqual(languagePassages('custom'),[])});
 test('all regions recommend only curated languages and valid default',()=>{for(const country of countries){const list=practiceLanguages(country);assert.ok(list.includes('en'));assert.ok(list.every(x=>priorityLanguages.includes(x)));assert.ok(list.includes(practiceDefault(country,['en-US'])))}assert.equal(practiceDefault('JP',['en-US']),'ja');assert.equal(practiceDefault('TW',['en-US']),'zh');assert.equal(practiceDefault('DE',['en-US']),'de');assert.equal(practiceDefault('IS',['en-US']),'en')});
 test('country search is compact until searched and supports codes and aliases',()=>{assert.ok(searchCountries('', 'IN').length<=13);assert.equal(searchCountries('JP')[0],'JP');assert.equal(searchCountries('Japan')[0],'JP');assert.ok(searchCountries('usa').includes('US'));assert.ok(searchCountries('uk').includes('GB'));assert.ok(searchCountries('Bhutan').includes('BT'));assert.deepEqual(searchCountries('zzzzzzzz'),[])});
+
+test('country default is detected without blocking, cached for navigation, and never overrides a manual choice',async t=>{
+ const {initGlobal}=await import('../src/global-ui.mjs');
+ const items=new Map(), events=[];
+ const el=id=>{if(!items.has(id))items.set(id,{dataset:{},setAttribute(){},addEventListener(){}});return items.get(id);};
+ const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};};
+ // All controls needed by initGlobal('account') except optional homepage elements.
+ let resolveFetch,requests=0;
+ const local=storage(),session=storage();
+ const globals={
+  document:{documentElement:{lang:'en'},getElementById:id=>id==='home-language'?null:el(id),querySelectorAll:()=>[],dispatchEvent:e=>events.push(e.detail.country)},
+  location:{pathname:'/my-practice/'},navigator:{languages:['en-US']},localStorage:local,sessionStorage:session,
+  window:{addEventListener(){}},fetch:()=>{requests++;return new Promise(resolve=>{resolveFetch=resolve;});}
+ };
+ for(const [k,v] of Object.entries(globals)){const original=Object.getOwnPropertyDescriptor(globalThis,k);t.after(()=>original?Object.defineProperty(globalThis,k,original):delete globalThis[k]);Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});}
+ await initGlobal('account');
+ assert.equal(el('site-country').dataset.country,'US');
+ assert.equal(requests,1);
+ resolveFetch(Response.json({country:'IN'}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(el('site-country').dataset.country,'IN');
+ assert.equal(session.getItem('typingmint.region.v1'),'IN');
+ await initGlobal('account');
+ assert.equal(el('site-country').dataset.country,'IN');
+ assert.equal(requests,1);
+ local.setItem('typingmint.region.v1','US');
+ await initGlobal('account');
+ assert.equal(el('site-country').dataset.country,'US');
+ assert.equal(requests,1);
+ assert.deepEqual(events,['US','IN','IN','US']);
+});
