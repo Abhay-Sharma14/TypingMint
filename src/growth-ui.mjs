@@ -1,4 +1,5 @@
 import {examPackPrice,certificateDisplayPrice} from './pricing.mjs';
+import {localDate} from './advanced.mjs';
 import {mountTurnstile} from './turnstile.mjs';
 import {viralPrompt,viralToken,parseViral} from './viral-core.mjs';
 import {cloudPracticeSummary,readLocalPractice,readPracticeAction,exportLocalPractice} from './local-practice.mjs';
@@ -195,6 +196,23 @@ export function practicePurchasePresentation(data,country){
  return {exam,certificate,examPrice,certPrice};
 }
 
+
+// Recommendations use only this account's synced, measured history and verified purchase status.
+export function practiceNextStep(history,purchases,country,now=new Date()){
+ const measured=history.filter(x=>x&&!x.assisted&&x.seconds>0&&Number.isFinite(x.wpm)&&x.wpm>=0&&x.wpm<=2000);
+ const baseline=measured.filter(x=>['words','challenge'].includes(x.mode));
+ if(!baseline.length)return {copy:'Start a 1-minute test to set your baseline WPM.',label:'Start 1-Min Test →',href:'/1-minute-typing-test/'};
+ const today=localDate(now);
+ const dailyDone=measured.some(x=>x.mode==='daily'&&x.seconds>=60&&x.accuracy>0&&localDate(new Date(x.date))===today);
+ if(!dailyDone)return {copy:'Complete today’s 60-second challenge to keep your practice streak going.',label:'Try Today’s Challenge →',href:'/daily-typing-challenge/'};
+ const {exam,certificate,examPrice,certPrice}=practicePurchasePresentation(purchases,country);
+ const readyForCertificate=baseline.some(x=>x.wpm>=30&&x.accuracy>=95);
+ if(certificate[3]&&(!exam[3]||readyForCertificate))return {copy:'Ready for a new milestone? Take the 10-minute assessment and optionally purchase a verifiable certificate ('+certPrice+').',label:'Get Certificate — '+certPrice+' →',href:'/certificate/'};
+ if(exam[3])return {copy:'Build exam confidence with 25 practice mocks for '+examPrice+' one time.',label:'Explore Exam Pro — '+examPrice+' →',href:'/exam-pro/'};
+ if(purchases?.examPack==='paid')return {copy:'Today’s challenge is complete. Keep improving with your unlocked Exam Pro mocks.',label:'Continue Exam Pro →',href:'/exam-pro/'};
+ return {copy:'Today’s challenge is complete. Keep your momentum with another timed practice session.',label:'Start 1-Min Test →',href:'/1-minute-typing-test/'};
+}
+
 export async function initAccountPage(callback){
  function renderStats(data){
   show($('local-best-wpm'),data.bestWpm);
@@ -222,22 +240,32 @@ export async function initAccountPage(callback){
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1];
  const params=new URLSearchParams(location.search),purpose=params.get('purpose');
  const destination=purpose==='business'?'/dashboard/business/':'/exam-pro/';
- let purchaseData=null,region=$('site-country')?.dataset?.country||'US',hasTimedBaseline=false;
+ let purchaseData=null,region=$('site-country')?.dataset?.country||'US',syncedHistory=null,toastTimer;
+ function hideSyncToast(){
+  clearTimeout(toastTimer);
+  $('practice-sync-toast').hidden=true;
+  show($('practice-sync-toast'),'');
+ }
+ function showSyncToast(){
+  const toast=$('practice-sync-toast');
+  toast.hidden=false;
+  show(toast,'Progress synced ✓ Just now');
+  toastTimer=setTimeout(hideSyncToast,4000);
+  toastTimer?.unref?.();
+ }
  function renderNextStep(){
-  if(!hasTimedBaseline){
-   show($('practice-next-copy'),'Start a 1-minute test to set your baseline WPM.');
-   Object.assign($('practice-next-action'),{href:'/1-minute-typing-test/',textContent:'Start 1-Min Test →'});
-  }else{
-   show($('practice-next-copy'),'Build your speed and keep your streak going with a fresh passage.');
-   Object.assign($('practice-next-action'),{href:'/daily-typing-challenge/',textContent:'Try Today’s Challenge →'});
-  }
+  if(syncedHistory===null)return;
+  const next=practiceNextStep(syncedHistory,purchaseData,region);
+  show($('practice-next-copy'),next.copy);
+  Object.assign($('practice-next-action'),{href:next.href,textContent:next.label});
+  $('practice-next').hidden=false;
  }
  function renderPurchases(){
   const {exam,certificate,examPrice,certPrice}=practicePurchasePresentation(purchaseData,region);
   const update=(product,values)=>{
    const [state,label,href,offer]=values;
    show($('practice-'+product+'-status'),state);
-   Object.assign($('practice-'+product+'-action'),{href,textContent:label});
+   Object.assign($('practice-'+product+'-action'),{href,textContent:label,hidden:offer});
    $('practice-'+product+'-upsell').hidden=!offer;
   };
   update('exam',exam);update('cert',certificate);
@@ -247,12 +275,12 @@ export async function initAccountPage(callback){
   show($('practice-exam-copy'),region==='IN'?'SSC CGL DEST, SSC CHSL, RRB NTPC, MP CPCT — 25 simulations.':'US Civil Service, USPS Data Conversion, Court Clerk, Federal Admin — 25 simulations.');
   show($('practice-plan-status'),exam[0]+(exam[0]==='Unlocked'?' · One-time access':''));
   show($('practice-certificate-setting'),certificate[0]);
-  show($('practice-purchase-scope'),(purchaseData?.mode==='test'?'TEST MODE · ':'')+'Status for your signed-in email. Certificates bought with another email can be accessed in My Certificates.');
+  renderNextStep();
  }
  function updateRegion(country){
   region=country||'US';
   $('practice-exam-link').href='/exam-typing-practice/?country='+encodeURIComponent(region==='IN'?'IN':'US');
-  if(activeAccount()&&purchaseData)renderPurchases();
+  if(activeAccount())renderPurchases();
  }
  if(!purpose){
   updateRegion(region);
@@ -280,9 +308,11 @@ export async function initAccountPage(callback){
   const account=activeAccount(),refresh=$('practice-refresh'),progress=$('progress-status');
   if(!account||refresh.disabled)return;
   refresh.disabled=true;
+  hideSyncToast();
   if($('cloud-identity').hidden){
    if(modal.open)modal.close();
    showOnly(dashboard);
+   $('practice-settings').open=false;
    show($('practice-user'),maskPracticeEmail(account.email));
    show($('practice-account-email'),account.email);
    $('practice-baseline').hidden=true;
@@ -307,16 +337,17 @@ export async function initAccountPage(callback){
    show($('home-streak'),'🔥 '+summary.streak+' Day Streak');
    show($('practice-accuracy'),summary.accuracy===null?'No tests yet':summary.accuracy+'%');
    show($('practice-accuracy-note'),summary.accuracy===null?'Take a 1-min test to see your accuracy.':'Across synced sessions');
-   hasTimedBaseline=summary.bestWpm>0;
+   syncedHistory=h;
    renderNextStep();
    $('practice-secondary').href=$('quick-lessons-link').href=summary.lessonHref;
-   show(progress,synced?(announce?'Progress synced ✓ Just now':''):'Cloud sync pending. Refresh to retry.');
+   show(progress,synced?'':'Cloud sync pending. Refresh to retry.');
+   if(synced&&announce)showSyncToast();
    const area=$('practice-history');area.replaceChildren();if(!h.length){area.textContent='No synced sessions yet. Take your first test.';return;}for(const x of h.slice(0,100)){const row=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('span');title.textContent=({words:'Typing test',global:'Multilingual',lessons:'Lesson',challenge:'Friend challenge',game:'Word Sprint',race:'Typing Race',meteor:'Word Meteor'})[x.mode]||x.mode;detail.textContent=[new Date(x.date).toLocaleDateString(),x.seconds+'s',Number.isFinite(x.wpm)?x.wpm+' WPM':'',x.accuracy+'% accuracy'].filter(Boolean).join(' · ');row.append(title,detail);area.append(row);}
   }catch(e){show(progress,e.message);}finally{await purchases;refresh.disabled=false;}
  }
  $('practice-refresh').onclick=()=>display(true);
  $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display(true);}catch(e){show($('progress-status'),e.message)}};
- for(const id of ['practice-logout','practice-settings-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Exam Pro access and mock history are linked to this account and may be lost. Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
+ for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Exam Pro access and mock history are linked to this account and may be lost. Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
  try{
   if(activeAccount()&&!token){if(purpose)location.replace(destination);else await display();return;}
   const config=await accountAPI('config');

@@ -23,7 +23,7 @@
     "PRACTICE_ACCOUNTS_ENABLED": "false",
     "EXAM_PACK_ENABLED": "false",
     "BUSINESS_PILOT_ENABLED": "false",
-    "CERTIFICATE_MODE": "test"
+    "CERTIFICATE_MODE": "live"
   },
   "d1_databases": [
     {

@@ -14,7 +14,7 @@ test('all regions recommend only curated languages and valid default',()=>{for(c
 test('country search is compact until searched and supports codes and aliases',()=>{assert.ok(searchCountries('', 'IN').length<=13);assert.equal(searchCountries('JP')[0],'JP');assert.equal(searchCountries('Japan')[0],'JP');assert.ok(searchCountries('usa').includes('US'));assert.ok(searchCountries('uk').includes('GB'));assert.ok(searchCountries('Bhutan').includes('BT'));assert.deepEqual(searchCountries('zzzzzzzz'),[])});
 
 test('country default is detected without blocking, cached for navigation, and never overrides a manual choice',async t=>{
- const {initGlobal}=await import('../src/global-ui.mjs');
+ const {initGlobal,browserDefaultCountry}=await import('../src/global-ui.mjs');
  const items=new Map(), events=[];
  const el=id=>{if(!items.has(id))items.set(id,{dataset:{},setAttribute(){},addEventListener(){}});return items.get(id);};
  const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};};
@@ -28,7 +28,8 @@ test('country default is detected without blocking, cached for navigation, and n
  };
  for(const [k,v] of Object.entries(globals)){const original=Object.getOwnPropertyDescriptor(globalThis,k);t.after(()=>original?Object.defineProperty(globalThis,k,original):delete globalThis[k]);Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});}
  await initGlobal('account');
- assert.equal(el('site-country').dataset.country,'US');
+ const initial=browserDefaultCountry(['en-US'],'en',Intl.DateTimeFormat().resolvedOptions().timeZone);
+ assert.equal(el('site-country').dataset.country,initial);
  assert.equal(requests,1);
  resolveFetch(Response.json({country:'IN'}));
  await new Promise(resolve=>setImmediate(resolve));
@@ -41,5 +42,30 @@ test('country default is detected without blocking, cached for navigation, and n
  await initGlobal('account');
  assert.equal(el('site-country').dataset.country,'US');
  assert.equal(requests,1);
- assert.deepEqual(events,['US','IN','IN','US']);
+ assert.deepEqual(events,initial==='IN'?['IN','IN','US']:['US','IN','IN','US']);
+});
+
+
+test('Indian locale or timezone provides the immediate India fallback, without forcing INR globally',async()=>{
+ const {browserDefaultCountry}=await import('../src/global-ui.mjs');
+ assert.equal(browserDefaultCountry(['en-US'],'en','Asia/Kolkata'),'IN');
+ assert.equal(browserDefaultCountry(['en-US'],'en','Asia/Calcutta'),'IN');
+ assert.equal(browserDefaultCountry(['en-IN'],'en','America/New_York'),'IN');
+ assert.equal(browserDefaultCountry(['en-US'],'en','America/New_York'),'US');
+ assert.equal(browserDefaultCountry(['de-DE'],'de','Europe/Berlin'),'DE');
+});
+
+test('production hostname disables sandbox commerce but preserves staging test and live modes',async()=>{
+ const env={CERTIFICATE_MODE:'test',MANUAL_PAYMENTS_ENABLED:'true',MANUAL_UPI_ID:'merchant@upi',RAZORPAY_KEY_ID:'rzp_test_demo'};
+ for(const hostname of ['typingmint.com','www.typingmint.com']){
+  const cert=await worker.fetch(new Request('https://'+hostname+'/api/certificates/config'),env).then(r=>r.json());
+  const growth=await worker.fetch(new Request('https://'+hostname+'/api/growth/config'),env).then(r=>r.json());
+  assert.equal(cert.mode,null);assert.equal(cert.checkout,false);assert.equal(cert.manual,null);
+  assert.equal(growth.mode,null);assert.equal(growth.examPack,false);
+ }
+ const staging=await worker.fetch(new Request('https://staging.example.com/api/certificates/config'),env).then(r=>r.json());
+ assert.equal(staging.mode,'test');
+ const live=await worker.fetch(new Request('https://typingmint.com/api/certificates/config'),{CERTIFICATE_MODE:'live'}).then(r=>r.json());
+ assert.equal(live.mode,'live');
+ assert.equal(env.CERTIFICATE_MODE,'test');
 });

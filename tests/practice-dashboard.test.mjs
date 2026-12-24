@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {accountPage} from '../src/growth-view.mjs';
-import {initAccountPage,maskPracticeEmail,practicePurchasePresentation} from '../src/growth-ui.mjs';
+import {initAccountPage,maskPracticeEmail,practicePurchasePresentation,practiceNextStep} from '../src/growth-ui.mjs';
 import {initAccount} from '../src/account-client.mjs';
 import {cloudPracticeSummary} from '../src/local-practice.mjs';
 
@@ -15,6 +15,9 @@ test('cloud practice uses local calendar dates, distinct lessons and timed WPM',
 
 test('one dashboard switches from guest to cloud and stays synced on refresh and import',async t=>{
  assert.equal(accountPage.match(/mint-practice-metrics/g).length,1);
+ assert.equal(accountPage.match(/>Sign out<\/button>/g).length,1);
+ assert.match(accountPage,/Certificates purchased with another email can be accessed via <a[^>]*>My Certificates<\/a>\./);
+ assert.doesNotMatch(accountPage,/TEST MODE|id="practice-settings-logout"|<details[^>]*id="practice-settings"[^>]*open/);
  assert.doesNotMatch(accountPage.split('id="practice-dashboard"')[1],/mint-stat|practice-metrics|practice-refresh|practice-logout/);
  const elements=new Map([...accountPage.matchAll(/<[^>]* id="([^"]+)"[^>]*>/g)].map(([tag,id])=>[id,{
   hidden:tag.includes(' hidden'),classList:{add(){}},replaceChildren(){},append(){},addEventListener(){}
@@ -53,6 +56,7 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(el('practice-user').textContent,'us***@example.com');
  assert.equal(el('practice-account-email').textContent,account.email);
  assert.equal(el('practice-settings').hidden,false);
+ assert.equal(el('practice-settings').open,false);
  for(const id of ['local-mode-status','practice-login','practice-links','local-utility','practice-sign-in'])assert.equal(el(id).hidden,true,id);
  for(const id of ['cloud-identity','practice-logout','practice-refresh','practice-accuracy-card','practice-dashboard'])assert.equal(el(id).hidden,false,id);
  events.storage({key:'typingmint.history.v1'});
@@ -61,33 +65,47 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(el('practice-secondary').href,'/typing-lessons/?lesson=2');
  assert.equal(el('practice-exam-upsell').hidden,false);
  assert.equal(el('practice-cert-upsell').hidden,false);
- assert.equal(el('practice-exam-action').textContent,'Unlock ₹99 →');
- assert.equal(el('practice-cert-action').textContent,'Get for ₹99 →');
+ assert.equal(el('practice-exam-action').hidden,true);
+ assert.equal(el('practice-cert-action').hidden,true);
+ assert.equal(el('practice-exam-unlock').textContent,'Unlock ₹99 →');
+ assert.equal(el('practice-cert-price').textContent,'₹99');
+ assert.equal(el('practice-next-action').href,'/daily-typing-challenge/');
+ assert.equal(el('practice-sync-toast').hidden,true);
  assert.equal(el('practice-baseline').hidden,true);
  events['typingmint:regionchange']({detail:{country:'US'}});
- assert.equal(el('practice-exam-action').textContent,'Unlock $4.99 →');
+ assert.equal(el('practice-exam-unlock').textContent,'Unlock $4.99 →');
  assert.equal(el('practice-cert-price').textContent,'$4.99');
  assert.match(el('practice-exam-copy').textContent,/US Civil Service/);
  events['typingmint:regionchange']({detail:{country:'IN'}});
  assert.match(el('practice-exam-copy').textContent,/SSC CGL DEST/);
  purchases={examPack:'paid',certificate:'issued',mode:'live'};
  history[0].wpm=60;
+ el('practice-settings').open=true;
+ history.push({...history[0],mode:'daily'});
  await el('practice-refresh').onclick();
  assert.equal(el('local-best-wpm').textContent,60);
- assert.equal(el('progress-status').textContent,'Progress synced ✓ Just now');
+ assert.equal(el('practice-sync-toast').textContent,'Progress synced ✓ Just now');
+ assert.equal(el('practice-sync-toast').hidden,false);
+ assert.equal(el('practice-settings').open,true);
+ assert.equal(el('practice-exam-action').hidden,false);
+ assert.equal(el('practice-cert-action').hidden,false);
+ assert.equal(el('practice-next-action').href,'/exam-pro/');
  assert.equal(el('practice-exam-action').href,'/exam-pro/#pro-history-wrap');
  assert.equal(el('practice-cert-action').textContent,'View certificates →');
  assert.equal(el('practice-upgrades').hidden,true);
+ history.pop();
  const last=history.pop();
  await el('practice-refresh').onclick();
  assert.equal(el('practice-baseline').hidden,false);
  assert.equal(el('practice-accuracy').textContent,'No tests yet');
  assert.match(el('practice-accuracy-note').textContent,/Take a 1-min test/);
+ assert.equal(el('practice-next-action').href,'/1-minute-typing-test/');
  history.push(last);
  progressFails=true;
  purchases={examPack:null,certificate:'ordered',mode:'live'};
  await el('practice-refresh').onclick();
  assert.equal(el('progress-status').textContent,'Cloud temporarily unavailable.');
+ assert.equal(el('practice-sync-toast').hidden,true);
  assert.equal(el('practice-exam-status').textContent,'Status unavailable');
  assert.equal(el('practice-cert-status').textContent,'Payment pending');
  assert.equal(el('practice-upgrades').hidden,true);
@@ -111,4 +129,31 @@ test('masked identity never exposes the full local part and product status fails
    assert.equal(exam[3],false);assert.equal(certificate[3],false);
   }
  }
+});
+
+
+test('next step requires a timed baseline and a completed daily challenge today before suggesting purchases',()=>{
+ const now=new Date(2026,11,24,12),yesterday=new Date(2026,11,23,12);
+ const record=(mode,changes={})=>({mode,date:now.toISOString(),seconds:60,wpm:35,accuracy:96,...changes});
+ const offers={examPack:'unpaid',certificate:'not_issued'};
+ const next=(history,purchases=offers,country='IN')=>practiceNextStep(history,purchases,country,now);
+ assert.equal(next([]).href,'/1-minute-typing-test/');
+ assert.equal(next([record('game')]).href,'/1-minute-typing-test/');
+ assert.equal(next([record('words',{assisted:true})]).href,'/1-minute-typing-test/');
+ const baseline=record('words'),daily=record('daily');
+ for(const extra of [[],[record('daily',{date:yesterday.toISOString()})],[record('daily',{seconds:20})],[record('daily',{accuracy:0})],[record('words')]])
+  assert.equal(next([baseline,...extra]).href,'/daily-typing-challenge/');
+ assert.equal(next([baseline,daily]).href,'/certificate/');
+ assert.match(next([baseline,daily]).label,/₹99/);
+ assert.match(next([baseline,daily],offers,'US').label,/\$4\.99/);
+ const beginner=[record('words',{wpm:20,accuracy:91}),daily];
+ assert.equal(next(beginner).href,'/exam-pro/');
+ assert.match(next(beginner).label,/₹99/);
+ // Do not combine speed from one session with accuracy from another.
+ assert.equal(next([record('words',{wpm:45,accuracy:85}),record('words',{wpm:25,accuracy:100}),daily]).href,'/exam-pro/');
+ assert.equal(next(beginner,{examPack:'paid',certificate:'not_issued'}).href,'/certificate/');
+ assert.equal(next([baseline,daily],{examPack:'unpaid',certificate:'issued'}).href,'/exam-pro/');
+ assert.equal(next([baseline,daily],{examPack:'paid',certificate:'issued'}).label,'Continue Exam Pro →');
+ assert.equal(next([baseline,daily],{examPack:'ordered',certificate:'ordering'}).href,'/1-minute-typing-test/');
+ assert.equal(next([baseline,daily],null).href,'/1-minute-typing-test/');
 });

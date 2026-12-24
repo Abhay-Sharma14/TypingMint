@@ -38,10 +38,13 @@ function createRegionPicker(header,choose,getCountry){
  
 function savedPracticeLanguage(){try{return localStorage.getItem('typingmint.practice-language.v1')||'en'}catch{return 'en'}}
 const locales=()=>navigator.languages||[navigator.language];
+export function browserDefaultCountry(languages,pathLocale,timeZone){
+ return {hi:'IN',bn:'IN',de:'DE'}[pathLocale]||(languages.some(loc=>/(?:^|-)IN(?:-|$)/i.test(loc))||['Asia/Kolkata','Asia/Calcutta'].includes(timeZone)?'IN':'US');
+}
 export async function initGlobal(mode){
  const header=$('site-country');if(!header)return;
  const saved=validCountry(read()),cached=validCountry(read(true));
- let country=(supportedCountries.includes(saved)?saved:supportedCountries.includes(cached)?cached:({hi:'IN',bn:'IN',de:'DE'}[localeFromPath(location.pathname)]||(locales().some(loc=>/(?:^|-)IN(?:-|$)/i.test(loc))?'IN':'US'))),manual=supportedCountries.includes(saved),apply=()=>{},interacted=false;
+ let country=(supportedCountries.includes(saved)?saved:supportedCountries.includes(cached)?cached:browserDefaultCountry(locales(),localeFromPath(location.pathname),Intl.DateTimeFormat().resolvedOptions().timeZone)),manual=supportedCountries.includes(saved),apply=()=>{},interacted=false;
  const openPicker=createRegionPicker(header,choose,()=>country);
  function renderExamDiscovery(code){const region=examCountry(code),label=examCountries[region],names={cgl:'SSC CGL DEST',chsl:'SSC CHSL',rrb:'RRB NTPC',cpct:'MP CPCT',regional:'State Clerk / regional practice'};for(const el of document.querySelectorAll('[data-exam-heading]'))el.textContent=label+' exams';for(const list of document.querySelectorAll('[data-exam-links]')){list.replaceChildren();for(const id of countryProfiles[region]){const link=document.createElement('a');link.className='mega-item';link.href='/exam-typing-practice/?country='+region+'&profile='+id;const icon=document.createElement('span');icon.className='mega-icon emerald';icon.setAttribute('aria-hidden','true');icon.textContent='⌨';const copy=document.createElement('span');copy.className='mega-copy';const title=document.createElement('strong');title.textContent=names[id]||internationalProfiles[id].name;const desc=document.createElement('small');desc.textContent=id==='regional'?'Custom regional practice':benchmarkLabel(id,'en',internationalProfiles[id]?.seconds||(['chsl','rrb'].includes(id)?600:900));copy.append(title,desc);link.append(icon,copy);list.append(link);}}for(const link of document.querySelectorAll('[data-exam-home-link]')){link.href='/exam-typing-practice/?country='+region;link.textContent=label+' exam practice →';}}
  function update(next,source='initial'){country=validCountry(next)||country;header.value=country;header.dataset.country=country;if(localeFromPath(location.pathname)==='en')$('site-country-flag').src=flagPath(country);applyRegionVisibility(document.querySelectorAll('[data-region-only]'),country);renderExamDiscovery(country);apply(country);document.dispatchEvent(new CustomEvent('typingmint:regionchange',{detail:{country,source}}))}
@@ -61,7 +64,7 @@ export async function initGlobal(mode){
  update(country);
  // Country-only edge metadata establishes a default without delaying page rendering.
  // Keep a user-selected region authoritative, even if the network responds later.
- if(!manual&&!cached)void (async()=>{
+ if(!manual&&!supportedCountries.includes(cached))void (async()=>{
   try{
    const response=await fetch('/api/country',{cache:'no-store',signal:AbortSignal.timeout(1500)});
    if(!response.ok)return;
