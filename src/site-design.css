@@ -1802,3 +1802,12 @@ button.exam-text-link{border:0;background:none;cursor:pointer;padding:7px 0}
 body[data-theme=dark] .exam-result-offers{background:#183d31;color:#d1fae5;border-color:#285c47}
 body[data-theme=dark] .exam-result-offers .btn.mint-outline{color:#a7f3d0;border-color:#a7f3d0}
 @media(max-width:540px){#growth-login{align-items:stretch;flex-direction:column}.exam-manual-payment{padding:12px}.exam-strict-option{padding:10px}.exam-result-offers .btn{white-space:normal}}
+body[data-mode=account] #home-streak{background:none;color:var(--muted);font-size:11px;font-weight:500;padding:2px}
+body[data-mode=account] #practice-nav-login{white-space:nowrap;font-size:13px;padding:7px 12px}
+#practice-nav-login[hidden]{display:none!important}
+#practice-shared{gap:16px}
+#local-utility .mint-local-export{font-size:13px;color:var(--mint-ink)}
+#practice-links article{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+#practice-links article :is(h2,p){margin:0}
+#practice-links a{margin-top:auto}
+@media(max-width:900px){body[data-mode=account] #home-streak{display:none}body[data-mode=account] #practice-nav-login{padding:6px 8px}}

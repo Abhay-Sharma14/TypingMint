@@ -77,3 +77,24 @@ export function cloudPracticeSummary({history=[],lessons:ids=[]},now=new Date())
   accuracy:history.length?Math.round(history.reduce((sum,x)=>sum+x.accuracy,0)/history.length):null,
   lessonHref:next.startsWith('/typing-lessons/')?next:'/typing-lessons/'};
 }
+
+// Reuse the export allowlist. A backup can never write session or purchase keys.
+export function restoreLocalPractice(storage,payload){
+ const data=payload?.storage,keys=Object.keys(object(data));
+ const invalid=()=>{throw Error('Invalid TypingMint backup. No changes made.')};
+ if(payload?.format!=='typingmint-local-practice'||payload.version!==1||!dateValid(payload.exportedAt)||!keys.length)invalid();
+ const adapter={length:keys.length,key:i=>keys[i],getItem:k=>Object.hasOwn(data,k)?JSON.stringify(data[k]):null};
+ const clean=exportLocalPractice(adapter).storage;
+ const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+ if(canonical(clean)!==canonical(data))invalid();
+ const previous=new Map();
+ try{
+  for(const k of keys){
+   previous.set(k,storage.getItem(k));
+   storage.setItem(k,JSON.stringify(clean[k]));
+  }
+ }catch{
+  for(const [k,v] of [...previous].reverse())if(v===null)storage.removeItem(k);else if(storage.getItem(k)!==v)storage.setItem(k,v);
+  throw Error('Restore failed. Check available browser storage.');
+ }
+}

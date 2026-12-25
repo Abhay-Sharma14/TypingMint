@@ -2,7 +2,7 @@ import {examPackPrice,certificateDisplayPrice} from './pricing.mjs';
 import {localDate} from './advanced.mjs';
 import {mountTurnstile} from './turnstile.mjs';
 import {viralPrompt,viralToken,parseViral} from './viral-core.mjs';
-import {cloudPracticeSummary,readLocalPractice,readPracticeAction,exportLocalPractice} from './local-practice.mjs';
+import {cloudPracticeSummary,readLocalPractice,readPracticeAction,exportLocalPractice,restoreLocalPractice} from './local-practice.mjs';
 import {score,normalize} from './engine.mjs';
 import {practiceInput} from './assisted.mjs';
 import {challengePrompt,decodeChallenge,encodeChallenge,compareChallenge,CHALLENGE_SECONDS} from './challenge-core.mjs';
@@ -110,18 +110,19 @@ export async function connectPracticeSignIn({config=null,purpose=null,cloud=null
     return;
    }
    if(mounting)return mounting;
+   const retry=$('practice-retry');if(retry){retry.hidden=true;retry.onclick=()=>ensureCaptcha();}
    show(loginStatus,'Loading security check…');
    mounting=(async()=>{
     try{
-     config??=await accountAPI('config');
+     config??=await accountAPI('config',{}, {signal:AbortSignal.timeout(5000)});
      if(!config.enabled){config=null;show(loginStatus,'Cloud sign-in is currently unavailable. Local practice is still available.');return;}
      if(!visible()){show(loginStatus,'');return;}
      widget=await mountTurnstile($('practice-captcha'),config.siteKey,'practice_login',
       value=>{captchaToken=value;update();if(value&&loginStatus.textContent==='Loading security check…')show(loginStatus,'');},
       error=>show(loginStatus,error));
      if(loginStatus.textContent==='Loading security check…')show(loginStatus,'');
-    }catch{show(loginStatus,'Security check could not load. Refresh the page and try again.');}
-    finally{mounting=null;}
+    }catch{show(loginStatus,'Cloud sign-in could not load. Check your connection and retry. Local practice is still available.');}
+    finally{mounting=null;if(retry&&widget==null)retry.hidden=false;}
    })();
    return mounting;
   }
@@ -223,19 +224,41 @@ export async function initAccountPage(callback){
   show($('local-streak-note'),data.streak?'Consecutive practice days':'Complete 1 test today to start your streak!');
  }
  function renderLocal(){
-  if(activeAccount()||new URLSearchParams(location.search).get('purpose')==='business')return;
+  if(activeAccount()||purpose||token)return;
   $('practice-checking').hidden=true;
   for(const id of ['local-mode-status','practice-summary','practice-links'])$(id).hidden=false;
-  try{renderStats(readLocalPractice(localStorage));}catch{}
-  try{const action=readPracticeAction(localStorage);const primary=$('local-primary-action');primary.href=action.href;primary.textContent=action.label;$('quick-lessons-link').href=action.href.startsWith('/typing-lessons/')?action.href:'/typing-lessons/';}catch{}}
+  let store;try{store=localStorage}catch{}
+  const metrics=readLocalPractice(store);
+  renderStats(metrics);
+  let days=[];try{const saved=JSON.parse(store.getItem('typingmint.streak.v1'));if(Array.isArray(saved))days=saved}catch{}
+  if(metrics.streak===1&&days.includes(localDate())){
+   show($('local-streak'),'Day 1');show($('local-streak-note'),'Practiced today. Come back tomorrow to continue your streak.');
+  }
+  const history=readHistory().filter(x=>!x.assisted);
+  syncedHistory=history;
+  $('practice-shared').hidden=false;
+  $('local-utility').hidden=false;
+  show($('local-primary-action'),history.length?'Practice Again →':'Start 1-Min Test →');
+  try{const action=readPracticeAction(localStorage);$('quick-lessons-link').href=action.href.startsWith('/typing-lessons/')?action.href:'/typing-lessons/';}catch{}}
  $('local-export').onclick=()=>{try{const payload=exportLocalPractice(localStorage),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TypingMint-local-practice-'+payload.exportedAt.slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);show($('local-export-status'),'Download started.');}catch{show($('local-export-status'),'Could not export local data.');}};
- renderLocal();
+ $('local-restore').onclick=()=>$('local-file').click();
+ $('local-file').onchange=async e=>{
+  const file=e.target.files?.[0];e.target.value='';
+  if(!file||activeAccount())return;
+  const status=$('local-export-status');
+  try{
+   if(file.size>5000000)throw Error('Choose a backup smaller than 5 MB.');
+   const data=JSON.parse(await file.text());
+   if(activeAccount()||!window.confirm('Replace the local progress included in this backup? Cloud records and purchases will stay unchanged.'))return;
+   restoreLocalPractice(localStorage,data);renderLocal();renderPurchases();show(status,'Local progress restored.');
+  }catch(err){show(status,err instanceof SyntaxError?'Invalid JSON backup.':err.message)}
+ };
  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
  window.addEventListener('storage',event=>{
   if(event.key==='typingmint.practice.signed-in')location.reload();
-  else renderLocal();
+  else if(!activeAccount()){renderLocal();renderPurchases();}
  });
- const cloud=$('cloud-sync'),badge=$('cloud-sync-badge'),cloudLink=$('cloud-sync-link');
+ const cloud=$('cloud-sync'),cloudLink=$('cloud-sync-link');
  const status=$('account-sync-status'),login=$('practice-login'),confirm=$('practice-redeem'),dashboard=$('practice-dashboard');
  let token=/^#login=([0-9a-f]{64})$/.exec(location.hash)?.[1];
  const params=new URLSearchParams(location.search),purpose=params.get('purpose');
@@ -261,7 +284,9 @@ export async function initAccountPage(callback){
   $('practice-next').hidden=false;
  }
  function renderPurchases(){
-  const {exam,certificate,examPrice,certPrice}=practicePurchasePresentation(purchaseData,region);
+  const guest=!activeAccount();
+  const {exam,certificate,examPrice,certPrice}=practicePurchasePresentation(guest?{examPack:'unpaid',certificate:'not_issued'}:purchaseData,region);
+  if(guest)show($('practice-wpm-note'),region==='IN'?'SSC CHSL English target · 35 WPM':'First goal · 30 WPM at 95% accuracy');
   const update=(product,values)=>{
    const [state,label,href,offer]=values;
    show($('practice-'+product+'-status'),state);
@@ -280,9 +305,10 @@ export async function initAccountPage(callback){
  function updateRegion(country){
   region=country||'US';
   $('practice-exam-link').href='/exam-typing-practice/?country='+encodeURIComponent(region==='IN'?'IN':'US');
-  if(activeAccount())renderPurchases();
+  renderPurchases();
  }
  if(!purpose){
+  renderLocal();
   updateRegion(region);
   document.addEventListener?.('typingmint:regionchange',event=>updateRegion(event.detail.country));
  }
@@ -312,6 +338,8 @@ export async function initAccountPage(callback){
   if($('cloud-identity').hidden){
    if(modal.open)modal.close();
    showOnly(dashboard);
+   if($('practice-nav-login'))$('practice-nav-login').hidden=true;
+   $('practice-shared').hidden=false;
    $('practice-settings').open=false;
    show($('practice-user'),maskPracticeEmail(account.email));
    show($('practice-account-email'),account.email);
@@ -350,15 +378,20 @@ export async function initAccountPage(callback){
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Exam Pro access and mock history are linked to this account and may be lost. Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
  try{
   if(activeAccount()&&!token){if(purpose)location.replace(destination);else await display();return;}
+  if(!purpose&&!token){
+   showOnly(login);cloud.hidden=true;
+   await connectPracticeSignIn({triggers:[$('practice-nav-login'),$('practice-sign-in'),cloudLink].filter(Boolean)});
+   return;
+  }
   const config=await accountAPI('config');
   if(!config.enabled){
-   badge.textContent='Local mode';
+
    if(purpose||token){
     cloud.hidden=false;show(status,'Sign-in is currently unavailable. Please retry later.');$('practice-checking').hidden=true;
    }else if(activeAccount())await display();
    return;
   }
-  badge.textContent='Available';badge.className='mint-status mint-status-live';
+
   if(token){
    cloud.hidden=false;$('practice-checking').hidden=true;showOnly(confirm);show(status,'Confirm your email sign-in.');
    $('practice-confirm').onclick=async()=>{const b=$('practice-confirm');b.disabled=true;try{await redeemAccount(token);token=null;if(purpose)location.replace(destination);else await display();}catch(e){show(status,e.message);b.disabled=false;}};
@@ -372,10 +405,9 @@ export async function initAccountPage(callback){
    await connectPracticeSignIn({config,purpose,cloud,status});
    return;
   }
-  cloud.hidden=true;
-  await connectPracticeSignIn({config,triggers:[$('practice-sign-in'),cloudLink]});
+
  }catch(e){
-  $('practice-checking').hidden=true;badge.textContent='Local mode';
+  $('practice-checking').hidden=true;
   if(purpose||token){cloud.hidden=false;show(status,'Cloud sign-in could not load. Please retry later.');}
   else if(!cloud.hidden)show(status,'Cloud sign-in could not load. Local practice is still available.');
  }

@@ -16,7 +16,7 @@ test('My Practice keeps the sign-in form inside one closed, labeled dialog',()=>
  assert.match(dialog,/id="practice-captcha"/);
  assert.match(dialog,/Send Sign-In Link →/);
  assert.match(dialog,/href="\/privacy\/">Privacy notice/);
- assert.equal((html.match(/aria-controls="practice-sync-dialog"/g)||[]).length,2);
+ assert.equal((html.match(/aria-controls="practice-sync-dialog"/g)||[]).length,3);
  assert.doesNotMatch(html.replace(dialog,''),/id="practice-login-form"|id="practice-captcha"/);
  assert.match(html,/id="cloud-sync" hidden/);
  const css=readFileSync(new URL('../src/site-design.css',import.meta.url),'utf8');
@@ -155,6 +155,11 @@ for(const configError of [false,true])test('guest practice stays available when 
  assert.equal(ui.modal.open,false);
  assert.equal(ui.cloud.hidden,true);
  assert.equal(ui.element('practice-summary').hidden,false);
- assert.equal(ui.element('cloud-sync-badge').textContent,'Local mode');
+ for(const id of ['practice-nav-login','practice-sign-in','cloud-sync-link'])assert.equal(ui.element(id).hidden,false);
+ await ui.element('practice-nav-login').onclick(event());
+ assert.ok(ui.modal.open);
+ assert.match(ui.element('practice-login-status').textContent,/unavailable|could not load/);
+ assert.equal(ui.element('practice-retry').hidden,false);
+ assert.equal(ui.element('local-primary-action').textContent,'Start 1-Min Test →');
  assert.equal(ui.renders(),0);
 });

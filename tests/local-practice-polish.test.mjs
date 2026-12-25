@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {lessons} from '../src/learning.mjs';
-import {LOCAL_LESSON_KEY,practiceAction,readPracticeAction,requestedLessonIndex,recordPracticeDay,streakCount,exportLocalPractice} from '../src/local-practice.mjs';
+import {LOCAL_LESSON_KEY,practiceAction,readPracticeAction,requestedLessonIndex,recordPracticeDay,streakCount,exportLocalPractice,restoreLocalPractice} from '../src/local-practice.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const memory=entries=>{const map=new Map(Object.entries(entries).map(([k,v])=>[k,JSON.stringify(v)]));return {get length(){return map.size},getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),key:i=>[...map.keys()][i]??null};};
 test('primary action starts first test, resumes unlocked unfinished lessons, advances completed lessons',()=>{
@@ -32,7 +32,7 @@ test('backup contains real allowlisted progress and excludes private drafts, cre
  assert.equal(backup.version,1);assert.equal(backup.storage['typingmint.history.v1'].length,1);assert.equal(backup.storage['typingmint.history.v1'][0].wpm,55);assert.equal(backup.storage[LOCAL_LESSON_KEY],lessons[1].id);assert.equal(backup.storage['typingmint.game.best.v2.race.30'],12.2);assert.doesNotMatch(json,/private|secret|signed-in|studio\.draft|analytics-consent|999/);
 });
 test('My Practice ships quick start links, backup control, aligned streak markup and revised cloud copy',()=>{
- const html=read('dist/my-practice/index.html');assert.match(html,/Start 1-Min Test →/);assert.match(html,/id="local-export">Export Local Data \(JSON\)/);assert.match(html,/Quick Start Practice/);assert.match(html,/href="\/daily-typing-challenge\//);assert.match(html,/href="\/#developer-practice"/);assert.match(html,/Optional cloud backup across desktop and mobile\./);assert.match(html,/class="mint-streak-icon">🔥<\/span><span id="local-streak"/);assert.doesNotMatch(html,/when accounts are enabled/);
+ const html=read('dist/my-practice/index.html');assert.match(html,/Start 1-Min Test →/);assert.match(html,/id="local-export">Backup local progress \(JSON\)/);assert.match(html,/Quick Start Practice/);assert.match(html,/href="\/daily-typing-challenge\//);assert.match(html,/href="\/#developer-practice"/);assert.match(html,/Local progress is saved in this browser\. Sign in to back up across devices\./);assert.match(html,/class="mint-streak-icon">🔥<\/span><span id="local-streak"/);assert.doesNotMatch(html,/when accounts are enabled/);
  assert.match(read('dist/learning-ui.mjs'),/loadLesson\(unlocked\(requested\)\?requested:0\)/);
 });
 test('My Practice switches the drills description with the navbar country',async()=>{
@@ -55,4 +55,15 @@ test('My Practice keeps the footer at natural height and reserves space before s
  assert.match(css,/body\[data-mode=account\]>footer\{flex:0 0 auto;margin: auto 0 0;padding-bottom:0/);
  assert.match(html,/id="practice-captcha"><\/div><button[^>]*id="practice-send"/);
  assert.match(css,/#practice-captcha\{min-height:76px;width:100%;overflow:visible;margin:0 0 12px/);
+});
+
+test('restore accepts a practice backup and rejects unrelated storage before any changes',()=>{
+ const saved=memory({'typingmint.history.v1':[{date:'2026-12-25',mode:'words',wpm:41}],'typingmint.streak.v1':['2026-12-25'],'typingmint.dev.best.v1.java':31});
+ const backup=JSON.parse(JSON.stringify(exportLocalPractice(saved))),store=memory({'typingmint.practice.signed-in':true});
+ restoreLocalPractice(store,backup);
+ assert.deepEqual(exportLocalPractice(store).storage,backup.storage);
+ backup.storage['typingmint.practice.signed-in']=false;
+ assert.throws(()=>restoreLocalPractice(store,backup),/Invalid/);
+ assert.equal(store.getItem('typingmint.practice.signed-in'),'true');
+ assert.throws(()=>restoreLocalPractice(store,{...backup,version:2}),/Invalid/);
 });

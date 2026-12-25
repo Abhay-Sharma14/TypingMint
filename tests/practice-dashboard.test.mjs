@@ -46,6 +46,15 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  localStorage.setItem('typingmint.history.v1',JSON.stringify([{...history[0],wpm:88}]));
  await initAccount(true);await initAccountPage();
  assert.equal(el('local-best-wpm').textContent,88);
+ assert.equal(el('local-primary-action').textContent,'Practice Again →');
+ for(const id of ['practice-shared','practice-upgrades','practice-cert-upsell','practice-exam-upsell','practice-next'])assert.equal(el(id).hidden,false,id);
+ assert.equal(el('practice-exam-unlock').textContent,'Unlock ₹99 →');
+ assert.equal(el('practice-next-action').href,'/daily-typing-challenge/');
+ const date=new Date();
+ localStorage.setItem('typingmint.streak.v1',JSON.stringify([[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')]));
+ events.storage({key:'typingmint.streak.v1'});
+ assert.equal(el('local-streak').textContent,'Day 1');
+ assert.match(el('local-streak-note').textContent,/Practiced today/);
  assert.equal(el('practice-sign-in').hidden,false);
  assert.equal(el('practice-login').hidden,false);
  assert.equal(el('cloud-sync').hidden,true);
