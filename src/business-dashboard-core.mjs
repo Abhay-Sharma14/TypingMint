@@ -13,7 +13,7 @@ export function demoBusiness(){
  const recent=[0,12,10,26,1,13,2,14].map(i=>invites[i]);
  return {organization:{id:'demo',name:'Sample organization',kind:'institute'},batches,invites:[...recent,...invites.filter(i=>!recent.includes(i))]};
 }
-export const reviewLabel=(r,b)=>!r||!b?'—':r.wpm>=b.min_wpm&&r.accuracy>=b.min_accuracy?'Pass':r.wpm>=b.min_wpm*.9&&r.accuracy>=b.min_accuracy-3?'Needs review':'Below threshold';
+export const reviewLabel=(r,b)=>!r||!b?'—':r.testsTotal&&(r.testsPassed!==r.testsTotal||r.sandbox)?'Below threshold':r.wpm>=b.min_wpm&&r.accuracy>=b.min_accuracy?'Pass':r.wpm>=b.min_wpm*.9&&r.accuracy>=b.min_accuracy-3?'Needs review':'Below threshold';
 export const completedResult=i=>i?.result&&Number.isFinite(i.result.wpm)&&Number.isFinite(i.result.accuracy)?i.result:null;
 export const candidateIdentity=i=>i.candidate_identity||i.label;
 export function thresholdValues(r,b){
@@ -67,9 +67,9 @@ export function filterCandidates(data,{query='',batch='all'}={}){
  return data.invites.filter(i=>(batch==='all'||i.batch_id===batch)&&(!q||[i.label,i.candidate_identity,byId.get(i.batch_id)].some(v=>String(v??'').toLowerCase().includes(q))));
 }
 export function businessCSV(data,demo=false){
- const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review','Organizer reference'];
+ const headers=['Candidate reference','Assessment','Language','Net WPM','Accuracy','Errors','Completion status','Review','Organizer reference','Tests passed','Tests total','Sandbox'];
  if(demo)headers.unshift('Data source');
  const rows=[headers],labels=candidateReferences(data.invites);
- for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[labels.get(i),b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b),i.label];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
+ for(const i of data.invites){const b=data.batches.find(b=>b.id===i.batch_id);const row=[labels.get(i),b?.title,b?.language,i.result?.wpm,i.result?.accuracy,i.result?.errors,candidateStatus(i),reviewLabel(i.result,b),i.label,i.result?.testsPassed,i.result?.testsTotal,i.result?.testsTotal?(i.result.sandbox?'Yes':'No'):''];if(demo)row.unshift('DEMO / SAMPLE');rows.push(row);}
  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }

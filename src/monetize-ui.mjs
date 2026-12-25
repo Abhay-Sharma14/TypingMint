@@ -227,7 +227,7 @@ function inviteTitle(title){
 function displayInviteResult(response,org,prompt,typed,language){
  $('invite-test').hidden=true;
  $('invite-notice').hidden=true;
- message('✓ Result submitted to '+org);
+ message('✓ Result submitted to '+org+(response.result.testsTotal?' · '+response.result.testsPassed+'/'+response.result.testsTotal+' tests passed':''));
  status().className='submitted';
  for(const key of ['wpm','accuracy','errors','correct'])say('invite-'+key,response.result[key]+(key==='accuracy'?'%':''));
  for(const [id,value] of [['invite-original',prompt],['invite-typed',typed]]){
@@ -251,6 +251,11 @@ function displayInviteResult(response,org,prompt,typed,language){
 function inlineAssessment(data,token,org){
  const input=$('invite-input'),passage=$('invite-passage'),retry=$('invite-retry');
  const submitButton=$('invite-submit');
+ if(data.developer){
+  submitButton.textContent='Run tests & submit →';
+  passage.style.whiteSpace='pre-wrap';
+  input.onkeydown=null;
+ }
  const target=graphemes(normalize(data.prompt));
  let deadline=data.deadline?performance.now()+data.deadline-data.serverNow:0;
  let typed='',starting=false,finished=false,composing=false,timer;
@@ -312,8 +317,8 @@ function inlineAssessment(data,token,org){
    finally{starting=false;draw();}
   }
  };
- input.onkeydown=e=>{if(!composing&&['ArrowLeft','ArrowRight','Home','End','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();};
- submitButton.onclick=()=>{if(finished||starting||!deadline||!typed)return;if(!window.confirm('Submit your assessment now? Your score uses the full allocated duration.'))return;finished=true;clearInterval(timer);input.disabled=true;submitButton.hidden=true;void submit();};
+ input.onkeydown=e=>{if(data.developer&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();input.setRangeText('    ',input.selectionStart,input.selectionEnd,'end');input.dispatchEvent(new Event('input'));return}if(!data.developer&&!composing&&['ArrowLeft','ArrowRight','Home','End','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();};
+ submitButton.onclick=()=>{if(finished||starting||!deadline||!typed)return;if(!window.confirm(data.developer?'Run tests and submit this code? Modified code is marked as sandbox.':'Submit your assessment now? Your score uses the full allocated duration.'))return;finished=true;clearInterval(timer);input.disabled=true;submitButton.hidden=true;void submit();};
  retry.onclick=submit;
  timer=setInterval(tick,200);
  draw();tick();input.focus();

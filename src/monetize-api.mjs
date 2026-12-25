@@ -1,3 +1,5 @@
+import {catalog as developerCatalog} from './dev-catalog.mjs';
+import {execute as runScreen} from './dev-api.mjs';
 import {manualInstructions,validReference,examPaymentWhatsapp} from './manual-commerce.mjs';
 import {benchmark,internationalProfiles} from './exam-benchmarks.mjs';
 import {examText,profiles} from './advanced.mjs';
@@ -125,13 +127,13 @@ export async function monetizationAPI(request,e){
   }
   if(path.startsWith('business/candidate/')){
    if(!tokenOK(input.token))return err('Invalid invitation.',404);
-   const invitation=await first(e,'SELECT i.*,b.title,b.language,b.seconds,b.prompt,b.brand_name,b.brand_logo,o.name AS org_name FROM business_invites i JOIN business_batches b ON b.id=i.batch_id JOIN business_orgs o ON o.id=b.org_id WHERE i.token_hash=?',await digest(input.token));
+   const invitation=await first(e,'SELECT i.*,b.title,b.language,b.seconds,b.prompt,b.exam_preset,b.brand_name,b.brand_logo,o.name AS org_name FROM business_invites i JOIN business_batches b ON b.id=i.batch_id JOIN business_orgs o ON o.id=b.org_id WHERE i.token_hash=?',await digest(input.token));
    if(!invitation||invitation.expires_at<=now)return err('Invitation expired or unavailable.',404);
    if(path==='business/candidate/info')return json({title:invitation.title,organization:invitation.org_name,language:invitation.language,seconds:invitation.seconds,completed:!!invitation.result_json,started:!!invitation.started_at,identityCaptured:!!invitation.candidate_identity});
    if(path==='business/candidate/prepare'){
     if(input.consent!==true||invitation.result_json)return err('Confirm consent and use an unused invitation.',409);
     if(!await captureCandidateIdentity(e,invitation,input.name,now))return err('Enter your student name or roll number before starting.');
-    return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:invitation.deadline,serverNow:now});
+    return json({developer:invitation.exam_preset?.startsWith('dev:')||false,prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:invitation.deadline,serverNow:now});
    }
    if(path==='business/candidate/start'){
     if(input.consent!==true)return err('Confirm that your performance metrics will be shared with the inviting organization.');
@@ -139,13 +141,22 @@ export async function monetizationAPI(request,e){
     if(!await captureCandidateIdentity(e,invitation,input.name,now))return err('Enter your student name or roll number before starting.');
     if(!invitation.started_at){await run(e,'UPDATE business_invites SET started_at=?,deadline=? WHERE id=? AND token_hash=? AND expires_at>? AND started_at IS NULL AND result_json IS NULL',now,now+invitation.seconds*1000,invitation.id,invitation.token_hash,now);}
     const row=await first(e,'SELECT started_at,deadline,result_json FROM business_invites WHERE id=? AND token_hash=? AND expires_at>?',invitation.id,invitation.token_hash,now);if(!row||!row.started_at||row.result_json||row.deadline<=now)return err('Assessment expired. Ask the recruiter for a new invitation.',409);
-    return json({prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:row.deadline,serverNow:now});
+    return json({developer:invitation.exam_preset?.startsWith('dev:')||false,prompt:invitation.prompt,language:invitation.language,seconds:invitation.seconds,deadline:row.deadline,serverNow:now});
    }
    if(path==='business/candidate/finish'){
     if(invitation.result_json)return json({result:JSON.parse(invitation.result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.candidate_identity||invitation.label}:null});
     if(!invitation.started_at||now>invitation.deadline+60000)return err('Start the assessment before submitting, and submit within one minute of expiry.',422);
     if(input.assisted===true)return err('Assisted attempt is not eligible. Request a new invitation.',422);
-    const score=scoreAssessment(invitation.prompt,input.typed,invitation.seconds);if(!score)return err('Invalid typing attempt.',422);
+    const drill=developerCatalog.find(x=>'dev:'+x.id===invitation.exam_preset);
+    const elapsed=drill?Math.max(1,Math.min(invitation.seconds,Math.ceil((now-invitation.started_at)/1000))):invitation.seconds;
+    const score=scoreAssessment(invitation.prompt,input.typed,elapsed);if(!score)return err('Invalid typing attempt.',422);
+    if(drill){
+     const bucket=await digest('screen:'+invitation.id);
+     const quota=await first(e,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,now+3600000);
+     if(quota.count>3)return err('Screening retry limit reached.',429);
+     const report=await runScreen(e,drill,input.typed);
+     Object.assign(score,{testsPassed:report.tests.filter(t=>t.passed).length,testsTotal:report.tests.length,sandbox:input.typed!==drill.targetCode});
+    }
     await run(e,'UPDATE business_invites SET result_json=?,completed_at=? WHERE id=? AND result_json IS NULL',JSON.stringify(score),now,invitation.id);
     return json({result:JSON.parse((await first(e,'SELECT result_json FROM business_invites WHERE id=?',invitation.id)).result_json),branding:invitation.brand_name?{name:invitation.brand_name,logo:invitation.brand_logo,candidate:invitation.candidate_identity||invitation.label}:null});
    }
@@ -228,8 +239,10 @@ export async function monetizationAPI(request,e){
    if(!org)return err('Create your organization first.',403);
    if(path==='business/batch'){
     if(!bounded(input.title,80)||!businessLanguages.includes(input.language)||![60,180,300,600,900].includes(input.seconds)||!within(input.minWpm,0,200)||!within(input.minAccuracy,0,100))return err('Invalid assessment settings.');
-    if(input.preset&&!Object.hasOwn(profiles,input.preset)&&!Object.hasOwn(internationalProfiles,input.preset)&&input.preset!=='regional')return err('Invalid exam preset.');
-    const id=randomHex(16),seed=crypto.getRandomValues(new Uint32Array(1))[0],preset=profiles[input.preset]||internationalProfiles[input.preset];if(preset&&(!preset.langs.includes(input.language)||preset.seconds!==input.seconds))return err('Choose the preset duration and supported language, or General typing.');const prompt=preset&&preset.langs.includes(input.language)&&preset.seconds===input.seconds?(input.preset==='us_postal'?dataPassage('US',seed%10,preset.length):profiles[input.preset]?examText(input.preset,input.language,seed%10):assessmentPrompt(input.language,input.seconds,seed)):assessmentPrompt(input.language,input.seconds,seed);if(!prompt)return err('Language unavailable.');
+    const drill=developerCatalog.find(x=>'dev:'+x.id===input.preset);
+    if(drill&&(!e.DEV_JUDGE_URL||!e.DEV_JUDGE_TOKEN||e.DEV_JUDGE_ISOLATED!=='true'||input.language!=='en'||input.seconds!==60))return err('Developer screening requires an isolated runner, English and 60 seconds.');
+    if(input.preset&&!drill&&!Object.hasOwn(profiles,input.preset)&&!Object.hasOwn(internationalProfiles,input.preset)&&input.preset!=='regional')return err('Invalid exam preset.');
+    const id=randomHex(16),seed=crypto.getRandomValues(new Uint32Array(1))[0],preset=profiles[input.preset]||internationalProfiles[input.preset];if(preset&&(!preset.langs.includes(input.language)||preset.seconds!==input.seconds))return err('Choose the preset duration and supported language, or General typing.');const prompt=drill?drill.targetCode:preset&&preset.langs.includes(input.language)&&preset.seconds===input.seconds?(input.preset==='us_postal'?dataPassage('US',seed%10,preset.length):profiles[input.preset]?examText(input.preset,input.language,seed%10):assessmentPrompt(input.language,input.seconds,seed)):assessmentPrompt(input.language,input.seconds,seed);if(!prompt)return err('Language unavailable.');
     const result=await run(e,"INSERT INTO business_batches(id,org_id,title,language,seconds,min_wpm,min_accuracy,prompt,created_at,exam_preset,public_enabled) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ((SELECT plan FROM business_orgs WHERE id=?)='pro' OR (SELECT COUNT(*) FROM business_batches WHERE org_id=?)<?)",id,org.id,input.title.trim(),input.language,input.seconds,input.minWpm,input.minAccuracy,prompt,now,input.preset||"general",+!!input.publicEnabled,org.id,org.id,PILOT_BATCH_LIMIT);
     if(!changed(result))return err(`Pilot limit: ${PILOT_BATCH_LIMIT} batches.`,429);return json({id,link:input.publicEnabled===true?url.origin+'/invite/'+id:null});
    }
