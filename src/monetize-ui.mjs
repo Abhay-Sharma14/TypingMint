@@ -247,12 +247,26 @@ function displayInviteResult(response,org,prompt,typed,language){
  const brand=response.branding;
  if(brand){
   const panel=$('invite-brand');
-  if(brand.logo){const img=new Image();img.src=brand.logo;img.alt='Organization logo';img.width=100;panel.append(img);}
-  panel.append(node('h3',brand.name+' · Practice Certificate'),node('p',brand.candidate+' · '+scoreLabel(response.result)),node('p','Practice participation record — not a verified credential.'));
-  panel.append(button('Print practice certificate',()=>{
+  const sheet=node('article');sheet.className='tm-sheet';
+  if(brand.logo){const img=new Image();img.src=brand.logo;img.alt='Organization logo';sheet.append(img);}
+  sheet.append(node('strong',brand.name),node('h3','Typing Practice Certificate'),node('small','Presented to'),node('h2',brand.candidate||'Participant'));
+  const scores=node('div');
+  for(const [label,value] of [['Net WPM',response.result.wpm],['Accuracy',response.result.accuracy+'%'],['Errors',response.result.errors]]){
+   const metric=node('div');metric.append(node('strong',value),node('small',label));scores.append(metric);
+  }
+  sheet.append(scores,node('p','Practice participation record · Unproctored · No identity verification'),node('small','Powered by TypingMint'));
+  const print=button('Print practice certificate',async()=>{
    const w=window.open('','_blank');
-   if(w){w.document.body.append(panel.cloneNode(true));w.print();}
-  }));
+   if(!w){print.textContent='Allow pop-ups to print, then retry';return;}
+   w.document.title='Typing Practice Certificate';
+   const style=w.document.createElement('link');style.rel='stylesheet';style.href=new URL('/site-design.css',location.origin).href;
+   const ready=new Promise(resolve=>{style.onload=style.onerror=resolve;});
+   w.document.head.append(style);w.document.body.className='tm-print';
+   w.document.body.append(sheet.cloneNode(true));
+   await ready;await Promise.allSettled([...w.document.images].map(i=>i.decode()));
+   if(!w.closed)w.print();
+  });
+  panel.replaceChildren(sheet,print);
  }
  const price=country=>certificateCTA($('invite-cert'),country);
  price($('site-country')?.dataset.country);

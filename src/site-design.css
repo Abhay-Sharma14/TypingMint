@@ -1820,3 +1820,24 @@ body[data-mode=exam-pro]>main{flex:0 0 auto;height:auto;min-height:0}
 body[data-mode=exam-pro]>footer{margin-top:0}
 body[data-mode=exam-pro] .mint-region-switch>span[aria-hidden]{display:none}
 body[data-mode=exam-pro] .mint-region-switch button{padding:5px 10px;border-radius:20px;background:var(--mint-emerald);color:var(--mint-ink);text-decoration:none}
+
+.tm-profile,.tm-record{margin:18px 0 0;border:1px solid #b8dbd1;border-radius:18px;padding:18px;text-align:left;line-height:1.5}
+.tm-profile summary{cursor:pointer;font-weight:750}
+.tm-profile>div{display:flex;gap:14px;margin-top:14px;padding-top:16px;border-top:1px solid #9ab7bd55}
+.tm-profile b{background:#0966b6;color:white;font:bold 23px Arial;border-radius:6px;min-width:38px;height:38px;display:grid;place-items:center}
+.tm-profile p,.tm-record p{font-size:14px;margin:6px 0 12px}
+.tm-profile small{color:#1672b6;font-weight:bold}
+.tm-profile>p{font-size:13px;opacity:.85;margin:14px 0 0}
+.tm-record{flex:1 0 100%;box-sizing:border-box;width:100%;background:linear-gradient(120deg,#14b88a19,#638aff13)}
+.tm-record strong{font-size:19px}
+.tm-sheet{box-sizing:border-box;max-width:920px;margin:20px auto;padding:5% 4%;border:double 6px #167660;outline:1px solid #bb9748;outline-offset:-14px;background:#fffefa;color:#103c35;text-align:center;font:17px/1.5 Arial,sans-serif;overflow-wrap:anywhere}
+.tm-sheet img{display:block;margin:0 auto 12px;max-width:130px;max-height:66px}
+.tm-sheet h3,.tm-sheet h2{color:#103c35;font:normal clamp(23px,4vw,44px)/1.2 Georgia,serif;margin:15px auto}
+.tm-sheet h2{font-style:italic;color:#09664f}
+.tm-sheet small{display:block;text-transform:uppercase;letter-spacing:1.4px;font-size:11px}
+.tm-sheet>div{display:flex;justify-content:space-around;max-width:540px;margin:22px auto;padding:14px 0;border-block:1px solid #c3b58c}
+.tm-sheet>div strong{font-size:24px}
+.tm-sheet p{font-size:13px;color:#415c55}
+body.tm-print{display:block;background:white;margin:0;padding:0;min-height:0}
+@media print{.tm-print .tm-sheet{break-inside:avoid;margin:0 auto;padding:30px}}
+.growth-toolbar .tm-record p{margin:8px 0 14px}.tm-sheet{padding:max(24px,5%) max(22px,4%)}@page institute{size:A4 landscape;margin:12mm}@media print{.tm-print .tm-sheet{page:institute}}

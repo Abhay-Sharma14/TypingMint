@@ -29,11 +29,21 @@ async function shareCard(result,status){try{const blob=await resultCard(result),
  await copy(data.text,status);await downloadCard(result,status);show(status,'Scorecard downloaded. Upload it to your social app.');
  }catch{show(status,'Could not share scorecard.');}}
 export function clearResultShare(){document.getElementById('growth-result-actions')?.remove();}
-export function addResultShare(container,result){
+export function addResultShare(container,result,milestone=false){
  clearResultShare();if(!container||!Number.isInteger(result.wpm)||result.wpm<0||result.seconds<10)return;
  const wrap=document.createElement('div');wrap.id='growth-result-actions';wrap.className='growth-toolbar';const status=document.createElement('p');status.setAttribute('role','status');
  wrap.append(button('Share score',()=>shareCard(result,status)),button('Download scorecard',()=>downloadCard(result,status)));
- const friend=document.createElement('a');friend.className='btn primary';friend.href='/typing-challenge/';friend.textContent='Challenge a Friend →';if(result.challenge){const url='https://typingmint.com/challenge/'+viralToken({...result.challenge,wpm:result.wpm,accuracy:result.accuracy});friend.href=url;friend.onclick=e=>{e.preventDefault();void copy(url,status)};}wrap.append(friend,status);container.append(wrap);
+ const friend=document.createElement('a');friend.className='btn primary';friend.href='/typing-challenge/';friend.textContent='Challenge a Friend →';if(result.challenge){const url='https://typingmint.com/challenge/'+viralToken({...result.challenge,wpm:result.wpm,accuracy:result.accuracy});friend.href=url;friend.onclick=e=>{e.preventDefault();void copy(url,status)};}wrap.append(friend,status);
+ if(milestone){
+  const offer=document.createElement('aside');offer.className='tm-record';
+  const title=document.createElement('strong'),note=document.createElement('p'),link=document.createElement('a');
+  title.textContent='Personal best · '+result.wpm+' WPM at '+result.accuracy+'% accuracy';
+  const price=certificateDisplayPrice($('site-country')?.dataset.country).replace(/\.00$/,'');
+  note.textContent='Want a shareable skill record? Take a separate 10-minute English assessment for free. The optional PDF with QR verification costs '+price+'.';
+  link.className='btn primary';link.href='/certificate-assessment/';link.textContent='Start free assessment →';
+  offer.append(title,note,link);wrap.append(offer);
+ }
+ container.append(wrap);
 }
 function newChallenge(){return {v:1,seed:crypto.getRandomValues(new Uint32Array(1))[0]};}
 export function initChallenge(){
