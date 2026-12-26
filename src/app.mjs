@@ -14,6 +14,21 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const key='typingmint.history.v1';
 const candidatePage=mode==='candidate-assessment';
+if(mode==='account'&&new URLSearchParams(location.search).get('purpose')==='checkout'){
+ document.body.classList.add('exam-signin');
+ document.title='Exam Pro sign-in | TypingMint';
+ $('practice-account-nav')?.removeAttribute('aria-current');
+ document.querySelector('#site-navlinks a[href="/exam-pro/"]')?.setAttribute('aria-current','page');
+ const hero=$('practice-checking').closest('section');
+ hero.querySelector('h1').textContent='Exam Pro sign-in';
+ hero.querySelector('p').textContent='Use your purchase email to continue checkout or access your mock results.';
+ $('quick-practice-title').closest('section').hidden=true;
+ $('practice-baseline').hidden=true;
+ $('cloud-sync').querySelector('h2').textContent='Sign in with email';
+ $('practice-sync-subtitle').textContent='We’ll send a one-time link to return you to Exam Pro.';
+ const back=document.createElement('a');
+ back.className='business-back';back.href='/exam-pro/';back.textContent='← Back to Exam Pro';hero.prepend(back);
+}
 const businessLogin=mode==='account'&&new URLSearchParams(location.search).get('purpose')==='business';
 const callback=businessLogin&&businessCallback(location);
 if(businessLogin){

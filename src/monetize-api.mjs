@@ -71,7 +71,7 @@ export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
  if(path==='config'&&request.method==='GET'){
   const country=buyerCountry(request,e),quote=examPackPrice(country),ready=packReady(e),automated=ready&&allowedBuyer(request,e),manual=ready&&!automated?manualInstructions(e,country):null;
-  return json({examPack:!!(automated||manual),examProvider:automated?provider(request,e):manual?'manual':null,manual:manual?.test?{amount:manual.amount,currency:manual.currency,test:true}:manual,examWhatsapp:ready?examPaymentWhatsapp(e):null,examService:ready,business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});
+  return json({examPack:!!(automated||manual),examProvider:automated?provider(request,e):manual?'manual':null,manual:manual?.test?{amount:manual.amount,currency:manual.currency,test:true}:manual,examWhatsapp:ready?examPaymentWhatsapp(e):null,examService:ready,examLeads:!!e.CERT_DB,business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});
  }
  if(request.method!=='POST')return err('Method not allowed.',405);
  try{

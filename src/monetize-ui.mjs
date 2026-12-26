@@ -30,7 +30,7 @@ function makeRunner(onFinish,onFirstKey=null,onBusyChange=()=>{}){
 export async function exam(){
  const mocks=$('pro-mocks');let order={},attempt='',state=activeAccount()?'checking':'unpaid',busy=false,purchaseBusy=false,refreshing=false,profile='all',language='all',expanded=false,config=null,configLoaded=false,region='US',attempts=[],runActive=false;
  const run=makeRunner(async payload=>{const data=await api('exam/finish',{id:attempt,...payload});await refresh();return data.result;},null,active=>{runActive=active;draw();});
- const statusBadge=(text,kind='soon')=>{message((config?.mode==='test'?'TEST MODE · ':'')+text);status().className='mint-status mint-status-'+kind;};
+ const statusBadge=(text,kind='soon')=>{message((config?.mode==='test'&&(config.examPack||state==='paid')?'TEST MODE · ':'')+text);status().className='mint-status mint-status-'+kind;};
  const dialog=$('exam-access'),form=dialog.querySelector('form');
  $('pro-unavailable').onclick=()=>dialog.showModal();
  for(const close of dialog.querySelectorAll('[data-close]'))close.onclick=()=>dialog.close();
@@ -45,6 +45,8 @@ export async function exam(){
   if(!form.querySelector('button').disabled)form.querySelector('[role=status]').textContent='';
  });
  const selectedCountry=()=>document.getElementById('site-country')?.dataset.country;
+ const waitlist=()=>configLoaded&&config?.examLeads===true&&!config.examPack&&state==='unpaid';
+ function openAccess(e){e.preventDefault();if(waitlist()&&!dialog.open)dialog.showModal()}
  const checkout=()=>examCheckoutState(config,state,region,!!activeAccount(),order);
  function fillFilters(id,items,label){
   const group=$(id);group.setAttribute('aria-label',label);group.replaceChildren(...items.map(([key,name])=>{const b=node('button',name);b.type='button';b.className='mint-filter';b.dataset.filter=key;b.setAttribute('aria-pressed',String(key==='all'));return b;}));
@@ -56,20 +58,26 @@ export async function exam(){
  function syncCheckout(){
   const {quote,available,canOrder,canPay,canSignIn,manual}=checkout(),paid=state==='paid';
   if(paid&&dialog.open)dialog.close();
-  $('pro-unavailable').hidden=paid||purchaseBusy||!configLoaded||['checking','ordering','ordered','revoked','unknown'].includes(state);
+  $('pro-unavailable').hidden=!waitlist()||purchaseBusy;
+  $('exam-history-note').hidden=!paid&&!config?.examService;
+  $('exam-pro-unlock-link').hidden=!paid&&!available&&!waitlist()&&!config?.examPack;
   $('growth-login').hidden=!canSignIn;
   $('pro-order').hidden=!canPay;
   $('pro-manual').hidden=!manual;
-  $('pro-recover').hidden=!!activeAccount()&&!paid;
-  Object.assign($('pro-recover'),paid?{href:'#pro-history-wrap',textContent:'View my mock results →'}:{href:'/account/?purpose=checkout#cloud-sync',textContent:'Sign in with purchase email →'});
+  $('pro-recover').hidden=!paid&&(!!activeAccount()||!config?.examService);
+  Object.assign($('pro-recover'),paid?{href:'#pro-history-wrap',textContent:'View my mock results →'}:{href:'/account/?purpose=checkout',textContent:'Sign in with purchase email →'});
   Object.assign($('exam-pro-unlock-link'),paid?{href:'#pro-history-wrap',textContent:'View My Mock Results →'}:{href:'#pro-panel',textContent:'Unlock All 25 Mocks — '+quote.label});
+  const hero=$('exam-pro-unlock-link');
+  hero.onclick=waitlist()?openAccess:null;
+  if(waitlist()){hero.textContent='Join Early Access →';hero.href='#exam-access'}
+  else if(!paid&&!available)hero.textContent='View checkout options →';
   say('pro-login-link',manual?'Pay '+quote.label+' via UPI — Sign in': 'Pay '+quote.label+' & Unlock Instantly');
   say('pro-buy',purchaseBusy?'Confirming checkout…':manual?'Submit UTR / Reference →':state==='ordered'?'Resume checkout →':'Pay '+quote.label+' & Unlock Instantly');
   const support=$('pro-payment-support'),whatsapp=$('pro-whatsapp'),billing=$('pro-billing-region');
   billing.hidden=!(config?.examPack&&config.currency!==quote.currency&&state==='unpaid');
   if(!billing.hidden)billing.textContent='Switch to '+(config.currency==='INR'?'India':'US')+' checkout →';
-  support.hidden=!configLoaded||(!order.manualPending&&!order.manualRejected&&!['ordering','revoked','unknown'].includes(state)&&!(state==='ordered'&&!canOrder)&&!(state==='unpaid'&&!available));
-  say('pro-support-copy',order.manualPending?'Your reference has been submitted. Access will unlock after our operator verifies the actual payment. Do not transfer again.':order.manualRejected?'The reference could not be verified. Contact support before making another payment.':state==='ordered'||state==='ordering'?'An existing order needs review. Do not pay again until its status is confirmed.':state==='revoked'?'Contact support if you have questions about your purchase.':state==='unknown'?'We could not confirm your purchase status. Refresh before paying again.':'Checkout is not available for this selected region. Free previews remain available.');
+  support.hidden=!configLoaded||(!order.manualPending&&!order.manualRejected&&!['ordering','revoked','unknown'].includes(state)&&!(state==='ordered'&&!canOrder)&&!(state==='unpaid'&&!available&&config?.examPack));
+  say('pro-support-copy',order.manualPending?'Your reference has been submitted. Access will unlock after our operator verifies the actual payment. Do not transfer again.':order.manualRejected?'The reference could not be verified. Contact support before making another payment.':state==='ordered'||state==='ordering'?'An existing order needs review. Do not pay again until its status is confirmed.':state==='revoked'?'Contact support if you have questions about your purchase.':state==='unknown'?'We could not confirm your purchase status. Refresh before paying again.':'Your billing region differs from the selected exam catalog.');
   whatsapp.hidden=!(order.manualPending||order.manualRejected)||!config?.examWhatsapp;
   if(!whatsapp.hidden)whatsapp.href=config.examWhatsapp;else whatsapp.removeAttribute('href');
   if(!configLoaded||state==='checking')statusBadge('Checking checkout and purchase status…');
@@ -80,7 +88,7 @@ export async function exam(){
   else if(state==='ordering')statusBadge('Checkout is being reconciled. Contact support if it remains pending.');
   else if(state==='revoked')statusBadge('Pack access was revoked.');
   else if(state==='ordered')statusBadge(canOrder?'Payment pending — resume secure checkout.':'Existing order needs support before paying again.');
-  else if(!available)statusBadge(config?.examPack?'Checkout quote differs from this preview. Check your billing region and refresh.':'Checkout unavailable · Free previews live now');
+  else if(!available)statusBadge(config?.examPack?'Checkout quote differs from this preview. Check your billing region and refresh.':config?'4 free previews available · Paid checkout is currently closed':'Could not load checkout. Refresh to retry.');
   else statusBadge(manual?'UPI / payment link · Manual verification required':'Secure checkout available · Instant unlock after confirmed payment','live');
   $('pro-refresh').hidden=!activeAccount()&&(!configLoaded||!!config);
   syncBuy();
@@ -92,7 +100,7 @@ export async function exam(){
   const contact=form.elements.whatsapp;
   contact.disabled=contact.closest('label').hidden=region!=='IN';
   if(contact.disabled)contact.value='';
-  say('exam-pro-subtitle',pack.subtitle);say('exam-price',examPackPrice(region).label);say('exam-pack-duration',pack.duration);say('pro-strict-label',pack.strictLabel);say('mock-region-label','Viewing: '+pack.label);say('mock-region-switch','Switch to '+other.label);
+  say('exam-pro-subtitle',pack.subtitle);say('exam-price',examPackPrice(region).label);say('exam-pack-duration',pack.duration);say('pro-strict-label',pack.strictLabel);say('mock-region-label',pack.label+' · Practice catalog');say('mock-region-switch','View '+other.label+' →');
   $('exam-pro-free-link').href=mockPreviewHref(freePreviewMocks(region)[0]);
   fillFilters('mock-profiles',pack.profiles,'Exam filter');fillFilters('mock-languages',pack.modes,region==='IN'?'Language filter':'Practice mode filter');
   syncCheckout();draw();drawHistory();
@@ -111,7 +119,10 @@ export async function exam(){
    }else if(freePreviewMock(m.id)){
     const preview=node('a','Start Preview →');preview.className='btn';preview.href=mockPreviewHref(m);actions.append(preview);
    }else{
-    const locked=node('a','🔒 Unlock '+examPackPrice(region).label+' →');locked.className='btn mint-unlock';locked.href='#pro-panel';actions.append(locked);
+    const locked=node('a',waitlist()?'Join Early Access →':checkout().available?'🔒 Unlock '+examPackPrice(region).label+' →':'🔒 Pro mock');
+    locked.className='btn mint-unlock';locked.href=waitlist()?'#exam-access':'#pro-panel';
+    if(waitlist())locked.onclick=openAccess;
+    actions.append(locked);
    }
    row.append(info,meta,actions);return row;
   }));

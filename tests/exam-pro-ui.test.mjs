@@ -106,3 +106,13 @@ test('unknown purchase status blocks checkout and result offers remain regional 
  renderExamResultOffers(result,'US');assert.equal(result.children[2].children.length,2);assert.equal(result.children[2].children[0].textContent,'Get TypingMint Certificate — $4.99 →');
  assert.equal(result.children[2].children[1].href,'/for-business/');
 });
+
+test('disabled checkout offers previews and working early access without a dead sign-in link',async t=>{
+ const {el}=fixture(t,{config:{mode:'test',examPack:false,examService:false,examLeads:true}});
+ await initAccount(true);await exam();
+ for(const id of ['growth-login','pro-recover','pro-payment-support','exam-history-note','pro-order'])assert.equal(el(id).hidden,true,id);
+ assert.doesNotMatch(el('monetize-status').textContent,/TEST MODE|region/);
+ assert.equal(el('exam-pro-unlock-link').textContent,'Join Early Access →');
+ const locked=actions(el('pro-mocks').children).find(x=>x.href==='#exam-access');
+ locked.onclick({preventDefault(){}});assert.equal(el('exam-access').open,true);
+});

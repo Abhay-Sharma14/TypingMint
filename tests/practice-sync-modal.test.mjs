@@ -163,3 +163,11 @@ for(const configError of [false,true])test('guest practice stays available when 
  assert.equal(ui.element('local-primary-action').textContent,'Start 1-Min Test →');
  assert.equal(ui.renders(),0);
 });
+
+test('checkout with disabled login has a free preview fallback',async t=>{
+ const ui=setup(t,{search:'?purpose=checkout',enabled:false});
+ await initAccountPage();
+ assert.equal(ui.cloud.hidden,false);
+ assert.match(ui.element('account-sync-status').textContent,/free previews/);
+ assert.equal(ui.element('practice-summary').hidden,true);
+});

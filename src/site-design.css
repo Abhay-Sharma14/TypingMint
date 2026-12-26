@@ -1811,3 +1811,12 @@ body[data-mode=account] #practice-nav-login{white-space:nowrap;font-size:13px;pa
 #practice-links article :is(h2,p){margin:0}
 #practice-links a{margin-top:auto}
 @media(max-width:900px){body[data-mode=account] #home-streak{display:none}body[data-mode=account] #practice-nav-login{padding:6px 8px}}
+
+body.exam-signin>main{max-width:680px}
+.exam-signin #cloud-sync>.btn{margin:6px 10px 0 0}
+.exam-signin .mint-growth-hero>p{margin-bottom:0}
+.exam-signin #home-streak,.exam-signin .mint-quick-practice{display:none}
+body[data-mode=exam-pro]>main{flex:0 0 auto;height:auto;min-height:0}
+body[data-mode=exam-pro]>footer{margin-top:0}
+body[data-mode=exam-pro] .mint-region-switch>span[aria-hidden]{display:none}
+body[data-mode=exam-pro] .mint-region-switch button{padding:5px 10px;border-radius:20px;background:var(--mint-emerald);color:var(--mint-ink);text-decoration:none}

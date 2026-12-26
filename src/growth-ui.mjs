@@ -376,6 +376,11 @@ export async function initAccountPage(callback){
  $('practice-refresh').onclick=()=>display(true);
  $('practice-import').onclick=async()=>{if(!window.confirm('Import results and lesson completions from this browser? Only do this if these records belong to you.'))return;try{await importLocalProgress();await display(true);}catch(e){show($('progress-status'),e.message)}};
  for(const id of ['practice-logout','practice-delete'])$(id).onclick=async()=>{const del=id==='practice-delete';if(del&&!window.confirm('Permanently delete your free practice account and cloud records? Exam Pro access and mock history are linked to this account and may be lost. Local results and certificates are not affected.'))return;try{await signOut(del);location.reload();}catch(e){show($('progress-status'),e.message)}};
+ function checkoutFallback(){
+  const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Retry sign-in';retry.onclick=()=>location.reload();
+  const back=document.createElement('a');back.className='btn primary';back.href='/exam-pro/#mock-profiles';back.textContent='View free previews →';
+  cloud.append(retry);cloud.append(back);
+ }
  try{
   if(activeAccount()&&!token){if(purpose)location.replace(destination);else await display();return;}
   if(!purpose&&!token){
@@ -383,11 +388,12 @@ export async function initAccountPage(callback){
    await connectPracticeSignIn({triggers:[$('practice-nav-login'),$('practice-sign-in'),cloudLink].filter(Boolean)});
    return;
   }
-  const config=await accountAPI('config');
+  const config=await accountAPI('config',{}, {signal:AbortSignal.timeout(5000)});
   if(!config.enabled){
 
    if(purpose||token){
-    cloud.hidden=false;show(status,'Sign-in is currently unavailable. Please retry later.');$('practice-checking').hidden=true;
+    cloud.hidden=false;show(status,purpose==='checkout'?'Email sign-in is unavailable. You can still take the four free previews.':'Sign-in is currently unavailable. Please retry later.');$('practice-checking').hidden=true;
+    if(purpose==='checkout')checkoutFallback();
    }else if(activeAccount())await display();
    return;
   }
@@ -408,7 +414,7 @@ export async function initAccountPage(callback){
 
  }catch(e){
   $('practice-checking').hidden=true;
-  if(purpose||token){cloud.hidden=false;show(status,'Cloud sign-in could not load. Please retry later.');}
+  if(purpose||token){cloud.hidden=false;show(status,'Cloud sign-in could not load. Please retry later.');if(purpose==='checkout')checkoutFallback();}
   else if(!cloud.hidden)show(status,'Cloud sign-in could not load. Local practice is still available.');
  }
 }
