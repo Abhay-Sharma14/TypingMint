@@ -29,8 +29,11 @@ if(mode==='account'&&new URLSearchParams(location.search).get('purpose')==='chec
  const back=document.createElement('a');
  back.className='business-back';back.href='/exam-pro/';back.textContent='← Back to Exam Pro';hero.prepend(back);
 }
+const dedicatedBusiness=mode==='business-auth';
 const businessLogin=mode==='account'&&new URLSearchParams(location.search).get('purpose')==='business';
-const callback=businessLogin&&businessCallback(location);
+const callback=(dedicatedBusiness||businessLogin)&&businessCallback(location);
+if(dedicatedBusiness&&callback)history.replaceState(null,'','/auth/business/');
+if(businessLogin&&!callback)location.replace('/auth/business/');
 if(businessLogin){
  $('practice-account-nav')?.removeAttribute('aria-current');
  document.querySelector('#site-navlinks a[href="/for-business/"]')?.setAttribute('aria-current','page');
@@ -47,7 +50,11 @@ if(businessLogin){
 }
 if(candidatePage)void import('./monetize-ui.mjs').then(({initMonetize})=>initMonetize(mode));
 const {initAccount,loadAccountLessons}=await import('./account-client.mjs');
-if(!callback&&!candidatePage)await initAccount(['account','exam-pro','business-portal','business-landing','progress'].includes(mode));
+if(!callback&&!candidatePage)await initAccount(['business-auth','account','exam-pro','business-portal','business-landing','progress'].includes(mode));
+if(dedicatedBusiness){
+ const {initBusinessAuth}=await import('./growth-ui.mjs');
+ await initBusinessAuth(callback);
+}
 if(mode==='lessons')await loadAccountLessons();
 function theme(t){document.body.dataset.theme=t;$('theme').querySelector('.theme-sun').toggleAttribute('hidden',t!=='dark');$('theme').querySelector('.theme-moon').toggleAttribute('hidden',t==='dark');$('theme').title=t==='dark'?'Switch to light theme':'Switch to dark theme';$('theme').setAttribute('aria-pressed',String(t==='dark'));$('theme').setAttribute('aria-label',t==='dark'?'Switch to light theme':'Switch to dark theme');}
 const navToggle=$('nav-toggle'),navLinks=$('site-navlinks');if(navToggle&&navLinks){const nav=navToggle.closest('nav');nav.dataset.menuReady='true';navToggle.hidden=false;const close=()=>{nav.dataset.menuOpen='false';navToggle.setAttribute('aria-expanded','false');navToggle.setAttribute('aria-label','Open navigation');};close();navToggle.onclick=()=>{const open=nav.dataset.menuOpen!=='true';nav.dataset.menuOpen=String(open);navToggle.setAttribute('aria-expanded',String(open));navToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');};navLinks.addEventListener('click',e=>{if(e.target.closest('a'))close()});nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.dataset.menuOpen==='true'){close();navToggle.focus()}})}
@@ -119,7 +126,7 @@ if(mode==='calculator'){
 if(mode==='history'){const {initHistoryPage}=await import('./growth-ui.mjs');initHistoryPage();}
 
 
-if(!['paid-certificate','certificate-verify','account','challenge','exam-pro','business-portal','candidate-assessment'].includes(mode))initAnalytics();
+if(!['paid-certificate','certificate-verify','account','business-auth','challenge','exam-pro','business-portal','candidate-assessment'].includes(mode))initAnalytics();
 await initGlobal(mode);
 const {initLegal}=await import('./legal-ui.mjs');initLegal();
 if(document.getElementById('home-streak')){const badge=document.getElementById('home-streak');if(badge){let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),key=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(key()))d.setDate(d.getDate()-1);let n=0;while(days.includes(key())&&n<366){n++;d.setDate(d.getDate()-1)}badge.textContent='🔥 '+n+' Day Streak';}}
@@ -129,7 +136,7 @@ if(['exam','daily','legacy','quest'].includes(mode)){const {initAdvanced}=await 
 if(['language-studio','virtual-keyboard','font-converter'].includes(mode)){const {initStudio}=await import('./studio-ui.mjs');initStudio(mode);}
 if(['paid-certificate','certificate-verify'].includes(mode)){const {initCertificate}=await import('./certificate-ui.mjs');await initCertificate(mode);}
 
-if((mode==='account'&&!callback)||mode==='challenge'){const {initAccountPage,initChallenge}=await import('./growth-ui.mjs');if(mode==='account')await initAccountPage();else initChallenge();}
+if((mode==='account'&&!callback&&!businessLogin)||mode==='challenge'){const {initAccountPage,initChallenge}=await import('./growth-ui.mjs');if(mode==='account')await initAccountPage();else initChallenge();}
 
 if(document.querySelector('[data-early-access]')){const {initEarlyAccess}=await import('./early-access.mjs');initEarlyAccess();}
 

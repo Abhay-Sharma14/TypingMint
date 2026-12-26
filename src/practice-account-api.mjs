@@ -24,7 +24,15 @@ export function validPracticeCaptchaResult(result,env,hostname,action='practice_
 export async function verifyTurnstile(request,env,token,action){if(typeof token!=='string'||!token||token.length>2048)return false;const body=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token});const ip=request.headers.get('CF-Connecting-IP');if(ip)body.set('remoteip',ip);const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body,signal:AbortSignal.timeout(10000)});if(!res.ok)return false;const j=await res.json();return validPracticeCaptchaResult(j,env,new URL(request.url).hostname,action);}
 export async function practiceAccountAPI(request,env){
  const url=new URL(request.url),path=url.pathname.slice('/api/account/'.length),ready=practiceAccountsReady(env);
- if(path==='config'&&request.method==='GET')return json({enabled:ready,siteKey:ready?env.TURNSTILE_SITE_KEY:null});
+ if(path==='config'&&request.method==='GET'){
+  const config={enabled:ready,siteKey:ready?env.TURNSTILE_SITE_KEY:null,businessEnabled:ready&&env.BUSINESS_PILOT_ENABLED==='true'};
+  if(['localhost','127.0.0.1','[::1]'].includes(url.hostname)){
+   config.businessMissing=['PRACTICE_ACCOUNTS_ENABLED','BUSINESS_PILOT_ENABLED'].filter(k=>env[k]!=='true');
+   for(const name of ['CERT_DB','RESEND_API_KEY','TURNSTILE_SITE_KEY','TURNSTILE_SECRET'])if(!env[name])config.businessMissing.push(name);
+   if(!env.PRACTICE_FROM_EMAIL&&!env.CERT_FROM_EMAIL)config.businessMissing.push('PRACTICE_FROM_EMAIL or CERT_FROM_EMAIL');
+  }
+  return json(config);
+ }
  if(request.method!=='POST')return error('Method not allowed.',405);
  if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return error('Invalid request.',403);
  if(!ready)return error('Practice accounts are not configured yet. Guest practice remains free.',503);
@@ -104,13 +112,13 @@ export function practiceSignInEmail(origin,token,purpose){
  const title=business?'Open your business dashboard':checkout?'Continue to Exam Pro':'Sync your typing progress';
  const action=business?'Sign in to Business Pilot':checkout?'Sign in to Exam Pro':'Sign in to My Practice';
  const description=business?'Confirm your sign-in to create batches, invite candidates and review results.':checkout?'Confirm your sign-in to access your mock tests and score history.':'Confirm your sign-in to save your results and continue lessons across devices.';
- const url=new URL('/account/',origin);
- if(business||checkout)url.searchParams.set('purpose',purpose);
+ const url=new URL(business?'/auth/business/':'/account/',origin);
+ if(checkout)url.searchParams.set('purpose',purpose);
  url.hash='login='+token;
  const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
  const note=local?'Local test link. Open it on the computer running TypingMint.':'';
  const safety='Keep this link private. If you didn’t request it, you can ignore this email.';
- const text=[subject,description,'Open this one-time link within 15 minutes, then select Sign in.',url.href,note,safety].filter(Boolean).join('\n\n');
+ const text=[subject,description,business?'Open this link within 15 minutes to sign in automatically.':'Open this one-time link within 15 minutes, then select Sign in.',url.href,note,safety].filter(Boolean).join('\n\n');
  const html=`<!doctype html><html lang="en"><body style="margin:0;background:#f4f7fa;font-family:Arial,Helvetica,sans-serif;color:#142b29">
  <div style="display:none;max-height:0;overflow:hidden">Your one-time sign-in link expires in 15 minutes. ${note}</div>
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f4f7fa"><tr><td align="center" style="padding:28px 12px">
@@ -122,7 +130,7 @@ export function practiceSignInEmail(origin,token,purpose){
  <p style="margin:0;color:#354c54;font-size:16px;line-height:24px">${description}</p></td></tr>
  <tr><td style="padding:26px">
  <a href="${url.href}" style="display:inline-block;background:#047857;color:#fff;border:14px solid #047857;border-radius:10px;font-size:16px;font-weight:bold;text-decoration:none">&nbsp; ${action} &rarr; &nbsp;</a>
- <p style="font-size:15px;line-height:23px;margin:18px 0 8px">On the next page, select <strong>Sign in</strong> to finish.</p>
+ <p style="font-size:15px;line-height:23px;margin:18px 0 8px">${business?'Your business dashboard opens automatically after verification.':'On the next page, select <strong>Sign in</strong> to finish.'}</p>
  <p style="margin:0;color:#52636b;font-size:14px;line-height:22px">Single use &nbsp;·&nbsp; Expires in <strong>15 minutes</strong></p>
  ${local?'<p style="color:#854d0e;font-size:14px;line-height:21px">'+note+'</p>':''}
  </td></tr><tr><td style="border-top:1px solid #e6ebef;padding:20px 26px;font-size:13px;line-height:20px;color:#52636b">${safety}</td></tr>

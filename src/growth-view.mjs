@@ -1,13 +1,14 @@
-export const practiceSyncDialog=`<dialog id="practice-sync-dialog" class="biz-dialog" aria-labelledby="practice-sync-title" aria-describedby="practice-sync-subtitle">
- <div class="biz-dialog-head"><div><span class="mint-tag">CROSS-DEVICE SYNC</span><h2 id="practice-sync-title">Sync Your Progress</h2></div><button class="btn" type="button" id="practice-sync-close" aria-label="Close">×</button></div>
- <div id="practice-login" hidden>
+const emailForm=` <div id="practice-login" hidden>
  <p class="hint" id="practice-sync-subtitle">Sign in with a one-time email link to back up your WPM, streaks, and lessons across desktop and mobile. No password needed.</p>
  <form class="biz-form" method="dialog" id="practice-login-form">
  <label for="practice-email">Email address<input id="practice-email" class="field" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" autofocus></label>
  <div id="practice-captcha"></div><button class="btn primary" id="practice-send" type="submit" disabled>Send Sign-In Link →</button>
  <p id="practice-login-status" role="status"></p><button type="button" class="btn" id="practice-retry" hidden>Retry sign-in</button>
  </form><p class="practice-sync-privacy"><a href="/privacy/">Privacy notice</a></p></div>
-</dialog>`;
+`;
+export const practiceSyncDialog=`<dialog id="practice-sync-dialog" class="biz-dialog" aria-labelledby="practice-sync-title" aria-describedby="practice-sync-subtitle">
+ <div class="biz-dialog-head"><div><span class="mint-tag">CROSS-DEVICE SYNC</span><h2 id="practice-sync-title">Sync Your Progress</h2></div><button class="btn" type="button" id="practice-sync-close" aria-label="Close">×</button></div>
+${emailForm}</dialog>`;
 export const accountPage=`<div class="mint-growth-page"><section class="mint-growth-hero"><h1>My Practice</h1><p>Keep building your typing skills. See your progress, pick up a lesson and keep your streak going.</p><p id="practice-baseline" class="practice-baseline" hidden>Start with a 1-min test to set your baseline WPM.</p><div class="practice-identity">
 <span id="practice-checking" role="status">Checking account…</span>
 <span class="mint-status mint-status-live" id="local-mode-status" hidden>💾 Local Mode Active — Progress saved on this browser (No sign-up needed)</span>
@@ -83,3 +84,13 @@ export const historyPage=`<div class="mint-growth-page history-page">
  ['Touch Typing Lessons','typing-lessons','Build muscle memory step by step.']
  ].map(([name,slug,description])=>`<a class="history-tool-card" href="/${slug}/"><div><h3>${name}</h3><p>${description}</p></div><span aria-hidden="true">→</span></a>`).join('')}</div></section></div>
  ${clearLocalDialog('clear-history-dialog','Clear typing history?','This removes typing results saved in this browser. Your cloud account records, lessons and certificates are unaffected. This cannot be undone.','Clear history')}`;
+
+export const businessAuthPage=`<div class="mint-growth-page" style="max-width:600px;margin:24px auto">
+<section class="panel mint-bento mint-rainbow" id="cloud-sync">
+<a class="business-back" href="/for-business/">← TypingMint for Business</a>
+<h1>Institute Login</h1><h2>Sign in to Business Portal</h2>
+<p id="account-sync-status" role="status">Checking sign-in…</p>
+${emailForm.replace('method="dialog"','method="post"').replace(/<p class="hint"[^>]*>.*?<\/p>/,'<p class="hint">Use your institute email to receive a one-time link for managing batches, invitations and results.</p>')}
+<div id="practice-redeem" hidden><p>Confirm your email link.</p><button id="practice-confirm" class="btn primary">Sign in</button></div>
+<div id="business-retry" hidden><a class="btn primary" href="/auth/business/">Retry sign-in</a> <a class="btn" href="/for-business/">Back to Business</a></div>
+</section></div>`;

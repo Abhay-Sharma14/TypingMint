@@ -43,7 +43,7 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
  <p><strong>Built for Coaching Institutes &amp; Training Centers.</strong> Run multilingual typing assessments, manage student batches and track progress. Hiring teams can screen candidates, too.</p>
  <div class="mint-actions business-start-actions">
   <a class="btn primary" href="/dashboard/business/">${pilotCTA}</a>
-  <a class="business-login-link" href="/account/?purpose=business#cloud-sync">Institute Login →</a>
+  <a class="business-login-link" href="/auth/business/">Institute Login →</a>
  </div>
  <p class="business-setup-note">Setup in 2 minutes · Works on mobile &amp; desktop · Zero student sign-up</p>
  <div class="mint-actions business-sales-actions">

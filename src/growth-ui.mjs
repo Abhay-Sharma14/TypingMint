@@ -60,7 +60,7 @@ function verifyBusinessLink(token,card,status,confirm,manual){
  card.querySelector('h2').hidden=true;
  confirm.querySelector('p').hidden=true;
  const fresh=document.createElement('a');
- fresh.href='/account/?purpose=business#cloud-sync';
+ fresh.href='/auth/business/';
  fresh.textContent='Request a new sign-in link';
  fresh.hidden=true;
  card.append(fresh);
@@ -160,6 +160,24 @@ export async function connectPracticeSignIn({config=null,purpose=null,cloud=null
    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)modal.close();
   });
   if(location.hash==='#cloud-sync'||location.hash==='#practice-sync-dialog')await open();
+}
+
+export async function initBusinessAuth(callback){
+ const cloud=$('cloud-sync'),status=$('account-sync-status');
+ if(callback)return verifyBusinessLink(callback.token,cloud,status,$('practice-redeem'),callback.manual);
+ try{
+  const config=await accountAPI('config',{}, {signal:AbortSignal.timeout(5000)});
+  if(!config.businessEnabled){
+   show(status,config.businessMissing?.length?'Local setup required. Check '+config.businessMissing.join(', ')+'. Restart Wrangler after updating configuration.':'Institute sign-in is temporarily offline. Please retry later.');
+   $('business-retry').hidden=false;return;
+  }
+  if(activeAccount()){location.replace('/dashboard/business/');return}
+  show(status,'');$('practice-login').hidden=false;
+  await connectPracticeSignIn({config,purpose:'business',cloud,status});
+ }catch{
+  show(status,'Could not reach the sign-in service. Check your connection and retry.');
+  $('business-retry').hidden=false;
+ }
 }
 
 export async function initProgressSync(){

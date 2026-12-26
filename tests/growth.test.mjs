@@ -15,7 +15,7 @@ test('account and challenge pages are noindex with no sitemap entries; feature m
 const origin='https://typingmint.com';
 function req(path,body={},token='',sameOrigin=true){return new Request(origin+'/api/account/'+path,{method:'POST',headers:{Origin:sameOrigin?origin:'https://other.example','Content-Type':'application/json',...(token?{Cookie:'__Host-typingmint-practice='+token}:{})},body:JSON.stringify(body)});}
 const api=(request,env)=>practiceAccountAPI(request,env);
-test('account API disabled independently from certificates; rejects cross-origin POST',async()=>{assert.equal((await api(req('session'),{})).status,503);assert.equal((await api(req('session',{},'',false),{})).status,403);const c=await api(new Request(origin+'/api/account/config'),{});assert.deepEqual(await c.json(),{enabled:false,siteKey:null});assert.match(c.headers.get('cache-control'),/no-store/);});
+test('account API disabled independently from certificates; rejects cross-origin POST',async()=>{assert.equal((await api(req('session'),{})).status,503);assert.equal((await api(req('session',{},'',false),{})).status,403);const c=await api(new Request(origin+'/api/account/config'),{});assert.deepEqual(await c.json(),{enabled:false,siteKey:null,businessEnabled:false});assert.match(c.headers.get('cache-control'),/no-store/);});
 let sqlite;try{sqlite=await import('node:sqlite');}catch{}
 test('D1-compatible migration, magic link single use, private cross-account progress, dedup and deletion',{skip:!sqlite},async()=>{
  const db=new sqlite.DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0004_practice_accounts.sql'));
@@ -51,7 +51,7 @@ test('sign-in email has one private CTA, matching text fallback and scoped desti
  const token='c'.repeat(64);
  for(const [purpose,label,query] of [['business','Business Pilot','?purpose=business'],['checkout','Exam Pro','?purpose=checkout'],[null,'My Practice',''],['<img>','My Practice','']]){
   const {subject,text,html}=practiceSignInEmail(origin,token,purpose);
-  const link=origin+'/account/'+query+'#login='+token;
+  const link=origin+(purpose==='business'?'/auth/business/':'/account/'+query)+'#login='+token;
   assert.equal(subject,'Sign in to TypingMint '+label);
   assert.ok(text.includes(link)&&html.includes('href="'+link+'"'));
   assert.equal(html.split(token).length,2);
@@ -61,7 +61,7 @@ test('sign-in email has one private CTA, matching text fallback and scoped desti
  }
  const local=practiceSignInEmail('http://localhost:8787',token,'business');
  assert.match(local.html,/Local test link/);
- assert.ok(local.text.includes('http://localhost:8787/account/?purpose=business#login='+token));
+ assert.ok(local.text.includes('http://localhost:8787/auth/business/#login='+token));
 });
 
 test('purchase summary uses verified practice account identity, isolates environments and handles unavailable tables',{skip:!sqlite},async()=>{

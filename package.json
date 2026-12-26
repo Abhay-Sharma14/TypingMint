@@ -9,7 +9,8 @@
     "dev": "npm run build && node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "test:browser": "npm run build && node scripts/browser-smoke.mjs",
-    "dev:worker": "npm run build && wrangler dev"
+    "dev:worker": "npm run build && wrangler dev",
+    "dev:business": "npm run build && wrangler d1 migrations apply CERT_DB --local && wrangler dev --local --var PRACTICE_ACCOUNTS_ENABLED:true --var BUSINESS_PILOT_ENABLED:true --var CERTIFICATE_MODE:test --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var TURNSTILE_SECRET:1x0000000000000000000000000000000AA"
   },
   "engines": {
     "node": ">=20"

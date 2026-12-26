@@ -81,3 +81,25 @@ test('Only Business callbacks accept fragment and query credentials',()=>{
  assert.equal(businessCallback(new URL(base+'#cloud-sync')),null);
  assert.equal(businessCallback(new URL(base.replace('business','checkout')+'#login='+token)),null);
 });
+
+test('Institute Login is a private dedicated page and accepts magic-link callbacks',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const page=readFileSync('dist/auth/business/index.html','utf8');
+ assert.match(page,/aria-current="page" href="\/for-business\//);
+ assert.match(page,/noindex/);
+ assert.match(page,/id="practice-email"/);
+ assert.doesNotMatch(page,/Quick Start Practice|Cloud account|Local Practice Dashboard|Sync Your Progress/);
+ assert.deepEqual(businessCallback(new URL('https://typingmint.com/auth/business/#login='+token)),{token,manual:false});
+});
+test('business config checks both flags and exposes only setting names locally',async()=>{
+ const {practiceAccountAPI}=await import('../src/practice-account-api.mjs');
+ const env={PRACTICE_ACCOUNTS_ENABLED:'true',CERT_DB:{},RESEND_API_KEY:'private-value',PRACTICE_FROM_EMAIL:'private-address',TURNSTILE_SITE_KEY:'site',TURNSTILE_SECRET:'secret'};
+ const config=async origin=>(await practiceAccountAPI(new Request(origin+'/api/account/config'),env)).json();
+ const local=await config('http://localhost:8787');
+ assert.equal(local.enabled,true);assert.equal(local.businessEnabled,false);
+ assert.deepEqual(local.businessMissing,['BUSINESS_PILOT_ENABLED']);
+ assert.doesNotMatch(JSON.stringify(local),/private-value|private-address|secret/);
+ assert.equal((await config('https://typingmint.com')).businessMissing,undefined);
+ env.BUSINESS_PILOT_ENABLED='true';
+ assert.equal((await config('http://localhost:8787')).businessEnabled,true);
+});

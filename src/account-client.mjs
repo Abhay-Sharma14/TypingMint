@@ -23,9 +23,9 @@ export async function initAccount(force=false){
  if(!force&&!get(localStorage,marker))return null;
  try{const data=await accountAPI('session',{}, {signal:AbortSignal.timeout(2500)});scope(data.account);if(account)void flushProgress();return account;}catch{return null;}
 }
-export function businessCallback({search,hash}){
+export function businessCallback({search,hash,pathname}){
  const params=new URLSearchParams(search);
- if(params.get('purpose')!=='business')return null;
+ if(!['/auth/business','/auth/business/'].includes(pathname)&&params.get('purpose')!=='business')return null;
  const token=hash.startsWith('#login=')?hash.slice(7):params.get('token_hash')??params.get('code');
  return token===null?null:{token,manual:params.get('manual')==='1'};
 }

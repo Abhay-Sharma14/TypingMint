@@ -163,7 +163,7 @@ test('landing CTAs, audience, plan comparison and dashboard preview describe act
  const pro=html.match(/<article class="mint-bento mint-purple business-plan-card" id="biz-upgrade">[\s\S]*?<\/article>/)[0];
  const sharedModal=html.match(/<dialog id="business-access"[\s\S]*?<\/dialog>/)[0];
  assert.match(hero,/href="\/dashboard\/business\/">Start Free Pilot \(No Card Required\) →/);
- assert.match(hero,/href="\/account\/\?purpose=business#cloud-sync">Institute Login →/);
+ assert.match(hero,/href="\/auth\/business\/">Institute Login →/);
  assert.match(hero,/Setup in 2 minutes · Works on mobile &amp; desktop · Zero student sign-up/);
  assert.match(hero,/Built for Coaching Institutes &amp; Training Centers/);
  assert.match(hero,/Contact Sales \/ Demo<\/button>\s*<a[^>]*id="business-sales-whatsapp"[^>]*hidden>Chat on WhatsApp →/);
