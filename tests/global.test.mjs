@@ -43,6 +43,11 @@ test('country default is detected without blocking, cached for navigation, and n
  assert.equal(el('site-country').dataset.country,'US');
  assert.equal(requests,1);
  assert.deepEqual(events,initial==='IN'?['IN','IN','US']:['US','IN','IN','US']);
+ location.search='?country=IN&profile=cgl&lang=en&preview=mock-01';
+ await initGlobal('exam');
+ assert.equal(el('site-country').dataset.country,'IN');
+ assert.equal(local.getItem('typingmint.region.v1'),'US');
+ assert.equal(requests,1);
 });
 
 
