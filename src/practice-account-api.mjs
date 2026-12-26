@@ -12,7 +12,7 @@ const json=(data,status=200,c)=>Response.json(data,{status,headers:{'Cache-Contr
 const error=(message,status=400)=>json({error:message},status);
 export const practiceAccountsReady=env=>env.PRACTICE_ACCOUNTS_ENABLED==='true'&&!!(env.CERT_DB&&env.RESEND_API_KEY&&(env.PRACTICE_FROM_EMAIL||env.CERT_FROM_EMAIL)&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET);
 export async function practiceSession(request,env){const token=cookieToken(request);if(!tokenOK(token))return null;return first(env,'SELECT a.id,a.email FROM practice_sessions s JOIN practice_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?',await digest(token),Date.now());}
-async function limit(env,key,max,window){const now=Date.now(),bucket=await digest('practice|'+key+'|'+Math.floor(now/window));const row=await first(env,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,(Math.floor(now/window)+1)*window);return row.count<=max;}
+async function limit(env,key,max,window,now=Date.now()){const bucket=await digest('practice|'+key+'|'+Math.floor(now/window));const row=await first(env,'INSERT INTO practice_login_limits(bucket,count,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count',bucket,(Math.floor(now/window)+1)*window);return row.count<=max;}
 async function boundedBody(request){let size=0,out='';const reader=request.body?.getReader();if(!reader)throw Error('body');const decoder=new TextDecoder('utf-8',{fatal:true});try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32000){await reader.cancel();throw Error('size');}out+=decoder.decode(value,{stream:true});}return JSON.parse(out+decoder.decode());}finally{reader.releaseLock();}}
 export function validPracticeCaptchaResult(result,env,hostname,action='practice_login'){
  const dummySite='1x00000000000000000000AA',dummySecret='1x0000000000000000000000000000000AA';
@@ -46,7 +46,13 @@ export async function practiceAccountAPI(request,env){
    if(!validEmail(email))return error('Enter a valid email address.');
    if(!await verifyTurnstile(request,env,input.turnstileToken,'practice_login'))return error('Complete the security check.',403);
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-   if(!await limit(env,'ip:'+ip,10,3600000)||!await limit(env,'email:'+email,3,3600000)||!await limit(env,'all',80,86400000))return error('Too many requests. Try again later.',429);
+   for(const [key,max,window] of [['ip:'+ip,10,3600000],['email:'+email,3,3600000],['all',80,86400000]]){
+    if(await limit(env,key,max,window,now))continue;
+    const retryAt=(Math.floor(now/window)+1)*window;
+    const response=error('Sign-in request limit reached. Check your inbox for an unused link.',429);
+    response.headers.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+    return response;
+   }
    await env.CERT_DB.batch([q(env,'DELETE FROM practice_login_links WHERE expires_at<?',now),q(env,'DELETE FROM practice_sessions WHERE expires_at<?',now),q(env,'DELETE FROM practice_login_limits WHERE expires_at<?',now)]);
    const token=randomHex(32),hash=await digest(token);
    await run(env,'INSERT INTO practice_login_links(token_hash,email,expires_at) VALUES(?,?,?)',hash,email,now+15*60000);

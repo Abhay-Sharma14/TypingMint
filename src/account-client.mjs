@@ -7,6 +7,13 @@ const put=(store,key,value)=>{try{if(value===null)store.removeItem(key);else sto
 export async function accountAPI(path,data={},options={}){
  const response=await fetch('/api/account/'+path,{method:path==='config'?'GET':'POST',credentials:'same-origin',cache:'no-store',...(path==='config'?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),...options});
  let result;try{result=await response.json()}catch{throw Error('Practice accounts are unavailable. Guest practice is still free.')}
+ if(path==='request'&&response.status===429){
+  const seconds=Number(response.headers.get('Retry-After'));
+  if(seconds>0&&seconds<=86400){
+   const when=new Date(Date.now()+seconds*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+   throw Error(result.error+' Request another link after '+when+'.');
+  }
+ }
  if(!response.ok)throw Error(result.error||'Account request failed.');return result;
 }
 function nav(){for(const id of ['practice-account-nav','practice-account-mobile']){const link=document.getElementById(id);if(link)link.textContent='My Practice';}}

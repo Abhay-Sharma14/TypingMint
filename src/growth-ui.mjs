@@ -101,7 +101,8 @@ export async function connectPracticeSignIn({config=null,purpose=null,cloud=null
  const modal=$('practice-sync-dialog');
  const btn=$('practice-send'),loginStatus=status;
  let captchaToken='',widget=null,mounting=null,busy=false,resetPending=false;
-  const update=()=>{btn.disabled=busy||!captchaToken;};
+  let cooldown=false;
+  const update=()=>{btn.disabled=busy||cooldown||!captchaToken;};
   const visible=()=>purpose?!cloud.hidden:modal.open;
   const resetCaptcha=()=>{captchaToken='';update();globalThis.turnstile?.reset(widget);};
   async function ensureCaptcha(){
@@ -128,11 +129,13 @@ export async function connectPracticeSignIn({config=null,purpose=null,cloud=null
   }
   $('practice-login-form').onsubmit=async e=>{
    e.preventDefault();
-   if(busy||!captchaToken)return;
+   if(busy||cooldown||!captchaToken)return;
    busy=true;update();show(loginStatus,'Sending sign-in link…');
    try{
     await accountAPI('request',{email:$('practice-email').value,turnstileToken:captchaToken,purpose});
-    show(loginStatus,'Check your inbox for a one-time sign-in link.');
+    cooldown=true;
+    setTimeout(()=>{cooldown=false;update();},60000)?.unref?.();
+    show(loginStatus,'Check your inbox. Your one-time link expires in 15 minutes. You can request another in 60 seconds.');
    }catch(e){show(loginStatus,e.message);}
    finally{
     busy=false;captchaToken='';update();

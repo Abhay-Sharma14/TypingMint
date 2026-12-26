@@ -98,3 +98,20 @@ test('purchase summary uses verified practice account identity, isolates environ
   assert.deepEqual(await (await purchase()).json(),{examPack:null,certificate:null,mode:null});
  }finally{db.close();}
 });
+
+test('sign-in throttle reports retry delay without sending another email',async t=>{
+ const original=globalThis.fetch;
+ t.after(()=>{globalThis.fetch=original;});
+ const calls=[];
+ globalThis.fetch=async url=>{calls.push(url);return Response.json({success:true,hostname:'typingmint.com',action:'practice_login'});};
+ for(const blocked of [1,2,3]){
+  let count=0;
+  const env={PRACTICE_ACCOUNTS_ENABLED:'true',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'site',TURNSTILE_SECRET:'secret',CERT_DB:{prepare(){return {bind:()=>({first:async()=>({count:++count===blocked?100:1})})};}}};
+  const res=await api(req('request',{email:'user@example.com',turnstileToken:'test'}),env);
+  assert.equal(res.status,429);
+  const delay=Number(res.headers.get('Retry-After'));
+  assert.ok(delay>0&&delay<=(blocked===3?86400:3600));
+ }
+ assert.equal(calls.length,3);
+ assert.ok(calls.every(url=>url.includes('siteverify')));
+});
