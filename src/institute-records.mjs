@@ -1,4 +1,5 @@
-import {completedResult,reviewLabel,escapeDashboard as e} from './business-dashboard-core.mjs';
+import {artwork} from './institute-design.mjs';
+import {completedResult,reviewLabel} from './business-dashboard-core.mjs';
 export function attempts(data){
  const batches=new Map(data.batches.map(b=>[b.id,b]));
  return data.invites.filter(i=>i.completed_at&&completedResult(i)&&batches.has(i.batch_id)).map(i=>{
@@ -15,14 +16,4 @@ export function studentHistory(rows,selected){
  return {list,comparable,delta:last.wpm-first.wpm,accuracyDelta:last.accuracy-first.accuracy};
 }
 export const verifyPath=id=>'/api/growth/verify/'+id;
-export function printSheet(r,qr){
- const date=ms=>new Date(ms).toISOString().slice(0,10);
- const logo=/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(r.logo||'')?'<img alt="" src="'+e(r.logo)+'">':'';
- return `<article class="tm-sheet">${logo}<strong dir="auto">${e(r.issuer)}</strong>
- <h3>Typing Performance Certificate</h3><small>Presented to</small><h2 dir="auto">${e(r.recipient)}</h2>
- <p>Met the institute’s typing targets · ${e(r.language.toUpperCase())} · ${r.seconds/60} min</p>
- <div><div><strong>${e(r.wpm)}</strong><small>Net WPM</small></div><div><strong>${e(r.accuracy)}%</strong><small>Accuracy</small></div></div>
- <a href="${verifyPath(r.id)}"><img width="96" height="96" src="${qr}" alt="Verify record"></a>
- <small>Scan to verify · ${r.id}</small><p>Tested ${date(r.completed_at)} · Issued ${date(r.issued_at)} UTC</p>
- <small>Powered by TypingMint · Unproctored assessment · Not a government qualification</small></article>`;
-}
+export function printSheet(r,qr,origin='https://typingmint.com'){return artwork(r,qr,origin);}

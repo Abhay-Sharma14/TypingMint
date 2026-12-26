@@ -1,3 +1,4 @@
+import {sheetStyles,downloadSheets} from './institute-design.mjs';
 import {attempts,studentHistory,printSheet,verifyPath} from './institute-records.mjs';
 import {escapeDashboard as e} from './business-dashboard-core.mjs';
 const date=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -5,19 +6,19 @@ const diff=n=>(n>0?'+':'')+Number(n.toFixed(2));
 async function printRecords(w,fetchSheets){
  try{
   const [{default:qr},{sheets}]=await Promise.all([import('./qrcode-vendor.mjs'),fetchSheets()]);
+  const art=sheets.map(r=>{
+   const code=qr(0,'M');code.addData(location.origin+verifyPath(r.id));code.make();
+   return printSheet(r,code.createDataURL(7,28),location.origin);
+  });
+  if(!w)return await downloadSheets(art,'TypingMint-'+(sheets.length===1?sheets[0].id:'certificates'));
   if(w.closed)return;
   const doc=w.document;
   doc.title='Institute certificates';
-  const style=doc.createElement('link');style.rel='stylesheet';style.href=location.origin+'/site-design.css';
-  const loaded=new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>reject(Error('Could not load print styles.'));});
-  doc.head.append(style);doc.body.className='tm-print tm-bulk';
-  doc.body.innerHTML=sheets.map(r=>{
-   const code=qr(0,'M');code.addData(location.origin+verifyPath(r.id));code.make();
-   return printSheet(r,code.createDataURL(5,20));
-  }).join('');
-  await Promise.all([loaded,...[...doc.images].map(img=>img.decode())]);
+  const style=doc.createElement('style');style.textContent=sheetStyles;doc.head.append(style);
+  doc.body.innerHTML='<main id="sheets">'+art.join('')+'</main>';
+  await Promise.all([...doc.querySelectorAll('image')].map(el=>{const img=new Image();img.src=el.href.baseVal;return img.decode();}));
   if(!w.closed)w.print();
- }catch(error){if(!w.closed)w.close();throw error;}
+ }catch(error){if(w&&!w.closed)w.close();throw error;}
 }
 export function showRecords({data,api,open,body,detail,dialog,refresh,upgrade}){
  const rows=attempts(data),pro=data.organization.plan==='pro';
@@ -34,7 +35,7 @@ export function showRecords({data,api,open,body,detail,dialog,refresh,upgrade}){
  <button class="btn" data-op="link">Link attempts</button><button class="btn" data-op="unlink">Unlink</button></div>
  <p>Only passing attempts qualify. QR links show the issuer, masked recipient, language, duration, dates and scores. Share links privately.</p>
  <div class="tm-controls"><button class="btn primary" data-op="issue">${pro?'Issue selected':'Upgrade to issue →'}</button>
- <button class="btn" data-op="print">Print / Save PDF</button></div></section>`);
+ <button class="btn" data-op="pdf">Download PDF</button><button class="btn" data-op="print">Print</button></div></section>`);
  const root=body.querySelector('.tm-records'),[search,ref]=root.querySelectorAll('input'),filter=root.querySelector('select'),table=root.querySelector('tbody'),trend=root.querySelector('.tm-trend');
  let visible=[],busy=false;
  function count(){
@@ -94,8 +95,10 @@ export function showRecords({data,api,open,body,detail,dialog,refresh,upgrade}){
   const request=()=>api('business/records/'+op,payload);
   busy=true;root.inert=true;
   try{
-   if(action==='print'){
+   if(action==='print'||action==='pdf'){
+    op='print';
     if(chosen.some(i=>!i.certificate_id||i.revoked_at))return detail('Select active issued certificates to print.');
+    if(action==='pdf'){await printRecords(null,request);return;}
     const w=window.open('','_blank');if(!w)return detail('Allow pop-ups to print.');
     w.document.body.textContent='Preparing certificates…';
     await printRecords(w,request);return;
@@ -103,7 +106,7 @@ export function showRecords({data,api,open,body,detail,dialog,refresh,upgrade}){
    const result=await request();
    if(action==='issue'&&dialog.open&&root.isConnected){
     for(const r of result.issued)rows.find(i=>i.id===r.invite_id).certificate_id=r.id;
-    draw();detail('Issued '+result.issued.length+'. Use Print / Save PDF to download the selection.');
+    draw();detail('Issued '+result.issued.length+'. Choose Download PDF or Print.');
    }else if(root.isConnected&&dialog.open){
     if(action==='revoke')row.revoked_at=Date.now();
     else for(const i of chosen)i.student_ref=payload.studentRef||null;

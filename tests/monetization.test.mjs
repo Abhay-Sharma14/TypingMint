@@ -26,7 +26,7 @@ test('regional landing pages link to existing tools, private pages excluded from
 const origin='https://typingmint.com';
 const secret='whsec_'+Buffer.from('exam-test-secret').toString('base64');
 function fixture(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0001_certificates.sql')+read('migrations/0002_certificate_accounts.sql')+read('migrations/0003_dodo_checkout.sql')+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql')+read('migrations/0007_pilot_commerce.sql')+read('migrations/0008_business_lead_region.sql')+read('migrations/0009_business_candidate_identity.sql')+read('migrations/0012_institute_records.sql'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+read('migrations/0001_certificates.sql')+read('migrations/0002_certificate_accounts.sql')+read('migrations/0003_dodo_checkout.sql')+read('migrations/0004_practice_accounts.sql')+read('migrations/0005_exam_business.sql')+read('migrations/0006_growth.sql')+read('migrations/0007_pilot_commerce.sql')+read('migrations/0008_business_lead_region.sql')+read('migrations/0009_business_candidate_identity.sql')+read('migrations/0012_institute_records.sql')+read('migrations/0013_certificate_design.sql'));
  const env={PRACTICE_ACCOUNTS_ENABLED:'true',EXAM_PACK_ENABLED:'true',BUSINESS_PILOT_ENABLED:'true',CERTIFICATE_MODE:'test',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test',DODO_EXAM_WEBHOOK_KEY:secret,DODO_EXAM_PRODUCT_IN:'pdt_exam',RESEND_API_KEY:'test',CERT_FROM_EMAIL:'test@example.com',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET:'test',CERT_DB:{prepare(sql){return{bind(...args){const stmt=db.prepare(sql);return{first:async()=>stmt.get(...args),run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
  async function account(seed){const id=seed.repeat(32),session=seed.repeat(64);db.prepare('INSERT INTO practice_accounts VALUES(?,?,?)').run(id,seed+'@example.com',Date.now());db.prepare('INSERT INTO practice_sessions VALUES(?,?,?)').run(await digest(session),id,Date.now()+3600000);return {id,session};}
  const post=(path,data={},a=null,orig=origin)=>monetizationAPI(new Request(origin+'/api/growth/'+path,{method:'POST',headers:{Origin:orig,'Content-Type':'application/json',...(a?{Cookie:'__Host-typingmint-practice='+a.session}:{})},body:JSON.stringify({...data,...(a?{accountId:a.id}:{})})}),env);
@@ -462,7 +462,11 @@ test('institute records: ownership, batch approval, stable IDs, private QR, revo
   assert.equal((await action('link',pair,a,{studentRef:'a-45'})).status,200);
   assert.equal((await (await post('business/dashboard',{},a)).json()).invites.filter(i=>i.student_ref==='A-45').length,2);
   assert.equal((await action('link',pair,a,{studentRef:''})).status,200);
+  const custom={batchId,publicEnabled:false,brandName:'Bright <Academy>',certificateTitle:'Typing Award',signatory:'R. Rao',examLabel:'SSC CHSL'};
+  assert.equal((await post('business/settings',custom,a)).status,403);
   db.exec("UPDATE business_orgs SET plan='pro'");
+  assert.equal((await post('business/settings',custom,a)).status,200);
+  assert.equal((await post('business/settings',{...custom,signatory:'x'.repeat(61)},a)).status,400);
   for(const bad of [[ids[0],ids[0]],[...pair,ids[2]],[...pair,ids[3]],Array(26).fill(ids[0])])assert.ok((await action('issue',bad)).status>=400);
   assert.equal((await action('issue',pair,a,{approved:false})).status,400);
   assert.equal((await action('issue',pair,b)).status,409);
@@ -478,10 +482,13 @@ test('institute records: ownership, batch approval, stable IDs, private QR, revo
   assert.equal((await action('revoke',[records[0].invite_id],b)).status,404);
   db.exec("UPDATE business_batches SET brand_name='Changed'");
   const sheet=(await (await action('print',pair)).json()).sheets[0];
+  assert.equal(sheet.certificate_title,'Typing Award');assert.equal(sheet.signatory,'R. Rao');
+  assert.equal(sheet.exam_label,'SSC CHSL');assert.equal(sheet.batch_title,'English');
   assert.equal(sheet.issuer,'Bright <Academy>');assert.match(sheet.recipient,/Private/);
   const res=await verify(id);assert.equal(res.status,200);
   assert.match(res.headers.get('Cache-Control'),/no-store/);
   const html=await res.text();assert.match(html,/Bright &lt;Academy&gt;/);assert.doesNotMatch(html,/Private|A-45|example.com/);
+  assert.match(await (await verify('TM-LCA-2026-0248')).text(),/No credential was issued/);
   assert.equal((await verify('bad')).status,404);
   assert.equal((await action('revoke',[records[0].invite_id])).status,200);
   assert.equal((await verify(id)).status,410);

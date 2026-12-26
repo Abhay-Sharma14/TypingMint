@@ -226,7 +226,7 @@ export async function monetizationAPI(request,e){
    }
    if(path==='business/dashboard'){
     if(!org)return json({organization:null,batches:[],invites:[]});
-    const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
+    const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset,certificate_title,signatory,exam_label FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
     const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.candidate_identity,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at,i.student_ref,r.id AS certificate_id,r.revoked_at FROM business_invites i LEFT JOIN institute_records r ON r.invite_id=i.id JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
     return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},serverNow:now,batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
@@ -242,7 +242,11 @@ export async function monetizationAPI(request,e){
    if(path==='business/settings'){
     if(!idOK(input.batchId)||typeof input.publicEnabled!=='boolean'||(input.brandName&&!bounded(input.brandName,80)))return err('Invalid batch settings.');
     const logo=input.brandLogo||null;if(logo){if(typeof logo!=='string'||logo.length>80000||!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(logo))return err('Use a small PNG or JPEG logo.');const bytes=atob(logo.split(',')[1]);if(logo.startsWith('data:image/png')?!bytes.startsWith('\x89PNG\r\n\x1a\n'):!bytes.startsWith('\xff\xd8\xff'))return err('Invalid image file.');}
-    const r=await run(e,'UPDATE business_batches SET public_enabled=?,brand_name=?,brand_logo=? WHERE id=? AND org_id=?',+input.publicEnabled,input.brandName?.trim()||null,logo,input.batchId,org.id);
+    const fields=[input.certificateTitle,input.signatory,input.examLabel];
+    if(fields.some(v=>v!==undefined&&v!==''&&!bounded(v,60)))return err('Use up to 60 characters per certificate field.');
+    const custom=fields.some(v=>v!==undefined);
+    if(custom&&org.plan!=='pro')return err('Custom certificate fields require Institute Pro.',403);
+    const r=await run(e,'UPDATE business_batches SET public_enabled=?,brand_name=?,brand_logo=?'+(custom?',certificate_title=?,signatory=?,exam_label=?':'')+' WHERE id=? AND org_id=?',+input.publicEnabled,input.brandName?.trim()||null,logo,...(custom?fields.map(v=>v?.trim()||null):[]),input.batchId,org.id);
     return changed(r)?json({ok:true}):err('Batch not found.',404);
    }
    if(path==='business/invite'){

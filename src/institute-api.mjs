@@ -40,9 +40,9 @@ export async function manageRecords(db,org,action,input,now,json,err){
  }
  // Snapshot display values in a transaction. Retries retain IDs and never undo a revocation.
  await db.batch(ids.map(id=>db.prepare(`INSERT INTO institute_records
-  (id,invite_id,issued_at,issuer,logo,recipient,language,seconds,wpm,accuracy,completed_at)
+  (id,invite_id,issued_at,issuer,logo,recipient,language,seconds,wpm,accuracy,completed_at,batch_title,certificate_title,signatory,exam_label)
   SELECT ?,i.id,?,COALESCE(NULLIF(b.brand_name,''),o.name),b.brand_logo,COALESCE(NULLIF(i.candidate_identity,''),i.label),
-   b.language,b.seconds,json_extract(i.result_json,'$.wpm'),json_extract(i.result_json,'$.accuracy'),i.completed_at
+   b.language,b.seconds,json_extract(i.result_json,'$.wpm'),json_extract(i.result_json,'$.accuracy'),i.completed_at,b.title,b.certificate_title,b.signatory,COALESCE(b.exam_label,NULLIF(b.exam_preset,'general'))
   FROM business_invites i JOIN business_batches b ON b.id=i.batch_id JOIN business_orgs o ON o.id=b.org_id
   WHERE i.id=? AND o.id=? AND o.plan='pro' AND i.completed_at IS NOT NULL
    AND json_extract(i.result_json,'$.wpm')>=b.min_wpm AND json_extract(i.result_json,'$.accuracy')>=b.min_accuracy
@@ -53,9 +53,10 @@ export async function manageRecords(db,org,action,input,now,json,err){
 
 export async function verifyRecord(db,id){
  const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"};
+ if(id==='TM-LCA-2026-0248')return new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Design preview</title><main style="font:18px system-ui;margin:10%"><h1>Sample certificate</h1>TM-LCA-2026-0248 is a design example. No credential was issued.</main>',{headers});
  let r;
  try{
-  if(/^[a-f0-9]{32}$/.test(id))r=await db.prepare('SELECT id,issuer,recipient,issued_at,completed_at,wpm,accuracy,language,seconds,revoked_at FROM institute_records WHERE id=?').bind(id).first();
+  if(/^[a-f0-9]{32}$/.test(id))r=await db.prepare('SELECT id,issuer,recipient,certificate_title,issued_at,completed_at,wpm,accuracy,language,seconds,revoked_at FROM institute_records WHERE id=?').bind(id).first();
  }catch{return new Response('Verification temporarily unavailable. Please retry.',{status:503,headers});}
  const status=!r?404:r.revoked_at?410:200;
  const date=ms=>new Date(ms).toISOString().slice(0,10);
@@ -64,7 +65,7 @@ export async function verifyRecord(db,id){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${title} | TypingMint</title><style>body{font:16px/1.6 system-ui;background:#edf6f2;color:#163730;padding:4vw}main{background:white;margin:6vh auto;max-width:540px;border-radius:22px;padding:5%;border-top:5px solid ${status===200?'#00815a':'#b91c1c'};overflow-wrap:anywhere}h1{line-height:1.2}small{color:#526561}strong{font-size:21px}</style>
  <main><b>TypingMint · Institute verification</b><h1>${title}</h1>
- ${status===200?`<strong>${escape(r.issuer)}</strong><p>Recipient · ${escape(masked)}</p>
+ ${status===200?`<strong>${escape(r.issuer)}</strong><p>${escape(r.certificate_title||'Typing Performance Certificate')}</p><p>Recipient · ${escape(masked)}</p>
  <strong>${r.wpm} WPM · ${r.accuracy}% accuracy</strong><p>${escape(r.language.toUpperCase())} · ${r.seconds/60} min · Passed batch targets</p>
  <p>Tested ${date(r.completed_at)} · Issued ${date(r.issued_at)} (UTC)</p><small>ID · ${r.id}</small>
  <p>This confirms the institute’s recorded score for an unproctored test. Confirm the recipient with the institute. This is not identity verification or a government qualification.</p>`:'<p>Do not rely on this certificate. Contact the issuing institute.</p>'}</main></html>`,{status,headers});
