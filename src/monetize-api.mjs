@@ -30,7 +30,9 @@ const mode=e=>['test','live'].includes(e.CERTIFICATE_MODE)?e.CERTIFICATE_MODE:nu
 async function raw(request,limit=100000){const reader=request.body?.getReader();if(!reader)throw Error('body');let size=0,text='';const decoder=new TextDecoder('utf-8',{fatal:true});try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('size');}text+=decoder.decode(value,{stream:true});}return text+decoder.decode();}finally{reader.releaseLock();}}
 async function body(r){const x=JSON.parse(await raw(r));if(!x||typeof x!=='object'||Array.isArray(x))throw Error('body');return x;}
 const changed=r=>Number(r.meta?.changes??r.changes??0)>0;
-const buyerCountry=(request,e)=>mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country;const buyerProduct=(request,e)=>buyerCountry(request,e)==='IN'?e.DODO_EXAM_PRODUCT_IN:e.DODO_EXAM_PRODUCT_USD;const provider=(request,e)=>buyerCountry(request,e)==='IN'&&razorReady(e)?'razorpay':'dodo';const allowedBuyer=(request,e)=>/^[A-Z]{2}$/.test(buyerCountry(request,e)||'')&&(provider(request,e)==='razorpay'||(dodoPackReady(e)&&/^pdt_[A-Za-z0-9_-]+$/.test(buyerProduct(request,e)||'')));
+const localExam=(request,e)=>mode(e)==='test'&&e.LOCAL_EXAM_SIMULATION==='true'&&['localhost','127.0.0.1','[::1]'].includes(new URL(request.url).hostname);
+const examManual=(request,e)=>localExam(request,e)?{test:true,amount:9900,currency:'INR'}:manualInstructions(e,buyerCountry(request,e));
+const buyerCountry=(request,e)=>localExam(request,e)?'IN':mode(e)==='test'?(request.cf?.country||'IN'):request.cf?.country;const buyerProduct=(request,e)=>buyerCountry(request,e)==='IN'?e.DODO_EXAM_PRODUCT_IN:e.DODO_EXAM_PRODUCT_USD;const provider=(request,e)=>buyerCountry(request,e)==='IN'&&razorReady(e)?'razorpay':'dodo';const allowedBuyer=(request,e)=>/^[A-Z]{2}$/.test(buyerCountry(request,e)||'')&&(provider(request,e)==='razorpay'||(dodoPackReady(e)&&/^pdt_[A-Za-z0-9_-]+$/.test(buyerProduct(request,e)||'')));
 const mockPass=(mock,score)=>{const b=benchmark(mock.profile,mock.language);return (!b.chars||score.correct>=b.chars)&&(!b.wpm||score.wpm>=b.wpm)&&(!b.accuracy||score.accuracy>=b.accuracy)&&(!b.kph||score.correct*3600/mock.seconds>=b.kph);};
 const owner=(e,id)=>first(e,'SELECT * FROM business_orgs WHERE owner_id=?',id);
 // Recover newly generated links without storing bearer tokens in D1.
@@ -70,7 +72,7 @@ async function settle(e,paymentId,payment){
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
  if(path==='config'&&request.method==='GET'){
-  const country=buyerCountry(request,e),quote=examPackPrice(country),ready=packReady(e),automated=ready&&allowedBuyer(request,e),manual=ready&&!automated?manualInstructions(e,country):null;
+  const country=buyerCountry(request,e),quote=examPackPrice(country),ready=packReady(e),automated=ready&&allowedBuyer(request,e),manual=ready&&!automated?examManual(request,e):null;
   return json({examPack:!!(automated||manual),examProvider:automated?provider(request,e):manual?'manual':null,manual:manual?.test?{amount:manual.amount,currency:manual.currency,test:true}:manual,examWhatsapp:ready?examPaymentWhatsapp(e):null,examService:ready,examLeads:!!e.CERT_DB,business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});
  }
  if(request.method!=='POST')return err('Method not allowed.',405);
@@ -161,7 +163,7 @@ export async function monetizationAPI(request,e){
     return json({state:row?.status||'unpaid',provider:row?.pay_provider||null,currency:row?.pay_currency||null,manualPending:row?.status==='ordered'&&row.pay_provider==='manual'&&manualReview?.status!=='rejected',manualRejected:manualReview?.status==='rejected',checkoutUrl:row?.status==='ordered'?checkoutURL(row.checkout_url):null,attempts:attempts.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
    if(path==='exam/manual'){
-    if(!manualInstructions(e,buyerCountry(request,e))||allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true||!validReference(input.reference))return err('Valid manual payment reference and terms required.');
+    if(!examManual(request,e)||allowedBuyer(request,e)||input.terms!==true||input.purchaseAuthorized!==true||!validReference(input.reference))return err('Valid manual payment reference and terms required.');
     if(row)return err('An order already exists. Refresh status before paying again.',409);
     const id=randomHex(16);
     await e.CERT_DB.batch([q(e,"INSERT INTO exam_pack_orders(id,account_id,environment,product_id,status,created_at,updated_at,pay_currency,pay_amount,pay_provider) VALUES(?,?,?,?,?,?,?,?,?,?)",id,account.id,mode(e),'manual-exam-v1','ordered',now,now,'INR',9900,'manual'),q(e,"INSERT INTO manual_payment_requests(id,product,subject_id,email,environment,reference,currency,amount,created_at) VALUES(?,?,?,?,?,?,?,?,?)",randomHex(16),'exam_pack',id,account.email,mode(e),input.reference.trim(),'INR',9900,now)]);

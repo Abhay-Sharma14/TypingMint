@@ -166,14 +166,26 @@ test('dashboard click handlers open upgrade at limit, copy pending links and con
  }
  const token='a'.repeat(64),link='https://typingmint.com/invite/'+token;
  el('site-country').dataset={country:'IN'};
+ let owner=null,checks=0;
  await initBusinessDashboard(async (path,input)=>{
   requests.push({path,input});
   if(path==='config')return {business:true,businessCommerce:{checkoutIN:'https://rzp.io/l/test-merchant',checkoutGlobal:'https://buy.stripe.com/test-merchant',whatsapp:'https://wa.me/911234567890'}};
-  if(path==='business/dashboard')return data;
+  if(path==='business/dashboard'){if(checks===2)throw Error('offline');return data;}
   if(path==='business/invite-link')return legacy&&!input.replace?{replacementRequired:true}:{link,token};
   throw Error('Unexpected API request: '+path);
- },()=>({email:'owner@example.org'}));
+ },()=>owner,async()=>{if(++checks>1)owner={email:'owner@example.org'};});
  const click=(act,id)=>handlers['business-dashboardclick']({target:{closest:()=>({dataset:{bizAction:act,id},disabled:false})}});
+ assert.equal(checks,1);
+ await click('invite');
+ assert.equal(checks,2);
+ assert.equal(el('biz-dialog-title').textContent,'Could not load your dashboard');
+ assert.equal(el('biz-login').hidden,true);
+ assert.doesNotMatch(el('biz-dialog-body').innerHTML,/Sign in to manage/);
+ el('biz-dialog').close();
+ await click('invite');
+ assert.equal(checks,3);
+ assert.doesNotMatch(el('biz-dialog-body').innerHTML,/Sign in to manage/);
+ el('biz-dialog').close();bizModal.close();upgradeClicks=0;
  assert.equal(el('biz-limit-message').textContent,'Free pilot limit reached.');
  assert.equal(el('biz-quota-warning').hidden,false);
  assert.equal(el('business-dashboard[data-biz-action=batch]').textContent,'🔒 Upgrade to Add Batch');

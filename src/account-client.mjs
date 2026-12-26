@@ -19,6 +19,11 @@ function scope(value){
  else put(localStorage,marker,null);
  nav();
 }
+export async function checkPilotSession(){
+ const data=await accountAPI('session',{}, {signal:AbortSignal.timeout(8000)});
+ scope(data.account);
+ return account;
+}
 export async function initAccount(force=false){
  if(!force&&!get(localStorage,marker))return null;
  try{const data=await accountAPI('session',{}, {signal:AbortSignal.timeout(2500)});scope(data.account);if(account)void flushProgress();return account;}catch{return null;}

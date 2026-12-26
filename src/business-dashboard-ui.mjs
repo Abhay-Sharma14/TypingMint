@@ -1,4 +1,4 @@
-import {signOut} from './account-client.mjs';
+import {signOut,checkPilotSession} from './account-client.mjs';
 import {businessUpgrade} from './business-commerce.mjs';
 import {proUpgradeSummary} from './plans.mjs';
 import {businessLanguages} from './monetize-core.mjs';
@@ -7,8 +7,8 @@ import {dashboardTitle,maskOwnerEmail,dashboardHeading,dashboardQuota,dashboardK
 const $=id=>document.getElementById(id);
 const label=code=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(code)||code}catch{return code}};
 const option=(value,text,selected=false)=>`<option value="${e(value)}"${selected?' selected':''}>${e(text)}</option>`;
-export async function initBusinessDashboard(api,activeAccount){
- let data={organization:null,batches:[],invites:[]},demo=true,page=0,busy=false,connected=false,submitBusy=false;
+export async function initBusinessDashboard(api,activeAccount,checkSession=checkPilotSession){
+ let data={organization:null,batches:[],invites:[]},demo=true,page=0,pending=null,failed=false,connected=false,submitBusy=false;
  const generatedLinks=new Map();
  let commerce={},country=$('site-country')?.dataset?.country;
  const root=$('business-dashboard'),dialog=$('biz-dialog'),body=$('biz-dialog-body'),notice=$('biz-dialog-status');
@@ -39,15 +39,25 @@ export async function initBusinessDashboard(api,activeAccount){
   const old=$('biz-batch-filter').value;$('biz-batch-filter').innerHTML=dashboardBatchOptions(data);if(data.batches.some(b=>b.id===old))$('biz-batch-filter').value=old;
   $('biz-export').disabled=demo||!data.organization||!data.invites.length;$('biz-live-tools').hidden=demo||!data.organization;$('biz-setup').hidden=demo||!!data.organization;rows();
  }
- async function refresh(){
-  if(busy)return;busy=true;$('biz-refresh').disabled=true;
+ function refresh(){
+  if(!pending)pending=loadDashboard().finally(()=>{pending=null;});
+  return pending;
+ }
+ async function loadDashboard(){
+  failed=false;$('biz-refresh').disabled=true;
   let stage='growth/config';
   try{const config=await api('config');connected=!!config.business;commerce=config.businessCommerce||{};renderCommerce();
    if(!connected){status('Pilot early access — connect when enabled.');$('biz-login').hidden=true;return;}
+   if(demo){
+    stage='account/session';
+    await checkSession();
+   }
    if(!activeAccount()){status('Sign in to create your own organization.');$('biz-login').hidden=false;return;}
+   $('biz-login').hidden=true;
    stage='business/dashboard';
    const next=await api('business/dashboard');stage='dashboard display';if(demo&&dialog.open)dialog.close();data=next;demo=false;for(const id of generatedLinks.keys())if(!data.invites.some(i=>i.id===id&&candidateStatus(i)==='Pending'))generatedLinks.delete(id);render();$('biz-login').hidden=true;status(data.organization?'':'Signed in as '+maskOwnerEmail(activeAccount().email)+' · Create your organization to start a free pilot.');
   }catch(error){
+   failed=true;$('biz-login').hidden=true;
    commerce={};renderCommerce();
    if(error.status===401){
     if(dialog.open)dialog.close();
@@ -61,8 +71,8 @@ export async function initBusinessDashboard(api,activeAccount){
     if(stage==='dashboard display')console.error('Pilot dashboard display failed',error);
     return;
    }
-   status(demo?'Pilot early access — request access below.':'Pilot connection interrupted. Displaying your last loaded results. Retry when ready.');}
-  finally{busy=false;$('biz-refresh').disabled=false;$('biz-refresh').hidden=!connected&&!activeAccount();}
+   status(demo?'Could not load the pilot dashboard. Retry with Refresh.':'Pilot connection interrupted. Displaying your last loaded results. Retry when ready.');}
+  finally{$('biz-refresh').disabled=false;$('biz-refresh').hidden=!connected&&!activeAccount();}
  }
  function exportCSV(){const blob=new Blob([businessCSV(data,demo)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=demo?'TypingMint-demo-assessment-results.csv':'TypingMint-assessment-results.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function demoNote(){return '<p>Connect your pilot account or <a href="/for-business/#early-access">request early access</a>.</p>';}
@@ -71,7 +81,13 @@ export async function initBusinessDashboard(api,activeAccount){
   open('Create your pilot organization',`<form class="biz-form"><label>Organization name<input class="field" name="name" maxlength="80" required></label><label>Contact WhatsApp (optional)<input class="field" name="whatsapp" maxlength="40" type="tel"></label><label>Organization type<select class="field" name="kind"><option value="institute">Coaching institute</option><option value="employer">Employer or recruiter</option></select></label><label class="biz-check"><input type="checkbox" name="terms" required> I will inform candidates how results are used, review results fairly, and accept the <a href="/privacy/">privacy notice</a>.</label><button class="btn primary">Create pilot organization</button></form>`);
   bindForm(async f=>{await api('business/create',{name:f.get('name'),kind:f.get('kind'),whatsapp:f.get('whatsapp'),terms:f.has('terms')});dialog.close();});
  }
- function requirePilot(){if(!demo)return true;open('Connect your business account',connected?'<p>Sign in to manage batches and invitations. Your candidates do not need an account.</p><a class="btn primary" href="/auth/business/">Sign in to continue</a>':(['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ function requirePilot(){
+  if(!demo)return true;
+  if(failed||activeAccount()){
+   open('Could not load your dashboard','<p>'+e($('monetize-status').textContent)+'</p><button type="button" class="btn primary" data-biz-action="retry-pilot">Retry connection</button>');
+   return false;
+  }
+  open('Connect your business account',connected?'<p>Sign in to manage batches and invitations. Your candidates do not need an account.</p><a class="btn primary" href="/auth/business/">Sign in to continue</a>':(['localhost','127.0.0.1','[::1]'].includes(location.hostname)
  ? '<p>Business connection unavailable. Run <code>npm run dev:business</code> from the project root, then check businessEnabled and businessMissing.</p><a class="btn" href="/api/account/config" target="_blank" rel="noopener">Check local configuration ↗</a> '
  : '<p>The business service is not connected yet. Retry the connection before creating batches or invitations.</p>')+'<button type="button" class="btn primary" data-biz-action="retry-pilot">Retry connection</button>');return false;}
  function openUpgrade(){if(dialog.open)dialog.close();$('biz-upgrade-cta').click();}
@@ -134,6 +150,10 @@ export async function initBusinessDashboard(api,activeAccount){
  document.addEventListener?.('typingmint:regionchange',event=>{country=event.detail.country;renderCommerce();});
  $('biz-search').addEventListener('input',()=>{page=0;rows();});$('biz-batch-filter').addEventListener('change',()=>{page=0;rows();});
  root.addEventListener('click',async event=>{const target=event.target.closest('[data-biz-action]');if(!target||target.disabled)return;const act=target.dataset.bizAction,id=target.dataset.id,b=data.batches.find(x=>x.id===id),i=data.invites.find(x=>x.id===id);
+  if(demo&&(act==='batch'||act==='invite')){
+   target.disabled=true;
+   try{await refresh();}finally{target.disabled=false;}
+  }
   if(act==='logout'){
    target.disabled=true;
    try{await signOut();generatedLinks.clear();location.replace('/for-business/');}

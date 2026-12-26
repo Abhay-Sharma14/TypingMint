@@ -425,3 +425,19 @@ test('checkout config prioritizes regional Razorpay, safely exposes verified man
   delete env.MANUAL_UPI_ID;env.MANUAL_PAYMENT_LINK='https://evil.example/pay';data=await config('IN');assert.equal(data.examPack,false);assert.equal(data.manual,null);
  }finally{db.close();}
 });
+
+test('local Exam Pro accepts simulated references only in local test mode',async()=>{
+ const {db,env,account}=fixture();
+ try{
+  delete env.DODO_PAYMENTS_API_KEY;
+  env.LOCAL_EXAM_SIMULATION='true';
+  const origin='http://localhost:8787',a=await account('a');
+  const config=async host=>(await monetizationAPI(new Request(host+'/api/growth/config'),env)).json();
+  assert.equal((await config('https://typingmint.com')).examPack,false);
+  assert.deepEqual((await config(origin)).manual,{amount:9900,currency:'INR',test:true});
+  const response=await monetizationAPI(new Request(origin+'/api/growth/exam/manual',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'__Host-typingmint-practice='+a.session},body:JSON.stringify({accountId:a.id,reference:'TEST12345678',terms:true,purchaseAuthorized:true})}),env);
+  assert.equal(response.status,200);
+  env.CERTIFICATE_MODE='live';
+  assert.equal((await config(origin)).examPack,false);
+ }finally{db.close();}
+});
