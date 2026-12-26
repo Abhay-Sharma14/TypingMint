@@ -70,27 +70,28 @@ export const topics={
     ]
   ]
 };
-const names={java:'Main.java',javascript:'main.js',typescript:'main.ts',python:'main.py',sql:'query.sql'};
-const seed="CREATE TABLE accounts(id INTEGER PRIMARY KEY,name TEXT,balance INTEGER,active INTEGER); INSERT INTO accounts VALUES(1,'Asha',20,1),(2,'Ben',50,0),(3,'Chen',30,1),(4,'Dev',10,0);";
-const queries=[
- [['id','name'],[[1,'Asha'],[3,'Chen']]],
- [['name','balance'],[['Ben',50],['Chen',30],['Asha',20],['Dev',10]]],
- [['name','type'],[['id','INTEGER'],['name','VARCHAR(80)'],['balance','DECIMAL(10, 2)']],"SELECT name,type FROM pragma_table_info('accounts')"],
- [['id','name','balance'],[[1,'Asha',20],[3,'Chen',30]],'SELECT * FROM active_accounts ORDER BY id'],
- [['n'],Array.from({length:10},(_,i)=>[i+1])],
- [['id','balance'],[[2,50],[3,30],[1,20]]]
-];
-export function snippet(language,t,i){
- const targetCode=topics[language][t][i],n=t*2+i;
- const entryPoint=language==='sql'?'query':targetCode.match(/(?:function |def |class |interface |int(?:\[\])? |boolean )(\w+)/)[1];
- const cases={
- square:[[4,16],[0,0]],iseven:[[4,true],[3,false]],greet:[['Ada','Hello, Ada'],['Jo','Hello, Jo']],
- account:[[5,5],[12,12]],counter:[[1,1],[3,3]],repository:[[1,1],[2,2]],
- binarysearch:[[3,1],[7,-1]],twosum:[[9,[0,1]],[12,[]]]
- };
- const key=entryPoint.toLowerCase().replaceAll('_','');
- const [columns,rows,probe]=queries[n];
- const testCases=key==='query'?[{name:'Columns',expected:columns},{name:'Rows',expected:rows}]:cases[key].map(([arg,expected])=>({name:entryPoint+' · '+arg,arg,expected}));
- return {id:language+'-'+n,language,topic:['Basics',language==='sql'?'Schema & Views':'OOP & Classes','Algorithms'][t],difficulty:['Easy','Intermediate','Advanced'][t],filename:names[language],targetCode,entryPoint,key,testCases,sqlSetup:key==='query'&&n!==2?seed:'',probe,expectedOutputSummary:testCases.map(x=>JSON.stringify(x.expected)).join(', '),isFreePreview:t===0};
+
+// One more practical exercise per topic and language.
+const extra={
+ java:['String label(String name) {\n    return name.trim().toUpperCase();\n}', 'record Order(long id, int amount) {\n    boolean isPaid() { return amount > 0; }\n}', 'int sum(int[] values) {\n    return Arrays.stream(values).sum();\n}'],
+ javascript:['const names = users.map(user => user.name);','class Cart {\n    items = [];\n    add(item) { this.items.push(item); }\n}', 'const unique = values => [...new Set(values)];'],
+ python:['names = [user.name for user in users if user.active]', 'class Task:\n    def __init__(self, title):\n        self.title = title', 'def frequencies(items):\n    counts = {}\n    for item in items:\n        counts[item] = counts.get(item, 0) + 1\n    return counts'],
+ sql:['SELECT COUNT(*) AS total\nFROM orders\nWHERE amount > 0;', 'CREATE INDEX orders_by_date\nON orders (created_at);', 'SELECT customer_id, SUM(amount) AS total\nFROM orders\nGROUP BY customer_id\nHAVING SUM(amount) > 100;'],
+ typescript:['const double = (n: number): number => n * 2;', 'type User = {\n    id: number;\n    email: string;\n};', 'function first<T>(items: T[]): T | undefined {\n    return items[0];\n}']
+};
+for(const [lang,items] of Object.entries(extra))items.forEach((code,i)=>topics[lang][i].push(code));
+
+export function codeMistakes(target,typed){
+ const counts={Indentation:0,Spacing:0,'Line breaks':0,Brackets:0,Symbols:0,'Letters and digits':0};
+ let first='';
+ for(let i=0;i<Math.min(target.length,typed.length);i++){
+  const c=target[i];
+  if(c===typed[i])continue;
+  const line=target.slice(0,i).split('\n');
+  const group=c==='\n'?'Line breaks':c===' '?(!line.at(-1).trim()?'Indentation':'Spacing'):'(){}[]'.includes(c)?'Brackets':/[a-z0-9]/i.test(c)?'Letters and digits':'Symbols';
+  counts[group]++;
+  const label=x=>x===' '?'space':x==='\n'?'Enter':x;
+  if(!first)first='Line '+line.length+', column '+(line.at(-1).length+1)+' · Expected “'+label(c)+'”, typed “'+label(typed[i])+'”.';
+ }
+ return [Object.entries(counts).filter(([,n])=>n).map(([k,n])=>k+' '+n).join(' · '),first].filter(Boolean).join(' — ')||'No mismatches in the code you typed.';
 }
-export const catalog=Object.keys(topics).flatMap(l=>topics[l].flatMap((r,t)=>r.map((_,i)=>snippet(l,t,i))));

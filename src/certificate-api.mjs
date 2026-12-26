@@ -1,7 +1,7 @@
 import {assessmentReady,certificateAccountReady} from './certificate-core.mjs';
 import {manualInstructions,validReference} from './manual-commerce.mjs';
 import {dodo,dodoReady,dodoPrice,dodoSignature,dodoPaymentMatches,checkoutURL} from './dodo-certificate.mjs';
-import {PRICE,CURRENCY,DURATION,GRACE,certificatesReady,paymentEnvironment,randomHex,digest,hmacValid,makePrompt,calculateAssessment,validName,validEmail,paymentMatches,publicCertificate} from './certificate-core.mjs';
+import {PRICE,CURRENCY,DURATION,GRACE,certificatesReady,paymentEnvironment,randomHex,digest,hmacValid,developerPrompt,makePrompt,calculateAssessment,validName,validEmail,paymentMatches,publicCertificate} from './certificate-core.mjs';
 import {certificateSession,certificateAuth} from './certificate-auth.mjs';
 import {certificateLevel} from './certificate-levels.mjs';
 const now=()=>Date.now();
@@ -52,7 +52,9 @@ export async function certificateAPI(request,env){const url=new URL(request.url)
   const session=await certificateSession(request,env);
   if(!session&&!['start','finish','status','order','confirm','reconcile','email','manual'].includes(path))return err('Sign in to access your certificate account.',401);
   if(path==='list'){const rows=await query(env,"SELECT id,status,wpm,accuracy,issued_at,updated_at,certificate_id,environment FROM certificate_attempts WHERE owner_email=? AND environment=? AND status IN ('scored','ordering','ordered','issued','revoked') ORDER BY updated_at DESC LIMIT 100",session.email,paymentEnvironment(env)).all();return json({records:(rows.results||[]).map(row=>({id:row.id,status:row.status,wpm:row.wpm,accuracy:row.accuracy,level:certificateLevel(row.wpm,row.accuracy),updatedAt:row.updated_at,certificateId:row.certificate_id,issuedAt:row.issued_at,environment:row.environment}))})}
-  if(path==='start'){if(!assessmentReady(env))return err('Certificate assessment early access is not enabled.',503);if(!await captcha(env,input.turnstileToken,request))return err('Complete the security check and try again.',403);const id=randomHex(16),token=randomHex(32),ts=now(),prompt=makePrompt(),deadline=ts+DURATION*1000;await run(env,'INSERT INTO certificate_attempts(id,token_hash,environment,prompt,started_at,deadline,updated_at,owner_email) VALUES(?,?,?,?,?,?,?,?)',id,await digest(token),paymentEnvironment(env),prompt,ts,deadline,ts,session?.email||null);return json({id,token,prompt,startedAt:ts,deadline,duration:DURATION})}
+  if(path==='start'){if(!assessmentReady(env))return err('Certificate assessment early access is not enabled.',503);if(!await captcha(env,input.turnstileToken,request))return err('Complete the security check and try again.',403);const id=randomHex(16),token=randomHex(32),ts=now(),developer=input.track==='developer',prompt=developer?developerPrompt():makePrompt(),deadline=ts+DURATION*1000;const args=[id,await digest(token),paymentEnvironment(env),prompt,ts,deadline,ts,session?.email||null];
+   if(developer)await run(env,"INSERT INTO certificate_attempts(id,token_hash,environment,prompt,started_at,deadline,updated_at,owner_email,typing_track) VALUES(?,?,?,?,?,?,?,?,'developer')",...args);
+   else await run(env,'INSERT INTO certificate_attempts(id,token_hash,environment,prompt,started_at,deadline,updated_at,owner_email) VALUES(?,?,?,?,?,?,?,?)',...args);return json({id,token,prompt,startedAt:ts,deadline,duration:DURATION})}
   let row=session?await authorized(request,env,input,session):null;
   if(!row&&['finish','status','claim','order','confirm','reconcile','email','manual'].includes(path)&&idValid(input.id)){
    const token=request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
