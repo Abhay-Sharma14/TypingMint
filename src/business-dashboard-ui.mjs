@@ -1,3 +1,4 @@
+import {showRecords} from './institute-ui.mjs';
 import {signOut,checkPilotSession} from './account-client.mjs';
 import {businessUpgrade} from './business-commerce.mjs';
 import {proUpgradeSummary} from './plans.mjs';
@@ -37,6 +38,7 @@ export async function initBusinessDashboard(api,activeAccount,checkSession=check
   renderCommerce();
   $('biz-quota').textContent=dashboardQuota(data);$('biz-kpis').innerHTML=dashboardKPIs(data,demo);$('biz-batches').innerHTML=dashboardBatches(data);
   const old=$('biz-batch-filter').value;$('biz-batch-filter').innerHTML=dashboardBatchOptions(data);if(data.batches.some(b=>b.id===old))$('biz-batch-filter').value=old;
+  $('biz-records').hidden=demo||!data.organization;
   $('biz-export').disabled=demo||!data.organization||!data.invites.length;$('biz-live-tools').hidden=demo||!data.organization;$('biz-setup').hidden=demo||!!data.organization;rows();
  }
  function refresh(){
@@ -154,6 +156,7 @@ export async function initBusinessDashboard(api,activeAccount,checkSession=check
    target.disabled=true;
    try{await refresh();}finally{target.disabled=false;}
   }
+  if(act==='records'&&!demo&&data.organization)return showRecords({data,api,open,body,detail,dialog,refresh,upgrade:openUpgrade});
   if(act==='logout'){
    target.disabled=true;
    try{await signOut();generatedLinks.clear();location.replace('/for-business/');}

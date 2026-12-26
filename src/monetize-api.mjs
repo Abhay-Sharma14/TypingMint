@@ -1,3 +1,4 @@
+import {verifyRecord,manageRecords} from './institute-api.mjs';
 import {manualInstructions,validReference,examPaymentWhatsapp} from './manual-commerce.mjs';
 import {benchmark,internationalProfiles} from './exam-benchmarks.mjs';
 import {examText,profiles} from './advanced.mjs';
@@ -71,6 +72,7 @@ async function settle(e,paymentId,payment){
 }
 export async function monetizationAPI(request,e){
  const url=new URL(request.url),path=url.pathname.slice('/api/growth/'.length);
+ if(request.method==='GET'&&path.startsWith('verify/'))return verifyRecord(e.CERT_DB,path.slice(7));
  if(path==='config'&&request.method==='GET'){
   const country=buyerCountry(request,e),quote=examPackPrice(country),ready=packReady(e),automated=ready&&allowedBuyer(request,e),manual=ready&&!automated?examManual(request,e):null;
   return json({examPack:!!(automated||manual),examProvider:automated?provider(request,e):manual?'manual':null,manual:manual?.test?{amount:manual.amount,currency:manual.currency,test:true}:manual,examWhatsapp:ready?examPaymentWhatsapp(e):null,examService:ready,examLeads:!!e.CERT_DB,business:businessReady(e),businessCommerce:businessCommerceConfig(e,businessReady(e)),leadSiteKey:e.CERT_DB&&e.TURNSTILE_SECRET?e.TURNSTILE_SITE_KEY||null:null,mode:mode(e),price:quote.amount,currency:quote.currency,priceLabel:quote.label,countryKnown:mode(e)==='test'||!!request.cf?.country});
@@ -225,10 +227,11 @@ export async function monetizationAPI(request,e){
    if(path==='business/dashboard'){
     if(!org)return json({organization:null,batches:[],invites:[]});
     const batches=await all(e,'SELECT id,title,language,seconds,min_wpm,min_accuracy,created_at,public_enabled,brand_name,brand_logo,exam_preset FROM business_batches WHERE org_id=? ORDER BY created_at DESC',org.id);
-    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.candidate_identity,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at FROM business_invites i JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
+    const invites=await all(e,'SELECT i.id,i.batch_id,i.label,i.candidate_identity,i.created_at,i.started_at,i.expires_at,i.result_json,i.completed_at,i.student_ref,r.id AS certificate_id,r.revoked_at FROM business_invites i LEFT JOIN institute_records r ON r.invite_id=i.id JOIN business_batches b ON b.id=i.batch_id WHERE b.org_id=? ORDER BY i.created_at DESC,i.id',org.id);
     return json({organization:{id:org.id,name:org.name,kind:org.kind,plan:org.plan},serverNow:now,batches,invites:invites.map(a=>({...a,result:a.result_json?JSON.parse(a.result_json):null,result_json:undefined}))});
    }
    if(!org)return err('Create your organization first.',403);
+   if(path.startsWith('business/records/'))return await manageRecords(e.CERT_DB,org,path.split('/')[2],input,now,json,err);
    if(path==='business/batch'){
     if(!bounded(input.title,80)||!businessLanguages.includes(input.language)||![60,180,300,600,900].includes(input.seconds)||!within(input.minWpm,0,200)||!within(input.minAccuracy,0,100))return err('Invalid assessment settings.');
     if(input.preset&&!Object.hasOwn(profiles,input.preset)&&!Object.hasOwn(internationalProfiles,input.preset)&&input.preset!=='regional')return err('Invalid exam preset.');
