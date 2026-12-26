@@ -140,7 +140,7 @@ export async function exam(){
  }
 
  async function refresh(){
-  if(!activeAccount())return;
+  if(!activeAccount()||config?.examService===false)return;
   try{const s=await api('exam/status');order=s;state=s.state;attempts=s.attempts||[];syncCheckout();draw();drawHistory();return s;}
   catch{state='unknown';syncCheckout();draw();drawHistory();}
  }

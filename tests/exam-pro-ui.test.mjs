@@ -116,3 +116,10 @@ test('disabled checkout offers previews and working early access without a dead 
  const locked=actions(el('pro-mocks').children).find(x=>x.href==='#exam-access');
  locked.onclick({preventDefault(){}});assert.equal(el('exam-access').open,true);
 });
+
+test('signed-in previews skip status when Exam Pro service is disabled',async t=>{
+ const {requests,el}=fixture(t,{signedIn:true,config:{examService:false,examPack:false,examLeads:true}});
+ await initAccount(true);await exam();await el('pro-refresh').onclick();
+ assert.equal(requests.filter(r=>r.path==='growth/config').length,2);
+ assert.equal(requests.some(r=>r.path==='exam/status'),false);
+});

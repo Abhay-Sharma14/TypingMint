@@ -41,10 +41,12 @@ export async function initBusinessDashboard(api,activeAccount){
  }
  async function refresh(){
   if(busy)return;busy=true;$('biz-refresh').disabled=true;
+  let stage='growth/config';
   try{const config=await api('config');connected=!!config.business;commerce=config.businessCommerce||{};renderCommerce();
    if(!connected){status('Pilot early access — connect when enabled.');$('biz-login').hidden=true;return;}
    if(!activeAccount()){status('Sign in to create your own organization.');$('biz-login').hidden=false;return;}
-   const next=await api('business/dashboard');if(demo&&dialog.open)dialog.close();data=next;demo=false;for(const id of generatedLinks.keys())if(!data.invites.some(i=>i.id===id&&candidateStatus(i)==='Pending'))generatedLinks.delete(id);render();$('biz-login').hidden=true;status(data.organization?'':'Signed in as '+maskOwnerEmail(activeAccount().email)+' · Create your organization to start a free pilot.');
+   stage='business/dashboard';
+   const next=await api('business/dashboard');stage='dashboard display';if(demo&&dialog.open)dialog.close();data=next;demo=false;for(const id of generatedLinks.keys())if(!data.invites.some(i=>i.id===id&&candidateStatus(i)==='Pending'))generatedLinks.delete(id);render();$('biz-login').hidden=true;status(data.organization?'':'Signed in as '+maskOwnerEmail(activeAccount().email)+' · Create your organization to start a free pilot.');
   }catch(error){
    commerce={};renderCommerce();
    if(error.status===401){
@@ -52,6 +54,12 @@ export async function initBusinessDashboard(api,activeAccount){
     generatedLinks.clear();
     data={organization:null,batches:[],invites:[]};demo=true;render();
     $('biz-login').hidden=false;status('Session changed. Reload to reconnect your account.');return;
+   }
+   if(['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname)){
+    const reason=error.status?'HTTP '+error.status:error.name;
+    status('Pilot refresh failed at '+stage+' ('+reason+'). Retry with Refresh.');
+    if(stage==='dashboard display')console.error('Pilot dashboard display failed',error);
+    return;
    }
    status(demo?'Pilot early access — request access below.':'Pilot connection interrupted. Displaying your last loaded results. Retry when ready.');}
   finally{busy=false;$('biz-refresh').disabled=false;$('biz-refresh').hidden=!connected&&!activeAccount();}
