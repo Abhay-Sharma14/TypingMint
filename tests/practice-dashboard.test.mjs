@@ -115,7 +115,8 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(el('practice-accuracy-note').textContent,'Take 1 test to unlock');
  assert.equal(el('practice-next').hidden,true);
  assert.equal(String(el('practice-tests').textContent),'0');
- assert.equal(el('practice-record-action').href,'/1-minute-typing-test/');
+ assert.equal(el('practice-record-action').href,'/certificate-assessment/#skill-record-preview');
+ assert.equal(el('practice-record-action').textContent,'Preview sample Skill Record →');
  assert.equal(el('practice-exam-status').className,'practice-pending');
  assert.equal(el('practice-exam-action').textContent,'Complete Order →');
  history.push(last);

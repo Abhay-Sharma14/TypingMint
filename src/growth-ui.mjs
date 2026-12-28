@@ -405,9 +405,9 @@ export async function initAccountPage(callback){
    show($('practice-tests'),testsCompleted);
    const empty=testsCompleted===0;
    $('practice-record-note').hidden=empty;
-   show($('practice-record-copy'),empty?'Take a test to preview your score. A separate 10-minute assessment unlocks your QR-verifiable record.':'10-minute assessment · Downloadable PDF + verification QR.');
+   show($('practice-record-copy'),empty?'Preview your score for free after a 10-minute assessment. Pay only if you want the QR-verifiable PDF.':'10-minute assessment · Downloadable PDF + verification QR.');
    Object.assign($('practice-record-action'),empty
-    ?{href:'/1-minute-typing-test/',textContent:'Take a 1-min test →',className:'practice-text-link no-underline hover:underline font-semibold'}
+    ?{href:'/certificate-assessment/#skill-record-preview',textContent:'Preview sample Skill Record →',className:'practice-text-link no-underline hover:underline font-semibold'}
     :{href:'/certificate-assessment/',textContent:'Get Skill Record →',className:'btn primary'});
    $('practice-secondary').href=$('quick-lessons-link').href=summary.lessonHref;
    show(progress,synced?'':'Cloud sync pending. Refresh to retry.');
