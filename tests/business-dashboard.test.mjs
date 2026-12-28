@@ -261,7 +261,7 @@ test('Pro copy, danger zone and candidate form are shipped consistently',()=>{
  assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, and priority support\/onboarding \(₹999\/month India, \$19\/month Global\)/);
  assert.equal((upsell.match(/priority support/g)||[]).length,1);
  assert.match(upsell,/id="biz-pay"/);assert.match(upsell,/id="biz-whatsapp"/);
- assert.match(html,/<section id="biz-live-tools" class="biz-danger-zone"[^>]*hidden><div><h2[^>]*>Danger zone/);
+ assert.match(html,/<details id="biz-live-tools" hidden><summary>Organization settings<\/summary><section class="biz-danger-zone"[^>]*><div><h2[^>]*>Danger zone/);
  assert.match(read('dist/for-business/index.html'),/Up to 1,000 invitations\/month/);
  assert.match(read('dist/assessment/index.html'),/Student Name \/ Roll No<input[^>]*required/);
  assert.ok(read('dist/business-commerce.mjs'));

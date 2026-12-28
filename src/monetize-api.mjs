@@ -276,6 +276,7 @@ export async function monetizationAPI(request,e){
     return changed(result)?json({ok:true}):err('Invitation unavailable.',404);
    }
    if(path==='business/delete'){
+    if(input.organizationId!==org.id||input.confirmName!==org.name)return err('Confirm the current organization name before deleting.',400);
     await e.CERT_DB.batch([q(e,'DELETE FROM business_invites WHERE batch_id IN (SELECT id FROM business_batches WHERE org_id=?)',org.id),q(e,'DELETE FROM business_batches WHERE org_id=?',org.id),q(e,'DELETE FROM business_orgs WHERE id=?',org.id)]);return json({ok:true});
    }
   }

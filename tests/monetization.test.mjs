@@ -54,7 +54,11 @@ test('business pilot: private org isolation, consent, server timer, one result, 
  assert.equal((await (await post('business/dashboard',{},a)).json()).invites[0].result.accuracy,100);
  const second=await (await post('business/invite',{batchId,label:'002'},a)).json();assert.equal((await post('business/revoke',{inviteId:second.id},a)).status,200);assert.equal((await post('business/candidate/info',{token:second.token})).status,404);
  assert.equal((await post('business/batch',input,a)).status,200);assert.equal((await post('business/batch',input,a)).status,429);
- assert.equal((await post('business/delete',{},a)).status,200);assert.equal((await post('business/candidate/info',{token:invite.token})).status,404);
+ const deletionTarget=(await (await post('business/dashboard',{},a)).json()).organization;
+ assert.equal((await post('business/delete',{},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:deletionTarget.id,confirmName:'wrong'},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:'stale',confirmName:deletionTarget.name},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:deletionTarget.id,confirmName:deletionTarget.name},a)).status,200);assert.equal((await post('business/candidate/info',{token:invite.token})).status,404);
  }finally{db.close();}
 });
 test('paid mocks: checkout ownership and authorization, gateway verification, timed attempts and signed refund',async()=>{
@@ -494,7 +498,11 @@ test('institute records: ownership, batch approval, stable IDs, private QR, revo
   assert.equal((await verify(id)).status,410);
   assert.equal((await action('issue',pair)).status,409);
   assert.equal((await action('print',pair)).status,409);
-  assert.equal((await post('business/delete',{},a)).status,200);
+  const deletionTarget=(await (await post('business/dashboard',{},a)).json()).organization;
+ assert.equal((await post('business/delete',{},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:deletionTarget.id,confirmName:'wrong'},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:'stale',confirmName:deletionTarget.name},a)).status,400);
+ assert.equal((await post('business/delete',{organizationId:deletionTarget.id,confirmName:deletionTarget.name},a)).status,200);
   assert.equal((await verify(records[1].id)).status,404);
  }finally{db.close();}
 });

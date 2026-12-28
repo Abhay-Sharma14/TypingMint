@@ -172,7 +172,28 @@ export async function initBusinessDashboard(api,activeAccount,checkSession=check
   else if(act==='prev'){page--;rows();}else if(act==='next'){page++;rows();}else if(act==='export'&&!demo&&data.organization)exportCSV();else if(act==='setup'&&!demo)setup();else if(act==='refresh')await refresh();else if(act==='close')dialog.close();
   else if(act==='copy'){try{await navigator.clipboard.writeText($('biz-invite-link').value);detail('Link copied. Share privately.');}catch{$('biz-invite-link').select();detail('Copy the selected link.');}}
   else if(act==='revoke'&&!demo&&i&&confirm('Revoke this invitation?')){try{await api('business/revoke',{inviteId:i.id});dialog.close();await refresh();}catch(err){detail(err.message);}}
-  else if(act==='delete'&&!demo&&confirm('Delete this organization, batches and all candidate results permanently?')){try{await api('business/delete');await refresh();}catch(err){status(err.message);}}
+  else if(act==='delete'&&!demo&&data.organization&&!submitBusy){
+   const {id,name}=data.organization;
+   open('Delete organization?',`<div class="biz-form">
+    <p>This permanently deletes <strong>${e(name)}</strong>, all batches, invitations, candidate results and issued records. This cannot be undone.</p>
+    <label>Type <strong>${e(name)}</strong> to confirm<input class="field" autocomplete="off" spellcheck="false"></label>
+    <div class="mint-actions"><button type="button" class="btn" data-biz-action="close">Cancel</button>
+    <button type="button" class="btn biz-danger-button" disabled>Permanently delete organization</button></div></div>`);
+   const input=body.querySelector('input'),remove=body.querySelector('.biz-danger-button');
+   input.oninput=()=>{remove.disabled=submitBusy||input.value!==name;};
+   remove.onclick=async()=>{
+    if(submitBusy||input.value!==name||data.organization?.id!==id)return;
+    submitBusy=true;remove.disabled=true;input.disabled=true;
+    try{
+     await api('business/delete',{organizationId:id,confirmName:input.value});
+     generatedLinks.clear();dialog.close();$('biz-live-tools').open=false;
+     data={organization:null,batches:[],invites:[]};render();await refresh();
+    }catch(error){
+     if(input.isConnected){detail(error.message);input.disabled=false;input.value='';}
+     else status(error.message);
+    }finally{submitBusy=false;}
+   };
+  }
  });
  render();await refresh();const poll=setInterval(()=>{if(!demo&&!dialog.open&&!$('business-access').open&&!document.hidden&&!submitBusy)void refresh()},15000);window.addEventListener('pagehide',()=>clearInterval(poll));
 }
