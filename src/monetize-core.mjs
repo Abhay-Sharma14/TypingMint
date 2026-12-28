@@ -65,5 +65,5 @@ export function examCheckoutState(config,state,country,signedIn=false,order={}){
  return {available,canOrder,canPay:canOrder&&signedIn,canSignIn:canOrder&&!signedIn,manual:canOrder&&!!config?.manual,quote};
 }
 
-export const MOCK_PREVIEW_LIMIT=8;
+export const MOCK_PREVIEW_LIMIT=9;
 export function mockCatalogPage(profile='all',language='all',expanded=false,country='IN'){const matches=filterMocks(profile,language,country);return {total:matches.length,items:expanded?matches:matches.slice(0,MOCK_PREVIEW_LIMIT),canExpand:matches.length>MOCK_PREVIEW_LIMIT};}

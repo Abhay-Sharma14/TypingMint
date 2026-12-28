@@ -24,13 +24,13 @@ test('Exam Pro regional display pricing is separate from supported checkout',asy
 });
 test('redesigned routes have shared navbar and local dashboard, private routes are noindex',()=>{
  for(const route of ['exam-pro','for-business','my-practice','account']){const html=read('dist/'+route+'/index.html');assert.match(html,/mint-growth-hero/);assert.match(html,/id="home-streak"/);assert.match(html,/id="practice-account-nav" href="\/my-practice\/">My Practice/);const header=html.split('</header>')[0];if(['my-practice','account'].includes(route))assert.match(header,/id="practice-nav-login"[^>]*>Sign in</);else assert.doesNotMatch(header,/>Sign in</);}
- const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,8);assert.match(exam,/Show All 25 Mocks ↓/);assert.match(exam,/Founding price/);assert.match(exam,/One-time payment · Lifetime access to all 25 mocks/);assert.match(exam,/Checking checkout availability/);
+ const exam=read('dist/exam-pro/index.html');assert.equal((exam.match(/class="mint-mock-card"/g)||[]).length,9);assert.match(exam,/Show All 25 Mocks ↓/);assert.match(exam,/Founding price/);assert.match(exam,/One-time payment · Lifetime access to all 25 mocks/);assert.match(exam,/Checking checkout availability/);
  const practice=read('dist/my-practice/index.html');assert.match(practice,/noindex,follow/);assert.match(practice,/Local Mode Active/);assert.match(practice,/href="\/my-certificates\//);assert.match(read('dist/my-certificates/index.html'),/certificate-assessment\/#cert-account/);
 });
 
-test('compact catalog shows eight then expands all matching mocks, including combined filters',()=>{
+test('compact catalog shows nine then expands all matching mocks, including combined filters',()=>{
  const collapsed=mockCatalogPage(),expanded=mockCatalogPage('all','all',true);
- assert.equal(collapsed.items.length,8);assert.equal(collapsed.total,25);assert.equal(collapsed.canExpand,true);assert.equal(expanded.items.length,25);assert.deepEqual(expanded.items.slice(0,8),collapsed.items);
+ assert.equal(collapsed.items.length,9);assert.equal(collapsed.total,25);assert.equal(collapsed.canExpand,true);assert.equal(expanded.items.length,25);assert.deepEqual(expanded.items.slice(0,9),collapsed.items);
  const filtered=mockCatalogPage('rrb','hi');assert.deepEqual(filtered.items,filterMocks('rrb','hi'));assert.equal(filtered.canExpand,false);assert.equal(mockCatalogPage('cgl','hi').total,0);
 });
 test('business highlights, portal action and zero streak encouragement ship in HTML',()=>{
@@ -48,7 +48,7 @@ test('region-aware Exam Pro catalogs are isolated, complete, and deterministic',
  assert.ok(global.every(m=>['us_state','us_postal','us_court','us_admin'].includes(m.profile)&&m.language==='en'&&m.seconds===300));
  assert.equal(new Set(global.map(m=>mockPrompt(m.id))).size,25);
  assert.ok(global.every(m=>mockPrompt(m.id).length>100&&mockPrompt(m.id)===mockPrompt(m.id)));
- assert.equal(mockCatalogPage('all','all',false,'US').items.length,8);
+ assert.equal(mockCatalogPage('all','all',false,'US').items.length,9);
  assert.equal(mockCatalogPage('all','all',true,'US').total,25);
  assert.equal(filterMocks('cgl','all','US').length,0);assert.equal(filterMocks('all','hi','US').length,0);assert.equal(filterMocks('us_court','all','IN').length,0);
  const data=filterMocks('all','data','US');assert.ok(data.length>0&&data.every(m=>m.profile==='us_postal'&&mockPrompt(m.id).startsWith('CASE-')));
@@ -100,13 +100,13 @@ test('Certificate keeps its inline form',async()=>{
  }
 });
 
-test('four fixed free previews, one per category, survive filters and 8/25 pagination',()=>{
+test('four fixed free previews, one per category, survive filters and 9/25 pagination',()=>{
  for(const region of ['IN','US']){
   const previews=freePreviewMocks(region),full=mockCatalogPage('all','all',true,region),first=mockCatalogPage('all','all',false,region);
   assert.equal(previews.length,4);assert.equal(new Set(previews.map(m=>m.profile)).size,4);
   assert.equal(full.items.filter(m=>freePreviewMock(m.id)).length,4);
   assert.equal(first.items.filter(m=>freePreviewMock(m.id)).length,4);
-  assert.equal(mockCountLabel(first),'Showing 8 of 25 mocks');assert.equal(mockCountLabel(full),'Showing 25 of 25 mocks');
+  assert.equal(mockCountLabel(first),'Showing 9 of 25 mocks');assert.equal(mockCountLabel(full),'Showing 25 of 25 mocks');
   for(const mock of previews){
    assert.equal(freePreviewMock(mock.id),mock);
    assert.match(mockPreviewHref(mock),new RegExp('&preview='+mock.id+'$'));
@@ -117,7 +117,7 @@ test('four fixed free previews, one per category, survive filters and 8/25 pagin
  assert.ok(freePreviewMocks('IN').some(m=>m.profile==='cpct'));
  assert.equal(freePreviewMock('mock-25'),null);
  assert.ok(filterMocks('all','hi','IN').every(m=>m.language==='hi'));
- const hi=mockCatalogPage('all','hi',false,'IN');assert.equal(hi.items.length,Math.min(8,hi.total));assert.ok(hi.items.every(m=>m.language==='hi'));
+ const hi=mockCatalogPage('all','hi',false,'IN');assert.equal(hi.items.length,Math.min(9,hi.total));assert.ok(hi.items.every(m=>m.language==='hi'));
 });
 test('checkout only payable with verified regional price and known nonpaid state',()=>{
  const gateway={examPack:true,examProvider:'razorpay',currency:'INR',price:9900};

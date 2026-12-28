@@ -53,17 +53,17 @@ function fixture(t,{signedIn=false,config={},status={state:'unpaid'},statusFails
 }
 const gateway={mode:'test',examPack:true,examProvider:'razorpay',price:9900,currency:'INR',examService:true};
 const actions=rows=>rows.map(row=>row.children.at(-1).children[0]);
-test('guest catalog shows 8/25, expands/collapses, filters Hindi, and directs locked cards to checkout',async t=>{
+test('guest catalog shows 9/25, expands/collapses, filters Hindi, and directs locked cards to checkout',async t=>{
  const ui=fixture(t,{config:gateway});await initAccount(true);await exam();
  const {el}=ui;
- assert.equal(el('pro-mocks').children.length,8);assert.equal(el('mock-count').textContent,'Showing 8 of 25 mocks');
+ assert.equal(el('pro-mocks').children.length,9);assert.equal(el('mock-count').textContent,'Showing 9 of 25 mocks');
  assert.equal(actions(el('pro-mocks').children).filter(a=>a.href.includes('preview=')).length,4);
  assert.equal(el('growth-login').hidden,false);assert.equal(el('pro-login-link').textContent,'Pay ₹99 & Unlock Instantly');
  assert.equal(el('pro-order').hidden,true);
  el('mock-toggle').onclick();assert.equal(el('mock-count').textContent,'Showing 25 of 25 mocks');assert.equal(actions(el('pro-mocks').children).filter(a=>a.href==='#pro-panel').length,21);
- el('mock-toggle').onclick();assert.equal(el('pro-mocks').children.length,8);
- ui.filter('mock-languages','hi');assert.ok(el('pro-mocks').children.every(m=>m.dataset.language==='hi'));assert.equal(el('mock-count').textContent,'Showing 8 of 9 mocks');
- el('mock-toggle').onclick();assert.equal(el('mock-count').textContent,'Showing 9 of 9 mocks');
+ el('mock-toggle').onclick();assert.equal(el('pro-mocks').children.length,9);
+ ui.filter('mock-languages','hi');assert.ok(el('pro-mocks').children.every(m=>m.dataset.language==='hi'));assert.equal(el('mock-count').textContent,'Showing 9 of 9 mocks');
+ assert.equal(el('mock-toggle').hidden,true);
  el('mock-region-switch').onclick();assert.equal(el('exam-price').textContent,'$4.99');assert.equal(el('growth-login').hidden,true);
  assert.equal(el('pro-billing-region').hidden,false);el('pro-billing-region').onclick();assert.equal(el('exam-price').textContent,'₹99');
  el('pro-unavailable').onclick();assert.equal(el('exam-access').open,true);

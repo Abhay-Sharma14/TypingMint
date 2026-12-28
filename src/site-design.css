@@ -1409,6 +1409,7 @@ body[data-theme=dark] .mint-outline{color:#6ee7b7;border-color:#6ee7b7}
 body[data-theme=dark] .mint-checklist li::before{color:#6ee7b7}
 @media(max-width:767px){body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>main{padding:16px 16px 20px}.mint-growth-hero{padding:23px 18px}.mint-bento{padding:16px}.mint-mock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mint-grid-three{grid-template-columns:1fr}.mint-growth-page{gap:16px}}
 @media(max-width:540px){.mint-grid-two{grid-template-columns:1fr}.mint-mock-grid{gap:8px}.mint-mock-card{padding:11px}.mint-mock-card h3{font-size:14px}.mint-section-head{flex-wrap:wrap}.mint-actions .btn{flex:1 1 auto;text-align:center;justify-content:center}}
+@media(min-width:351px) and (max-width:767px){#pro-mocks>.mint-mock-card:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:350px){.mint-mock-grid{grid-template-columns:1fr}}
 @media (min-width:761px) and (max-width:1199px){.nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'links links';gap:6px 14px}.navlinks{justify-content:center;flex-wrap:wrap}}
 @media(max-width:400px){.nav-actions .mint-streak{font-size:10px;padding:4px 5px;max-width:76px}}
@@ -1816,8 +1817,11 @@ body.exam-signin>main{max-width:680px}
 .exam-signin #cloud-sync>.btn{margin:6px 10px 0 0}
 .exam-signin .mint-growth-hero>p{margin-bottom:0}
 .exam-signin #home-streak,.exam-signin .mint-quick-practice{display:none}
-body[data-mode=exam-pro]>main{flex:0 0 auto;height:auto;min-height:0}
-body[data-mode=exam-pro]>footer{margin-top:0}
+body[data-mode=exam-pro].bg-white:not([data-theme=dark]){background:#fff}
+body[data-mode=exam-pro]{padding-bottom:0}
+body[data-mode=exam-pro]>main.flex-1{flex:1 0 auto}
+#pro-panel a.exam-text-link.no-underline{font-weight:600;color:var(--accent);text-decoration:none}
+#pro-panel a.exam-text-link.no-underline:is(:hover,:focus-visible){text-decoration:underline}
 body[data-mode=exam-pro] .mint-region-switch>span[aria-hidden]{display:none}
 body[data-mode=exam-pro] .mint-region-switch button{padding:5px 10px;border-radius:20px;background:var(--mint-emerald);color:var(--mint-ink);text-decoration:none}
 

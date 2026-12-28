@@ -37,15 +37,15 @@ try{
  await go('/exam-pro/');await page.waitForFunction(()=>document.getElementById('mock-region-switch')?.onclick);
  await page.locator('#site-country').click();await page.locator('#header-country-select').selectOption('IN');await page.locator('#picker-save').click();
  await page.waitForFunction(()=>document.getElementById('exam-price').textContent==='₹99');
- assert.equal(await page.locator('#pro-mocks article').count(),8);
- assert.equal(await page.locator('#mock-count').innerText(),'Showing 8 of 25 mocks');
+ assert.equal(await page.locator('#pro-mocks article').count(),9);
+ assert.equal(await page.locator('#mock-count').innerText(),'Showing 9 of 25 mocks');
  assert.equal(await page.locator('#pro-mocks article a[href*="preview="]').count(),4);
  assert.equal(await page.locator('#pro-mocks article[data-profile=cpct] a[href*="preview="]').count(),1);
  await page.locator('#mock-toggle').click();assert.equal(await page.locator('#pro-mocks article').count(),25);
  assert.equal(await page.locator('#mock-count').innerText(),'Showing 25 of 25 mocks');
  assert.equal(await page.locator('#pro-mocks article .mint-unlock').count(),21);
  assert.equal(await page.locator('#mock-toggle').getAttribute('aria-expanded'),'true');
- await page.locator('#mock-toggle').click();assert.equal(await page.locator('#pro-mocks article').count(),8);
+ await page.locator('#mock-toggle').click();assert.equal(await page.locator('#pro-mocks article').count(),9);
  assert.equal(await page.locator('#mock-toggle').getAttribute('aria-expanded'),'false');
  const edges=await page.locator('.mint-growth-hero,#pro-panel,.mint-catalog').evaluateAll(els=>els.map(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));assert.ok(edges.every(e=>Math.abs(e.left-edges[0].left)<1&&Math.abs(e.right-edges[0].right)<1));
  assert.equal(await page.locator('#exam-pro-unlock-link').innerText(),'Unlock All 25 Mocks — ₹99');
