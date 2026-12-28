@@ -73,25 +73,27 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
  <a href="/dashboard/business/" class="btn primary mint-pilot-cta">${pilotCTA}</a>
 </section>
 <section class="panel mint-bento business-dashboard-preview">
- <h2>What you get in dashboard</h2>
- <ul class="mint-checklist business-preview-grid">
+ <div class="business-preview-head"><h2>What you get in dashboard</h2>
+ <a id="report-preview-link" class="business-report-pill" href="/institute-certificate-preview/" aria-haspopup="dialog" aria-controls="report-preview">Preview sample institute report →</a></div>
+ <ul class="business-preview-grid">
   <li>Net WPM</li><li>Accuracy</li><li>Errors</li>
   <li>Threshold review (Pass / Needs Review / Below threshold)</li>
   <li>Student name / Roll No</li><li>Instant CSV export</li>
  </ul>
- <a id="report-preview-link" class="business-login-link" href="/institute-certificate-preview/" aria-haspopup="dialog" aria-controls="report-preview">Preview sample institute report →</a>
 </section>
 <section class="mint-grid mint-grid-two" id="biz-plans">
  <article class="mint-bento mint-emerald business-plan-card">
-  <h2>Free Pilot</h2><ul class="mint-checklist">
+  <div class="business-plan-head"><h2>Free Pilot</h2></div>
+  <strong class="business-plan-price">Free</strong>
+  <ul class="mint-checklist">
    <li><strong>Up to ${pilotAllowance}</strong></li>
    <li>Basic individual and reusable invite links</li>
    <li>Basic score view and instant CSV export</li>
    <li>Exam presets and configurable WPM/accuracy thresholds</li>
-  </ul><a class="btn primary" href="/dashboard/business/">${pilotCTA}</a>
+  </ul><div class="business-plan-actions"><a class="btn primary" href="/dashboard/business/">${pilotCTA}</a></div>
  </article>
  <article class="mint-bento mint-purple business-plan-card" id="biz-upgrade">
-  <h2>Institute / Team Pro</h2>
+  <div class="business-plan-head"><h2>Institute / Team Pro</h2><span class="business-popular">POPULAR</span></div>
   <strong class="business-plan-price" data-institute-price>${institutePrice('US').label}</strong>
   <ul class="mint-checklist">
    <li>Everything in Free Pilot</li>
@@ -100,7 +102,7 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
    <li>Compare results across more batches and review your institute's assessment history</li>
    <li>Institute-branded QR Skill Records &amp; PDF reports</li>
    <li id="business-pro-support">Priority support &amp; onboarding</li>
-  </ul><button type="button" class="btn" aria-haspopup="dialog" aria-controls="business-access">Request Pro access →</button>
+  </ul><div class="business-plan-actions"><button type="button" class="btn" aria-haspopup="dialog" aria-controls="business-access">Request Pro access →</button></div>
  </article>
 </section>
 <p class="mint-note business-pilot-fineprint">No credit card required for pilot · Invitations expire after 7 days · Unproctored scores support human review only.</p>

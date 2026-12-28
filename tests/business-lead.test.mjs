@@ -181,6 +181,12 @@ test('landing CTAs, audience, plan comparison and dashboard preview describe act
  assert.doesNotMatch(pro,/reusable|CSV export/i);assert.doesNotMatch(sharedModal,/reusable links, CSV export/);
  assert.match(html,/Compare results across more batches/);
  assert.match(html,/What you get in dashboard/);
+ const preview=html.match(/<section class="panel mint-bento business-dashboard-preview">[\s\S]*?<\/section>/)[0];
+ assert.ok(preview.indexOf('report-preview-link')<preview.indexOf('business-preview-grid'));
+ assert.equal(preview.match(/<li>/g).length,6);
+ assert.match(free,/class="business-plan-price">Free<\/strong>/);
+ assert.match(pro,/class="business-popular">POPULAR<\/span>/);
+ for(const card of [free,pro])assert.match(card,/<\/ul><div class="business-plan-actions">/);
  assert.match(hero,/business-start-actions">\s*<a[^>]+>Start Free Pilot →<\/a>\s*<button[^>]+>Contact Sales \/ Demo<\/button>\s*<\/div>\s*<p[^>]+>No credit card required[^<]+<\/p>\s*<p[^>]+>Already registered\?/);
  assert.match(pro,/Institute-branded QR Skill Records &amp; PDF reports/);
  assert.match(html,/aria-controls="report-preview">Preview sample institute report →/);
