@@ -1925,3 +1925,17 @@ body[data-mode=account] main a:is(.mint-quick-link,.practice-text-link):is(:hove
 body[data-mode=account]>main.flex-1{flex:1 0 auto;padding-bottom:12px}
 body[data-mode=account]>footer.mt-auto{margin-top:auto}
 body[data-mode=account] #practice-shared,body[data-mode=account] .practice-business-link{margin-bottom:0;padding-bottom:0}
+
+.biz-hero a.biz-crumb{font-weight:600;text-decoration:none}
+.biz-hero a.biz-crumb:is(:hover,:focus-visible){text-decoration:underline}
+#biz-invite-hint{position:relative;display:inline-flex}
+#biz-invite:disabled{opacity:.55;pointer-events:none}
+#biz-invite-tip{position:absolute;right:0;top:calc(100% + 5px);z-index:4;width:min(205px,65vw);background:#143d32;color:white;padding:8px 12px;border-radius:8px;font-size:13px;visibility:hidden}
+#biz-invite-hint:is(:hover,:focus) #biz-invite-tip{visibility:visible}
+#biz-live-tools summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
+#biz-live-tools[open] summary{margin-bottom:12px}
+#biz-live-tools .biz-danger-button{background:white;border:1px solid #fda4af;color:#be123c;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:500;transition:background-color .15s,color .15s}
+#biz-live-tools .biz-danger-button:is(:hover,:focus-visible),.biz-delete-confirm .biz-danger-button{background:#e11d48;border-color:#e11d48;color:white}
+.biz-delete-confirm .biz-danger-button:disabled{opacity:.45;cursor:not-allowed}
+.biz-delete-confirm .biz-danger-button:enabled:hover{background:#be123c}
+.biz-delete-confirm,#biz-dialog-title{overflow-wrap:anywhere}

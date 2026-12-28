@@ -16,19 +16,33 @@ export async function initBusinessDashboard(api,activeAccount,checkSession=check
  const status=text=>{$('biz-notice').hidden=!text;$('monetize-status').textContent=text;};
  const detail=text=>{notice.textContent=text;};
  const open=(title,html)=>{$('biz-dialog-title').textContent=title;body.innerHTML=html;detail('');if(!dialog.open)dialog.showModal();};
- function rows(){const batch=$('biz-batch-filter').value;const ranked=batch&&batch!=='all'?{...data,invites:[...data.invites].sort((a,b)=>(b.result?.wpm??-1)-(a.result?.wpm??-1)||(b.result?.accuracy??-1)-(a.result?.accuracy??-1))}:data;const result=dashboardRows(ranked,$('biz-search').value,batch,page);page=result.current;$('biz-rows').innerHTML=result.html;$('biz-prev').disabled=page===0;$('biz-next').disabled=page+1>=result.pages;$('biz-count').textContent=result.total===1?'1 candidate':result.total?'Showing '+(page*BUSINESS_PAGE_SIZE+1)+'–'+Math.min((page+1)*BUSINESS_PAGE_SIZE,result.total)+' of '+result.total+' candidates':'0 candidates';}
+ $('biz-live-tools').open=false;
+ function rows(){
+  const empty=!data.invites.length;
+  $('biz-filters').hidden=$('biz-activity').hidden=empty;
+  $('biz-empty-activity').hidden=!empty;
+  if(empty){page=0;$('biz-search').value='';}
+  const batch=$('biz-batch-filter').value;const ranked=batch&&batch!=='all'?{...data,invites:[...data.invites].sort((a,b)=>(b.result?.wpm??-1)-(a.result?.wpm??-1)||(b.result?.accuracy??-1)-(a.result?.accuracy??-1))}:data;const result=dashboardRows(ranked,$('biz-search').value,batch,page);page=result.current;$('biz-rows').innerHTML=result.html;$('biz-prev').disabled=page===0;$('biz-next').disabled=page+1>=result.pages;$('biz-count').textContent=result.total===1?'1 candidate':result.total?'Showing '+(page*BUSINESS_PAGE_SIZE+1)+'–'+Math.min((page+1)*BUSINESS_PAGE_SIZE,result.total)+' of '+result.total+' candidates':'0 candidates';}
  function renderCommerce(){
   const offer=businessUpgrade(country,commerce);
+  $('biz-plan-price').textContent=offer.label;
+  $('biz-pay').hidden=$('biz-checkout-note').hidden=!offer.checkout;
+  $('biz-request').className=offer.checkout?'btn':'btn primary';
   $('biz-pay').textContent=offer.cta;
-  const whatsapp=$('biz-whatsapp');whatsapp.hidden=!offer.whatsapp;
+  const whatsapp=$('biz-whatsapp');whatsapp.hidden=!offer.checkout||!offer.whatsapp;
   if(offer.whatsapp)whatsapp.href=offer.whatsapp;else whatsapp.removeAttribute?.('href');
-  $('biz-checkout-note').textContent=offer.checkout?'Activation is confirmed after payment verification.':'Live checkout is not available yet. Request Pro access for secure payment details.';
+  $('biz-checkout-note').textContent='Activation is confirmed after payment verification.';
  }
  function render(){
   const heading=$('biz-heading'),html=dashboardHeading(data.organization,activeAccount()?.email);
   if(heading.innerHTML!==html)heading.innerHTML=html;
   const {free,batchLimit}=pilotLimits(data),warning=quotaWarning(data);
   $('biz-upgrade').hidden=demo||!free;
+  const noBatches=!data.batches.length;
+  $('biz-invite').disabled=noBatches;
+  $('biz-invite-hint').tabIndex=noBatches?0:-1;
+  $('biz-invite-hint').title=noBatches?'Create a batch first to invite candidates':'';
+  $('biz-invite-tip').hidden=!noBatches;
   const create=root.querySelector('[data-biz-action=batch]');
   create.textContent=!demo&&batchLimit?'🔒 Upgrade to Add Batch':'+ Create New Batch';
   $('biz-quota-warning').hidden=demo||!warning;
@@ -174,11 +188,13 @@ export async function initBusinessDashboard(api,activeAccount,checkSession=check
   else if(act==='revoke'&&!demo&&i&&confirm('Revoke this invitation?')){try{await api('business/revoke',{inviteId:i.id});dialog.close();await refresh();}catch(err){detail(err.message);}}
   else if(act==='delete'&&!demo&&data.organization&&!submitBusy){
    const {id,name}=data.organization;
-   open('Delete organization?',`<div class="biz-form">
-    <p>This permanently deletes <strong>${e(name)}</strong>, all batches, invitations, candidate results and issued records. This cannot be undone.</p>
-    <label>Type <strong>${e(name)}</strong> to confirm<input class="field" autocomplete="off" spellcheck="false"></label>
+   const batches=data.batches.length,invites=data.invites.length;
+   open('Delete '+name+'?',`<div class="biz-form biz-delete-confirm">
+    <p>This will permanently delete your organization, ${batches} ${batches===1?'batch':'batches'}, ${invites} ${invites===1?'invitation':'invitations'}, and all candidate results. This action cannot be undone.</p>
+    <small>Issued records will also be deleted.</small>
+    <label><span>Type "<strong>${e(name)}</strong>" to confirm</span><input class="field" autocomplete="off" spellcheck="false"></label>
     <div class="mint-actions"><button type="button" class="btn" data-biz-action="close">Cancel</button>
-    <button type="button" class="btn biz-danger-button" disabled>Permanently delete organization</button></div></div>`);
+    <button type="button" class="btn biz-danger-button" disabled>Permanently Delete</button></div></div>`);
    const input=body.querySelector('input'),remove=body.querySelector('.biz-danger-button');
    input.oninput=()=>{remove.disabled=submitBusy||input.value!==name;};
    remove.onclick=async()=>{

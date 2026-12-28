@@ -130,7 +130,7 @@ test('dashboard has shared regional upgrade modal, sentence layout, active Busin
   assert.match(html,/<span><span id="biz-limit-message"><\/span><span id="biz-warning-price"> Upgrade to Institute Pro for <span data-institute-price><\/span>.<\/span>/);
   assert.match(html,/id="biz-upgrade-cta" aria-controls="business-access">Upgrade to Pro →/);
   assert.match(html,/id="business-access"/);
-  assert.match(html,/aria-controls="business-access">Request Pro access →/);
+  assert.match(html,/aria-controls="business-access">Request Pro Access →/);
  }
  const css=read('src/site-design.css');
  assert.match(css,/body\[data-mode=business-portal\]\{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column\}/);
@@ -258,7 +258,7 @@ test('candidate identity, threshold comparisons and averages use completed resul
 test('Pro copy, danger zone and candidate form are shipped consistently',()=>{
  const html=read('dist/dashboard/business/index.html');
  const upsell=html.match(/<section class="biz-upgrade"[\s\S]*?<\/section>/)[0];
- assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, and priority support\/onboarding \(₹999\/month India, \$19\/month Global\)/);
+ assert.match(upsell,/unlimited batches, up to 1,000 invitations\/month, and priority support\/onboarding \(<span id="biz-plan-price"><\/span>\)/);
  assert.equal((upsell.match(/priority support/g)||[]).length,1);
  assert.match(upsell,/id="biz-pay"/);assert.match(upsell,/id="biz-whatsapp"/);
  assert.match(html,/<details id="biz-live-tools" hidden><summary>Organization settings<\/summary><section class="biz-danger-zone"[^>]*><div><h2[^>]*>Danger zone/);
@@ -277,6 +277,21 @@ test('regional checkout and WhatsApp destinations fail closed unless configured'
  assert.equal(businessUpgrade('US',config).cta,'Upgrade — Pay $19/month');
  assert.match(config.whatsapp,/^https:\/\/wa.me\/919123456789\?/);
  assert.equal(businessUpgrade('IN',{}).cta,'Upgrade — ₹999/month');
+ const dodo=businessCommerceConfig({CERTIFICATE_MODE:'live',BUSINESS_CHECKOUT_IN_URL:'https://checkout.dodopayments.com/plan'});
+ assert.equal(businessUpgrade('IN',dodo).checkout,'https://checkout.dodopayments.com/plan');
+ assert.equal(businessUpgrade('IN',dodo).cta,'Upgrade — Pay ₹999/month');
  const bad=businessCommerceConfig({CERTIFICATE_MODE:'live',BUSINESS_CHECKOUT_IN_URL:'https://rzp.io.evil.test/steal',BUSINESS_CHECKOUT_GLOBAL_URL:'javascript:alert(1)',BUSINESS_WHATSAPP_NUMBER:'bad'});
  assert.deepEqual(bad,{checkoutIN:null,checkoutGlobal:null,whatsapp:null});
+});
+
+test('pilot starts with the first batch action, no invitation or deletion shortcut',()=>{
+ const html=read('dist/dashboard/business/index.html');
+ assert.match(html,/id="biz-invite"[^>]* disabled/);
+ assert.match(html,/Create a batch first to invite candidates/);
+ assert.match(html,/Create First Batch →/);
+ assert.match(html,/id="biz-filters" hidden/);
+ assert.match(html,/id="biz-activity" hidden/);
+ assert.match(html,/No candidate activity yet/);
+ assert.match(html,/id="biz-pay"[^>]* hidden/);
+ assert.match(html,/<details id="biz-live-tools" hidden>[\s\S]*?>Delete Organization<\/button>/);
 });
