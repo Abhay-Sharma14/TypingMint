@@ -1939,3 +1939,11 @@ body[data-mode=account] #practice-shared,body[data-mode=account] .practice-busin
 .biz-delete-confirm .biz-danger-button:disabled{opacity:.45;cursor:not-allowed}
 .biz-delete-confirm .biz-danger-button:enabled:hover{background:#be123c}
 .biz-delete-confirm,#biz-dialog-title{overflow-wrap:anywhere}
+
+#biz-dialog:has(.tm-records)::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#10b981,#38bdf8,#a78bfa,#fb923c)}
+.tm-records .tm-empty{padding:22px 14px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
+.tm-records :is(.btn,.field):disabled{opacity:.55;cursor:not-allowed}
+.tm-link-label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+.tm-link-row .field{max-width:min(100%,18rem)}
+.tm-record-actions{border-top:1px solid var(--border);padding-top:14px;margin-top:16px}
+.tm-record-actions [data-op=issue]{margin-left:auto}

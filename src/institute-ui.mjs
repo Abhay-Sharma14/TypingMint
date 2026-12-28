@@ -28,26 +28,41 @@ export function showRecords({data,api,open,body,detail,dialog,refresh,upgrade}){
  <div class="tm-controls"><input class="field" type="search" placeholder="Name, roll no. or ID" aria-label="Search results">
  <select class="field" aria-label="Batch"><option value="">All batches</option>${data.batches.map(b=>`<option value="${e(b.id)}">${e(b.title)}</option>`).join('')}</select>
  <button class="btn" data-op="all">Select passing</button><button class="btn" data-op="issued">Select issued</button><button class="btn" data-op="clear">Clear</button></div>
+ <p class="tm-empty" role="status" hidden></p>
  <div class="tm-scroll"><table><thead><tr><th>Student</th><th>Batch</th><th>Score</th><th>History</th><th>Certificate</th></tr></thead><tbody></tbody></table></div>
  <div class="tm-trend" hidden></div>
  <p role="status" class="tm-count"></p>
- <div class="tm-controls"><input class="field" maxlength="40" placeholder="Student ID, e.g. A-042" aria-label="Student ID">
+ <label class="tm-link-label" for="tm-student-id">Link selected attempts to a Student ID</label>
+ <div class="tm-controls tm-link-row"><input id="tm-student-id" class="field" maxlength="40" placeholder="Student ID, e.g. A-042" aria-label="Student ID">
  <button class="btn" data-op="link">Link attempts</button><button class="btn" data-op="unlink">Unlink</button></div>
  <p>Only passing attempts qualify. QR links show the issuer, masked recipient, language, duration, dates and scores. Share links privately.</p>
- <div class="tm-controls"><button class="btn primary" data-op="issue">${pro?'Issue selected':'Upgrade to issue →'}</button>
- <button class="btn" data-op="pdf">Download PDF</button><button class="btn" data-op="print">Print</button></div></section>`);
+ <div class="tm-controls tm-record-actions">
+ <div class="tm-controls"><button class="btn" data-op="pdf">Download PDF</button><button class="btn" data-op="print">Print</button></div>
+ <button class="btn primary" data-op="issue">${pro?'Issue selected':'Upgrade to issue →'}</button></div></section>`);
  const root=body.querySelector('.tm-records'),[search,ref]=root.querySelectorAll('input'),filter=root.querySelector('select'),table=root.querySelector('tbody'),trend=root.querySelector('.tm-trend');
  let visible=[],busy=false;
+ const empty=root.querySelector('.tm-empty'),scroll=root.querySelector('.tm-scroll');
+ const button=op=>root.querySelector('[data-op="'+op+'"]');
  function count(){
+  const none=selected.size===0;
+  for(const op of ['clear','link','unlink','pdf','print'])button(op).disabled=none;
+  button('issue').disabled=pro&&none;
   root.querySelector('.tm-count').textContent=selected.size+' selected · '+visible.length+' completed results · Up to 25 at once';
  }
  function draw(){
   visible=rows.filter(i=>(!filter.value||filter.value===i.batch_id)&&[i.student,i.student_ref,i.label].some(v=>v?.toLowerCase().includes(search.value.trim().toLowerCase())));
+  const noResults=visible.length===0;
+  scroll.hidden=noResults;
+  empty.hidden=!noResults;
+  const filtered=filter.value||search.value.trim();
+  empty.textContent=!noResults?'':filtered?'No matching completed tests.'
+   :'No completed tests yet. Results will appear here once students finish a timed test.';
+  ref.disabled=button('all').disabled=button('issued').disabled=noResults;
   table.innerHTML=visible.map(i=>`<tr data-id="${i.id}"><td><label><input type="checkbox" ${selected.has(i.id)?'checked':''}> ${e(i.student)}</label><small>${e(i.student_ref||'Unlinked')} · ${date(i.completed_at)}</small></td>
    <td>${e(i.batch.title)}<small>${e(i.batch.language)} · ${i.batch.seconds/60} min</small></td>
    <td>${i.result.wpm} WPM · ${i.result.accuracy}%<small>${i.passed?'Pass':'Below target'}</small></td>
    <td><button class="btn" data-op="history">Progress</button></td>
-   <td>${i.revoked_at?'Revoked':i.certificate_id?`<a target="_blank" rel="noopener" href="${verifyPath(i.certificate_id)}">Verify ↗</a> <button class="btn" data-op="revoke">Revoke</button>`:i.passed?'Eligible':'—'}</td></tr>`).join('')||'<tr><td colspan="5">No matching completed tests yet.</td></tr>';
+   <td>${i.revoked_at?'Revoked':i.certificate_id?`<a target="_blank" rel="noopener" href="${verifyPath(i.certificate_id)}">Verify ↗</a> <button class="btn" data-op="revoke">Revoke</button>`:i.passed?'Eligible':'—'}</td></tr>`).join('');
   count();
  }
  function history(i){
