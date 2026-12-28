@@ -249,7 +249,7 @@ export async function initAccountPage(callback){
  function renderStats(data){
   show($('local-best-wpm'),data.bestWpm);
   $('practice-baseline').hidden=data.bestWpm!==0;
-  show($('practice-wpm-note'),data.bestWpm===0?'First practice goal: 30 WPM at 95% accuracy.':'Words per minute');
+  show($('practice-wpm-note'),data.bestWpm===0?'Goal: 30 WPM at 95% accuracy':'Words per minute');
   show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);
   if(activeAccount())return;
   show($('local-streak'),data.streak+(data.streak===1?' day':' days'));
@@ -330,6 +330,7 @@ export async function initAccountPage(callback){
    $('practice-'+product+'-upsell').hidden=!offer;
   };
   update('exam',exam);update('cert',certificate);
+  $('practice-cert-empty').hidden=certificate[0]!=='Not issued';
   $('practice-upgrades').hidden=!exam[3]&&!certificate[3];
   show($('practice-exam-price'),examPrice);show($('practice-cert-price'),certPrice);
   show($('practice-exam-unlock'),'Unlock '+examPrice+' →');
@@ -377,7 +378,8 @@ export async function initAccountPage(callback){
    showOnly(dashboard);
    if($('practice-nav-login'))$('practice-nav-login').hidden=true;
    $('practice-shared').hidden=false;
-   $('practice-settings').open=false;
+   $('practice-settings').open=true;
+   $('practice-tag').hidden=$('practice-spark').hidden=false;
    show($('practice-user'),maskPracticeEmail(account.email));
    show($('practice-account-email'),account.email);
    $('practice-baseline').hidden=true;

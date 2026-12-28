@@ -16,6 +16,7 @@
     "node": ">=22.19.0"
   },
   "devDependencies": {
+    "tailwindcss": "^4.3.5",
     "wrangler": "^4.177.0"
   }
 }

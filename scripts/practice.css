@@ -1,0 +1,88 @@
+/* The authenticated view shares markup with local practice. */
+body[data-mode=account]:has(#cloud-identity:not([hidden])) {
+ --ink:#0f172a;--sub:#475569;--line:#e2e8f0;--link:#047857;
+ --tile:#fff;--soft:#f8fafc;
+ background:var(--soft);color:var(--ink);
+ @media(min-width:1100px){
+  & .nav {max-width:1440px;gap:14px;padding-inline:20px}
+  & #site-navlinks {flex:1;justify-content:center;gap:clamp(3px,.6vw,12px)}
+  & #site-navlinks>a:not(#practice-account-nav) {padding-inline:5px}
+ }
+ @media(min-width:1100px) and (max-width:1240px){
+  & .nav {gap:8px;padding-inline:12px}
+  & #site-navlinks>a {font-size:12px}
+  & #site-navlinks>a:not(#practice-account-nav) {padding-inline:2px}
+  & #home-streak {font-size:11px;padding-inline:6px}
+ }
+ & > header { @apply sticky top-0 z-40; background:var(--tile);border-bottom:1px solid var(--line) }
+ & #practice-account-nav { @apply rounded-full px-4 py-1.5 text-white; background:#059669 }
+ & #home-streak { @apply rounded-full px-3 py-1.5 font-semibold; background:#fffbeb;color:#92400e;border:1px solid #f59e0b80;font-size:12px }
+ & > main {max-width:1152px}
+ & .mint-growth-page {gap:24px}
+ & .mint-growth-hero { @apply rounded-2xl; padding:clamp(20px,3vw,36px);border:1px solid var(--line);background:radial-gradient(ellipse at 0 10%,#cff9e6,transparent 54%),radial-gradient(ellipse at 95% 105%,#e3dcff,transparent 55%),linear-gradient(115deg,#ecfdf5,#eff6ff,#f5f3ff);color:var(--ink)}
+ & #practice-tag { @apply inline-flex rounded-full font-bold tracking-widest px-3 py-1; background:#ffffffa8;color:#334155;font-size:11px;border:1px solid #ffffffcc}
+ & h1 {color:var(--ink);margin:12px 0 8px;letter-spacing:-.04em}
+ & #practice-spark {font-size:.72em;vertical-align:middle}
+ & .mint-growth-hero>p {max-width:none;color:var(--sub);font-size:16px;margin-bottom:18px}
+ & #cloud-identity { @apply rounded-full px-3 py-1.5 font-semibold; background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:13px}
+ & #cloud-identity::after {content:'✓';margin-left:5px}
+ & #practice-logout { @apply rounded-lg px-3 py-1.5 text-sm font-medium;min-height:34px;color:var(--sub);background:var(--tile);border:1px solid var(--line)}
+ & #practice-baseline {margin:0;color:var(--sub);font-size:13px}
+ & h2 { @apply font-bold; font-size:21px;letter-spacing:-.025em;color:var(--ink);margin:0 0 16px}
+ & #practice-summary,& #practice-dashboard>section { @apply rounded-2xl shadow-sm; background:var(--tile);border:1px solid var(--line);padding:20px;min-width:0 }
+ & #practice-summary {padding-top:24px}
+ & .mint-stat,& .mint-quick-card { @apply rounded-xl; padding:17px;border:1px solid var(--edge);background:var(--tint);color:var(--ink);box-shadow:none }
+ & .mint-emerald {--tint:#ecfdf5;--edge:#bbf7dd}
+ & .mint-sky {--tint:#eff6ff;--edge:#dbeafe}
+ & .mint-purple {--tint:#f5f3ff;--edge:#e9dfff}
+ & #practice-accuracy-card {--tint:#f0fdf4;--edge:#d1f4dc}
+ & .mint-quick-card:first-child {--tint:#fef3c7;--edge:#fde6a1}
+ & .mint-stat>span,& .mint-stat>small,& .mint-quick-card p {color:var(--sub);font-size:13px;opacity:1;font-weight:500}
+ & .mint-stat>strong {font-size:30px;letter-spacing:-.04em;color:var(--ink)}
+ & #practice-summary .mint-actions {margin-top:18px;gap:12px}
+ & #local-primary-action,& #practice-secondary { @apply rounded-lg font-medium py-2.5 px-5; font-size:15px;text-decoration:none;border:1px solid #059669;color:var(--link);background:transparent }
+ & #practice-secondary:hover {background:#10b98118}
+ & #local-primary-action { @apply px-6 text-white; background:#059669}
+ & #local-primary-action:hover {background:#047857}
+ & #practice-refresh { @apply text-sm font-medium; color:var(--sub);background:none;border:0}
+ & #practice-refresh:hover {color:var(--ink)}
+ & .mint-quick-card {gap:10px;transition:transform .18s}
+ & .mint-quick-card:hover {transform:translateY(-2px)}
+ & .mint-quick-card h3 {color:var(--ink);font-size:17px}
+ & .mint-quick-card .mint-quick-link {color:var(--link);font-weight:600;font-size:14px;text-decoration:none}
+ & .mint-quick-actions {margin-top:auto;align-items:center}
+ & .mint-quick-actions a+a:before {content:'·';margin-right:10px}
+ & #cloud-sync {background:none;border:0;padding:0;box-shadow:none}
+ & #practice-dashboard {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+ & #practice-dashboard>section {display:flex;flex-direction:column}
+ & #practice-dashboard h3 {color:var(--ink);font-size:17px}
+ & #practice-history {color:var(--sub);font-size:14px;max-height:220px;overflow:auto;overflow-wrap:anywhere}
+ & #practice-history:not(:has(div)) { @apply flex-1 rounded-xl grid place-items-center text-center p-4; border:1px dashed var(--line);background:var(--soft)}
+ & .practice-purchase-row {min-height:48px}
+ & .practice-purchase-row small { @apply text-xs; color:var(--sub)}
+ & .practice-purchase-row>div small { @apply rounded-full px-2 py-1 font-medium; background:var(--soft)}
+ & .practice-purchase-row small.practice-pending {background:#fef3c7;color:#92400e}
+ & .practice-pending::before {content:'⏳ '}
+ & .practice-purchase-row:has(.practice-pending) a { @apply text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap; background:#059669;text-decoration:none}
+ & .practice-purchase-row:has(.practice-pending) a:hover {background:#047857}
+ & #practice-purchase-scope {font-size:12px;line-height:1.5;color:var(--sub);margin:12px 0 0}
+ & #practice-settings {grid-column:1/-1;border:0;padding:0}
+ & #practice-settings summary { @apply py-2 font-medium cursor-pointer; color:var(--ink);font-size:15px }
+ & .practice-settings-panel { @apply rounded-xl p-4 mt-2; background:var(--soft);border:1px solid var(--line)}
+ & .practice-account-facts {margin:0 0 14px}
+ & .practice-account-facts dt { @apply uppercase tracking-wider font-semibold; font-size:11px;color:var(--sub)}
+ & .practice-account-facts dd {font-size:14px;color:var(--ink)}
+ &:is([data-theme=dark]) {--ink:#f1f5f9;--sub:#cbd5e1;--line:#334155;--link:#6ee7b7;--tile:#172433;--soft:#101b29;
+  & .mint-growth-hero {background:linear-gradient(115deg,#113c36,#172d42,#302949)}
+  & .mint-stat,& .mint-quick-card {background:color-mix(in srgb,var(--tint) 9%,var(--tile));border-color:var(--line)}
+ }
+ @media(max-width:800px){ & #practice-dashboard {grid-template-columns:minmax(0,1fr)} }
+ @media(max-width:540px){
+  & #home-streak {font-size:10px;padding:4px 5px}
+  & #practice-summary,& #practice-dashboard>section {padding:15px}
+  & .mint-stat {padding:12px;grid-template-rows:2.8em auto auto}
+  & #practice-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .mint-stat>strong {font-size:24px}
+  & .practice-account-facts {grid-template-columns:1fr}
+ }
+}

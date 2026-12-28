@@ -15,7 +15,7 @@ test('cloud practice uses local calendar dates, distinct lessons and timed WPM',
 
 test('one dashboard switches from guest to cloud and stays synced on refresh and import',async t=>{
  assert.equal(accountPage.match(/mint-practice-metrics/g).length,1);
- assert.equal(accountPage.match(/>Sign out<\/button>/g).length,1);
+ assert.equal(accountPage.match(/>Sign Out<\/button>/g).length,1);
  assert.match(accountPage,/Certificates purchased with another email can be accessed via <a[^>]*>My Certificates<\/a>\./);
  assert.doesNotMatch(accountPage,/TEST MODE|id="practice-settings-logout"|<details[^>]*id="practice-settings"[^>]*open/);
  assert.doesNotMatch(accountPage.split('id="practice-dashboard"')[1],/mint-stat|practice-metrics|practice-refresh|practice-logout/);
@@ -65,7 +65,7 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.equal(el('practice-user').textContent,'us***@example.com');
  assert.equal(el('practice-account-email').textContent,account.email);
  assert.equal(el('practice-settings').hidden,false);
- assert.equal(el('practice-settings').open,false);
+ assert.equal(el('practice-settings').open,true);
  for(const id of ['local-mode-status','practice-login','practice-links','local-utility','practice-sign-in'])assert.equal(el(id).hidden,true,id);
  for(const id of ['cloud-identity','practice-logout','practice-refresh','practice-accuracy-card','practice-dashboard'])assert.equal(el(id).hidden,false,id);
  events.storage({key:'typingmint.history.v1'});
@@ -93,13 +93,13 @@ test('one dashboard switches from guest to cloud and stays synced on refresh and
  assert.match(el('practice-exam-copy').textContent,/SSC CGL DEST/);
  purchases={examPack:'paid',certificate:'issued',mode:'live'};
  history[0].wpm=60;
- el('practice-settings').open=true;
+ el('practice-settings').open=false;
  history.push({...history[0],mode:'daily'});
  await el('practice-refresh').onclick();
  assert.equal(el('local-best-wpm').textContent,60);
  assert.equal(el('practice-sync-toast').textContent,'Progress synced ✓ Just now');
  assert.equal(el('practice-sync-toast').hidden,false);
- assert.equal(el('practice-settings').open,true);
+ assert.equal(el('practice-settings').open,false);
  assert.equal(el('practice-exam-action').hidden,false);
  assert.equal(el('practice-cert-action').hidden,false);
  assert.equal(String(el('practice-tests').textContent),'2');
