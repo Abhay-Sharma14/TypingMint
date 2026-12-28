@@ -210,6 +210,21 @@ export function renderBusinessSales(commerce,root=document){
  if(support)support.textContent=whatsapp?'Priority WhatsApp support & onboarding':'Priority support & onboarding';
 }
 async function businessLanding(){
+ const link=$('report-preview-link'),preview=$('report-preview');
+ if(link&&preview?.showModal){
+  link.onclick=event=>{
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();
+   const frame=preview.querySelector('iframe');
+   if(!frame.hasAttribute('src'))frame.src=link.href;
+   preview.showModal();
+  };
+  preview.onclick=event=>{
+   if(event.target!==preview)return;
+   const box=preview.getBoundingClientRect();
+   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)preview.close();
+  };
+ }
  // The sales CTA is available to visitors without a practice account, but only with a configured number.
  const configTask=$('business-sales-whatsapp')?api('config').then(config=>renderBusinessSales(config.businessCommerce)).catch(()=>renderBusinessSales(null)):Promise.resolve();
  if(!activeAccount())return configTask;

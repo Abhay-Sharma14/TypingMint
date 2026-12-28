@@ -10,7 +10,7 @@ test('landing page ships consistent pilot terms and a protected request dialog',
  assert.ok(dialog);
  assert.equal(html.match(/2 batches &amp; 25 candidate invitations/g)?.length,1);
  assert.match(html,/24\+ supported languages/);
- assert.match(html,/Start Free Pilot \(No Card Required\) →/);
+ assert.match(html,/Start Free Pilot →/);
  assert.match(html,/aria-controls="business-access">Contact Sales \/ Demo/);
  assert.match(html,/aria-controls="business-access">Request Pro access →/);
  assert.match(dialog,/INSTITUTE \/ TEAM PRO/);
@@ -162,13 +162,13 @@ test('landing CTAs, audience, plan comparison and dashboard preview describe act
  const free=html.match(/<article class="mint-bento mint-emerald business-plan-card">[\s\S]*?<\/article>/)[0];
  const pro=html.match(/<article class="mint-bento mint-purple business-plan-card" id="biz-upgrade">[\s\S]*?<\/article>/)[0];
  const sharedModal=html.match(/<dialog id="business-access"[\s\S]*?<\/dialog>/)[0];
- assert.match(hero,/href="\/dashboard\/business\/">Start Free Pilot \(No Card Required\) →/);
+ assert.match(hero,/href="\/dashboard\/business\/">Start Free Pilot →/);
  assert.match(hero,/href="\/auth\/business\/">Institute Login →/);
- assert.match(hero,/Setup in 2 minutes · Works on mobile &amp; desktop · Zero student sign-up/);
+ assert.match(hero,/No credit card required · Setup in 2 minutes · Works on mobile &amp; desktop/);
  assert.match(hero,/Built for Coaching Institutes &amp; Training Centers/);
- assert.match(hero,/Contact Sales \/ Demo<\/button>\s*<a[^>]*id="business-sales-whatsapp"[^>]*hidden>Chat on WhatsApp →/);
+ assert.match(hero,/<a[^>]*id="business-sales-whatsapp"[^>]*hidden>Chat on WhatsApp →/);
  assert.match(hero,/hidden>Usually replies within 2–4 working hours on WhatsApp/);
- assert.equal((html.match(/Start Free Pilot \(No Card Required\) →/g)||[]).length,3);
+ assert.equal((html.match(/Start Free Pilot →/g)||[]).length,3);
  assert.match(html,/SSC CGL DEST, SSC CHSL, RRB NTPC, MP CPCT, State Clerk/);
  assert.match(html,/Hiring Teams/);
  for(const label of ['Basic individual and reusable invite links','Basic score view and instant CSV export','Exam presets and configurable WPM/accuracy thresholds'])assert.ok(free.includes(label));
@@ -177,6 +177,11 @@ test('landing CTAs, audience, plan comparison and dashboard preview describe act
  assert.doesNotMatch(pro,/reusable|CSV export/i);assert.doesNotMatch(sharedModal,/reusable links, CSV export/);
  assert.match(html,/Compare results across more batches/);
  assert.match(html,/What you get in dashboard/);
+ assert.match(hero,/business-start-actions">\s*<a[^>]+>Start Free Pilot →<\/a>\s*<button[^>]+>Contact Sales \/ Demo<\/button>\s*<\/div>\s*<p[^>]+>No credit card required[^<]+<\/p>\s*<p[^>]+>Already registered\?/);
+ assert.match(pro,/Institute-branded QR Skill Records &amp; PDF reports/);
+ assert.match(html,/aria-controls="report-preview">Preview sample institute report →/);
+ assert.match(html,/<dialog id="report-preview"[\s\S]*?<iframe title="Institute-branded certificate preview"/);
+ for(const classes of ['min-h-screen flex flex-col','flex-1','mt-auto'])assert.ok(html.includes('class="'+classes+'"'));
  for(const label of ['Net WPM','Accuracy','Errors','Threshold review (Pass / Needs Review / Below threshold)','Student name / Roll No','Instant CSV export'])assert.ok(html.includes(label));
  assert.match(html,/No credit card required for pilot · Invitations expire after 7 days · Unproctored scores support human review only\./);
  assert.doesNotMatch(html,/Free Pilot includes up to|24 hours/);

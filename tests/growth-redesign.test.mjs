@@ -35,7 +35,7 @@ test('compact catalog shows eight then expands all matching mocks, including com
 });
 test('business highlights, portal action and zero streak encouragement ship in HTML',()=>{
  const business=read('dist/for-business/index.html');for(const label of ['24+ supported languages','Zero student sign-up','Instant CSV export'])assert.ok(business.includes(label));
- assert.match(business,/class="btn primary mint-pilot-cta">Start Free Pilot \(No Card Required\) →/);
+ assert.match(business,/class="btn primary mint-pilot-cta">Start Free Pilot →/);
  assert.match(read('dist/my-practice/index.html'),/id="local-streak-note">Complete 1 test today to start your streak!/);
  assert.match(read('dist/exam-pro-policy/index.html'),/while TypingMint offers it/);
 });

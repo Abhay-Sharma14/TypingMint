@@ -35,19 +35,19 @@ export const examProPage=`<div class="mint-growth-page"><section class="mint-gro
  ${examFilters('mock-profiles',EXAM_PACK_REGIONS.US.profiles,'Exam filter')}${examFilters('mock-languages',EXAM_PACK_REGIONS.US.modes,'Practice mode filter')}<div id="pro-mocks" class="mint-grid mint-mock-grid">${initialMocks}</div><div class="mint-catalog-more"><button type="button" class="btn mint-outline" id="mock-toggle" aria-controls="pro-mocks" aria-expanded="false" hidden>Show All 25 Mocks ↓</button></div><p id="mock-empty" class="mint-empty" hidden>No mocks match those filters. Try another language or exam.</p></section>
 ${timer}<section id="pro-history-wrap" class="panel mint-bento" hidden><h2>My mock results</h2><p class="mint-note">Latest 100 completed attempts across both catalogs. Switch regions to review the other catalog.</p><div id="pro-history" class="growth-history"></div></section><p class="mint-note">Independent practice simulations, not official recruitment tests or previous-year papers. Official marking rules and qualifying ranks may differ.</p></div>${examAccessDialog}`;
 export const examProPolicy=`<section class="hero tool-heading"><h1>Exam Pro purchase policy</h1><p>Free government exam practice remains available.</p></section>`+panel('pro-policy','<h2>What is included</h2><p>One-time ₹99 INR base price in India (international price $4.99 USD, subject to regional checkout availability) for access to 25 original timed practice simulations per catalog (India and US); applicable taxes and final price are shown at checkout. No recurring charge. Lifetime access means repeat access to this pack while TypingMint offers it and your account and purchase remain active; refunds revoke access. Purchase is optional. Not affiliated with a government recruitment authority. Scores are practice metrics, not official results.</p><h2>Delivery and support</h2><p>Sign in to your free account and return after payment. Access is unlocked only after payment-provider confirmation. If payment has been made but access is unavailable, do not pay again; contact <a href="/contact/">support</a>. Verified duplicate payments, unresolved delivery failures and applicable consumer remedies are handled through support. A full refund revokes pack access. Local free practice remains available. Deleting your free account removes access and practice history; payment records may be retained for reconciliation and applicable obligations.</p><p><a href="/exam-pro/">Return to Exam Pro</a> · <a href="/privacy/">Privacy notice</a></p>');
-const pilotCTA='Start Free Pilot (No Card Required) →';
+const pilotCTA='Start Free Pilot →';
 export const businessLanding=`<div class="mint-growth-page business-landing">
 <section class="mint-growth-hero business-landing-hero">
- <h1>TypingMint for Business 🏢</h1>
+ <h1>TypingMint for Business <span aria-hidden="true">🏢</span></h1>
  <span class="mint-status mint-status-live" id="biz-pro-active" hidden>Pro Plan Active</span>
  <p><strong>Built for Coaching Institutes &amp; Training Centers.</strong> Run multilingual typing assessments, manage student batches and track progress. Hiring teams can screen candidates, too.</p>
  <div class="mint-actions business-start-actions">
   <a class="btn primary" href="/dashboard/business/">${pilotCTA}</a>
-  <a class="business-login-link" href="/auth/business/">Institute Login →</a>
- </div>
- <p class="business-setup-note">Setup in 2 minutes · Works on mobile &amp; desktop · Zero student sign-up</p>
- <div class="mint-actions business-sales-actions">
   <button type="button" class="btn mint-outline" aria-haspopup="dialog" aria-controls="business-access">Contact Sales / Demo</button>
+ </div>
+ <p class="business-setup-note">No credit card required · Setup in 2 minutes · Works on mobile &amp; desktop</p>
+ <p class="business-return">Already registered? <a class="business-login-link no-underline hover:underline text-emerald-700 font-semibold" href="/auth/business/">Institute Login →</a></p>
+ <div class="mint-actions business-sales-actions">
   <a class="btn mint-outline business-whatsapp" id="business-sales-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Chat on WhatsApp →</a>
  </div>
  <p class="business-response-note" id="business-sales-response" hidden>Usually replies within 2–4 working hours on WhatsApp</p>
@@ -68,7 +68,7 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
  <div class="mint-grid mint-grid-three">
   <article class="mint-step mint-emerald"><span>01</span><h3>Create your free pilot</h3><p>Sign in and set up your organization.</p></article>
   <article class="mint-step mint-sky"><span>02</span><h3>Choose a preset &amp; targets</h3><p>Select the exam, language, duration and review thresholds.</p></article>
-  <article class="mint-step mint-purple"><span>03</span><h3>Invite students &amp; review</h3><p>Share a link; scores appear in your dashboard.</p></article>
+  <article class="mint-step mint-purple"><span>03</span><h3>Invite students &amp; review</h3><p>Zero student sign-up. Share a link and review scores in your dashboard.</p></article>
  </div>
  <a href="/dashboard/business/" class="btn primary mint-pilot-cta">${pilotCTA}</a>
 </section>
@@ -79,6 +79,7 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
   <li>Threshold review (Pass / Needs Review / Below threshold)</li>
   <li>Student name / Roll No</li><li>Instant CSV export</li>
  </ul>
+ <a id="report-preview-link" class="business-login-link" href="/institute-certificate-preview/" aria-haspopup="dialog" aria-controls="report-preview">Preview sample institute report →</a>
 </section>
 <section class="mint-grid mint-grid-two" id="biz-plans">
  <article class="mint-bento mint-emerald business-plan-card">
@@ -97,12 +98,18 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
    <li><strong>Unlimited batches</strong></li>
    <li><strong>Up to ${proAllowance}</strong></li>
    <li>Compare results across more batches and review your institute's assessment history</li>
+   <li>Institute-branded QR Skill Records &amp; PDF reports</li>
    <li id="business-pro-support">Priority support &amp; onboarding</li>
   </ul><button type="button" class="btn" aria-haspopup="dialog" aria-controls="business-access">Request Pro access →</button>
  </article>
 </section>
 <p class="mint-note business-pilot-fineprint">No credit card required for pilot · Invitations expire after 7 days · Unproctored scores support human review only.</p>
-</div>${businessAccessDialog}`;
+</div>${businessAccessDialog}
+<dialog id="report-preview" class="biz-dialog" aria-labelledby="report-preview-title">
+ <div class="biz-dialog-head"><h2 id="report-preview-title">Sample institute report</h2>
+ <form method="dialog"><button class="btn" aria-label="Close preview" autofocus>×</button></form></div>
+ <iframe title="Institute-branded certificate preview"></iframe>
+</dialog>`;
 export {businessDashboardPage as businessPortal} from './business-dashboard-view.mjs';
 export const candidatePage=`<div class="mint-growth-page invite-page">
 <section class="mint-growth-hero">
