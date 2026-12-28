@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountPage} from '../src/growth-view.mjs';
+import {accountPage,myPracticePage} from '../src/growth-view.mjs';
 import {initAccountPage,maskPracticeEmail,practicePurchasePresentation,practiceNextStep} from '../src/growth-ui.mjs';
 import {initAccount} from '../src/account-client.mjs';
 import {cloudPracticeSummary} from '../src/local-practice.mjs';
@@ -175,4 +175,11 @@ test('next step requires a timed baseline and a completed daily challenge today 
  assert.equal(next([baseline,daily],{examPack:'paid',certificate:'issued'}).label,'Continue Exam Pro →');
  assert.equal(next([baseline,daily],{examPack:'ordered',certificate:'ordering'}).href,'/1-minute-typing-test/');
  assert.equal(next([baseline,daily],null).href,'/1-minute-typing-test/');
+});
+
+test('My Practice serves usable actions before session resolution and keeps statistics hidden',()=>{
+ assert.match(myPracticePage,/id="practice-summary">/);
+ assert.match(myPracticePage,/id="local-primary-action" href="\/1-minute-typing-test\/"/);
+ assert.match(myPracticePage,/id="practice-metrics"[^>]* hidden>/);
+ assert.match(accountPage,/id="practice-summary" hidden>/);
 });

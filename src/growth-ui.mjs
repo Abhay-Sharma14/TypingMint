@@ -261,6 +261,8 @@ export async function initAccountPage(callback){
   for(const id of ['local-mode-status','practice-summary','practice-links'])$(id).hidden=false;
   let store;try{store=localStorage}catch{}
   const metrics=readLocalPractice(store);
+  show($('practice-title'),'Local Practice Dashboard');
+  $('practice-metrics').hidden=false;
   renderStats(metrics);
   let days=[];try{const saved=JSON.parse(store.getItem('typingmint.streak.v1'));if(Array.isArray(saved))days=saved}catch{}
   if(metrics.streak===1&&days.includes(localDate())){
@@ -341,6 +343,7 @@ export async function initAccountPage(callback){
   $('practice-exam-link').href='/exam-typing-practice/?country='+encodeURIComponent(region==='IN'?'IN':'US');
   renderPurchases();
  }
+ if(purpose||token)$('practice-summary').hidden=true;
  if(!purpose){
   renderLocal();
   updateRegion(region);
@@ -378,6 +381,7 @@ export async function initAccountPage(callback){
    show($('practice-user'),maskPracticeEmail(account.email));
    show($('practice-account-email'),account.email);
    $('practice-baseline').hidden=true;
+   $('practice-metrics').hidden=false;
    show($('practice-title'),'Cloud Practice Dashboard');
    for(const id of ['practice-checking','local-mode-status','practice-sign-in','practice-links','local-utility','account-sync-status'])$(id).hidden=true;
    for(const id of ['cloud-identity','practice-logout','practice-summary','practice-accuracy-card','practice-refresh','cloud-sync'])$(id).hidden=false;

@@ -7,7 +7,7 @@ import {initGlobal} from './global-ui.mjs';
 import {practiceInput} from './assisted.mjs';
 import {initAnalytics,trackCompletion} from './analytics.mjs';
 import {score,normalize,graphemes,practiceScore} from './engine.mjs';
-import {historyEntry,businessCallback} from './account-client.mjs';
+import {historyEntry,businessCallback,initAccount,loadAccountLessons} from './account-client.mjs';
 import {words,english,hindi,code} from './data.mjs';
 const $=id=>document.getElementById(id), mode=document.body.dataset.mode;
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -49,8 +49,9 @@ if(businessLogin){
  }
 }
 if(candidatePage)void import('./monetize-ui.mjs').then(({initMonetize})=>initMonetize(mode));
-const {initAccount,loadAccountLessons}=await import('./account-client.mjs');
-if(!callback&&!candidatePage)await initAccount(['business-auth','account','exam-pro','business-portal','business-landing','progress'].includes(mode));
+const practicePage=mode==='account'&&!callback&&!businessLogin;
+const practiceSession=practicePage?initAccount(true):null;
+if(!practicePage&&!callback&&!candidatePage)await initAccount(['business-auth','account','exam-pro','business-portal','business-landing','progress'].includes(mode));
 if(dedicatedBusiness){
  const {initBusinessAuth}=await import('./growth-ui.mjs');
  await initBusinessAuth(callback);
@@ -128,7 +129,8 @@ if(mode==='history'){const {initHistoryPage}=await import('./growth-ui.mjs');ini
 
 if(!['paid-certificate','certificate-verify','account','business-auth','challenge','exam-pro','business-portal','candidate-assessment'].includes(mode))initAnalytics();
 await initGlobal(mode);
-const {initLegal}=await import('./legal-ui.mjs');initLegal();
+const legalReady=import('./legal-ui.mjs').then(({initLegal})=>initLegal());
+if(!practicePage)await legalReady;
 if(document.getElementById('home-streak')){const badge=document.getElementById('home-streak');if(badge){let days=[];try{days=JSON.parse(localStorage.getItem('typingmint.streak.v1')||'[]')}catch{}if(!Array.isArray(days))days=[];const d=new Date(),key=()=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!days.includes(key()))d.setDate(d.getDate()-1);let n=0;while(days.includes(key())&&n<366){n++;d.setDate(d.getDate()-1)}badge.textContent='🔥 '+n+' Day Streak';}}
 if(['lessons','weak','custom','game','race','meteor','progress','certificate'].includes(mode)){const {initLearning}=await import('./learning-ui.mjs');initLearning(mode);}
 if(mode==='progress'){const {initProgressSync}=await import('./growth-ui.mjs');await initProgressSync();}
@@ -136,7 +138,10 @@ if(['exam','daily','legacy','quest'].includes(mode)){const {initAdvanced}=await 
 if(['language-studio','virtual-keyboard','font-converter'].includes(mode)){const {initStudio}=await import('./studio-ui.mjs');initStudio(mode);}
 if(['paid-certificate','certificate-verify'].includes(mode)){const {initCertificate}=await import('./certificate-ui.mjs');await initCertificate(mode);}
 
-if((mode==='account'&&!callback&&!businessLogin)||mode==='challenge'){const {initAccountPage,initChallenge}=await import('./growth-ui.mjs');if(mode==='account')await initAccountPage();else initChallenge();}
+if(practicePage){
+ const [{initAccountPage}]=await Promise.all([import('./growth-ui.mjs'),practiceSession]);
+ await Promise.all([initAccountPage(),legalReady]);
+}else if(mode==='challenge'){const {initChallenge}=await import('./growth-ui.mjs');initChallenge();}
 
 if(document.querySelector('[data-early-access]')){const {initEarlyAccess}=await import('./early-access.mjs');initEarlyAccess();}
 

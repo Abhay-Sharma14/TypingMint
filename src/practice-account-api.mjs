@@ -88,7 +88,10 @@ export async function practiceAccountAPI(request,env){
    return json({examPack,certificate:certificateStatus,mode});
   }
   if(path==='progress'){
-   const events=await q(env,'SELECT record_json FROM practice_events WHERE account_id=? ORDER BY recorded_at DESC,event_id DESC LIMIT 250',account.id).all(),done=await q(env,'SELECT lesson_id FROM practice_lessons WHERE account_id=?',account.id).all();
+   const [events,done]=await Promise.all([
+    q(env,'SELECT record_json FROM practice_events WHERE account_id=? ORDER BY recorded_at DESC,event_id DESC LIMIT 250',account.id).all(),
+    q(env,'SELECT lesson_id FROM practice_lessons WHERE account_id=?',account.id).all()
+   ]);
    return json({history:events.results.map(x=>JSON.parse(x.record_json)),lessons:done.results.map(x=>x.lesson_id)});
   }
   if(path==='save'){
