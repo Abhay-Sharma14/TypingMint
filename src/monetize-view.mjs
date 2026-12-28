@@ -107,6 +107,7 @@ export const businessLanding=`<div class="mint-growth-page business-landing">
 </div>${businessAccessDialog}
 <dialog id="report-preview" class="biz-dialog" aria-labelledby="report-preview-title">
  <div class="biz-dialog-head"><h2 id="report-preview-title">Sample institute report</h2>
+ <a class="business-login-link" href="/institute-certificate-preview/" target="_blank" rel="noopener">Open in new tab ↗</a>
  <form method="dialog"><button class="btn" aria-label="Close preview" autofocus>×</button></form></div>
  <iframe title="Institute-branded certificate preview"></iframe>
 </dialog>`;
