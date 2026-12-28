@@ -1427,7 +1427,14 @@ body:is([data-mode=exam-pro],[data-mode=business-landing],[data-mode=account])>m
 .mint-how .mint-pilot-link{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:#047857;text-decoration:none}
 .mint-how .mint-pilot-link:is(:hover,:focus-visible){text-decoration:underline}
 body[data-theme=dark] .mint-how .mint-pilot-link{color:#6ee7b7}
-#business-captcha{min-height:76px;width:100%;overflow:visible;margin-bottom:12px}
+#business-access .business-security{min-width:0;margin-block:-10px}
+#business-captcha{min-height:76px;width:100%;overflow:visible;margin-block:12px}
+#business-captcha:empty{min-height:0;margin:0}
+#business-access #business-lead-status:not(:empty){margin-block:12px;color:var(--muted);font-size:13px}
+#business-access input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #ffffff inset !important;-webkit-text-fill-color:#16382e}
+#business-access :is(input,textarea).field{background:#fff;color:#16382e}
+#business-access button[type=submit]:enabled{background:#059669;border-color:#059669;color:white;opacity:1}
+#business-access button[type=submit]:enabled:hover{background:#047857;border-color:#047857}
 [data-early-access=business]{grid-template-columns:minmax(0,1fr);overflow:visible}
 [data-early-access=business] [role=status]:empty{display:none}
 body[data-mode=business-landing] .mint-growth-page>.mint-note:last-child{margin:0}

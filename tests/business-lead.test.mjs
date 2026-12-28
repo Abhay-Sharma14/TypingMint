@@ -24,7 +24,7 @@ test('landing page ships consistent pilot terms and a protected request dialog',
  assert.match(dialog,/id="business-access-success" hidden/);
  assert.doesNotMatch(html.replace(dialog,''),/data-early-access="business"|id="business-captcha"|href="#early-access"/);
  const css=readFileSync(new URL('../src/site-design.css',import.meta.url),'utf8');
- assert.match(css,/#business-captcha\{min-height:76px;width:100%;overflow:visible;margin-bottom:12px\}/);
+ assert.match(css,/#business-captcha\{min-height:76px;width:100%;overflow:visible;margin-block:12px\}/);
  assert.match(css,/#business-access(?:,#practice-sync-dialog\))?\{background-image:linear-gradient[^}]+background-size:100% 4px/);
 });
 
@@ -77,6 +77,7 @@ test('both CTAs open the same dialog, lazy Turnstile gates submission, and regio
  assert.equal(ui.dialog.open,false);
  await ui.hero.onclick();
  assert.ok(ui.dialog.open);
+ assert.equal(ui.status.textContent,'Verifying security check...');
  assert.equal(ui.widget().action,'business_lead');
  assert.equal(ui.widget().size,'compact');
  assert.equal(ui.configCalls(),1);
@@ -89,7 +90,9 @@ test('both CTAs open the same dialog, lazy Turnstile gates submission, and regio
  assert.ok(ui.dialog.open);
  assert.equal(ui.configCalls(),1);
  ui.widget().callback('first');
+ assert.equal(ui.status.textContent,'');
  ui.widget()['expired-callback']();
+ assert.equal(ui.status.textContent,'Verifying security check...');
  assert.ok(ui.button.disabled);
  ui.widget().callback('second');
  assert.equal(ui.button.disabled,false);
@@ -109,6 +112,7 @@ test('both CTAs open the same dialog, lazy Turnstile gates submission, and regio
  assert.equal(ui.form.hidden,false);
  assert.equal(ui.success.hidden,true);
  assert.equal(ui.resets(),1);
+ assert.equal(ui.status.textContent,'Verifying security check...');
  ui.change('GB');
  assert.equal(ui.field.value,'GLOBAL');
  assert.equal(ui.price.textContent,'$19/month');
