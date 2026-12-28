@@ -86,3 +86,9 @@ test('premium certificate preview is shipped and issued template retains dynamic
 test('issued certificate has one-page print rules and safe LinkedIn sharing',()=>{const h=get('certificate-assessment/index.html'),ui=get('certificate-ui.mjs'),css=get('site-design.css');for(const id of ['cert-add-linkedin','cert-share-linkedin','cert-copy-verify','cert-share-status'])assert.ok(h.includes('id="'+id+'"'));assert.ok(css.includes('@page paid-certificate{size:A4 landscape;margin:0}'));assert.ok(css.includes('height:190mm!important'));assert.ok(ui.includes('https://www.linkedin.com/sharing/share-offsite/?url='));assert.ok(ui.includes('https://www.linkedin.com/profile/add?'));assert.ok(ui.includes("startTask:'CERTIFICATION_NAME'"));assert.ok(ui.includes('add.disabled=!publicLive'));assert.ok(ui.includes("cert.environment==='live'"));assert.ok(ui.includes('if(returnedFromPayment)history.replaceState'));});
 
 test('certificate downloads a standalone single page PDF without print dialog',()=>{const h=get('certificate-assessment/index.html'),ui=get('certificate-ui.mjs');assert.ok(h.includes('Download PDF'));assert.ok(ui.includes('async function downloadCertificate'));assert.ok(ui.includes('/Count 1'));assert.ok(ui.includes('/MediaBox [0 0 841.89 595.28]'));assert.ok(ui.includes("type:'application/pdf'"));assert.ok(ui.includes('await downloadCertificate(cert,url)'));assert.ok(!ui.includes('window.print()'));});
+test('India coaching and exam choices follow the free typing test',()=>{
+ const home=get('index.html'),index=home.indexOf('class="section exam-paths"');
+ assert.ok(index>home.indexOf('id="typing-input"'));
+ const section=home.slice(index,home.indexOf('</section>',index));
+ for(const value of ['data-region-only="IN" hidden','/dashboard/business/','/for-business/','/exam-pro/','country=IN','profile=cgl','preview=mock-01','₹99 one-time','₹999/month'])assert.ok(section.includes(value),value);
+});

@@ -13,6 +13,9 @@
     "dev:business": "npm run build && wrangler d1 migrations apply CERT_DB --local && wrangler dev --local --var PRACTICE_ACCOUNTS_ENABLED:true --var BUSINESS_PILOT_ENABLED:true --var EXAM_PACK_ENABLED:true --var LOCAL_EXAM_SIMULATION:true --var CERTIFICATE_MODE:test --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var TURNSTILE_SECRET:1x0000000000000000000000000000000AA"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }
