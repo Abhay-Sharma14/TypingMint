@@ -1810,7 +1810,7 @@ body[data-mode=account] #practice-nav-login{white-space:nowrap;font-size:13px;pa
 #practice-links article{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 #practice-links article :is(h2,p){margin:0}
 #practice-links a{margin-top:auto}
-@media(max-width:900px){body[data-mode=account] #home-streak{display:none}body[data-mode=account] #practice-nav-login{padding:6px 8px}}
+@media(max-width:900px){body[data-mode=account] header:has(#practice-nav-login[hidden]) .brand-wordmark{display:none}body[data-mode=account] #home-streak{max-width:none}body[data-mode=account] header:has(#practice-nav-login:not([hidden])) #home-streak{display:none}body[data-mode=account] #practice-nav-login{padding:6px 8px}}
 
 body.exam-signin>main{max-width:680px}
 .exam-signin #cloud-sync>.btn{margin:6px 10px 0 0}
@@ -1910,3 +1910,14 @@ body[data-mode=business-landing] main a.business-login-link:not(:hover):not(:foc
  .business-landing .business-landing-hero{padding-inline:11px}
  .business-landing-hero .business-start-actions{grid-template-columns:1fr 1.23fr;gap:5px}
 }
+
+body[data-mode=account] main a:is(.mint-quick-link,.practice-text-link){
+ font-weight:600;text-decoration:none
+}
+body[data-mode=account] main a:is(.mint-quick-link,.practice-text-link):is(:hover,:focus-visible){text-decoration:underline}
+.practice-purchase-row small.practice-pending{display:inline-block;background:#fff3d5;color:#854507;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+#practice-cert-upsell:has(#practice-record-note[hidden]){background:var(--paper);color:var(--text);border-color:var(--border);align-self:start}
+#practice-cert-upsell:has(#practice-record-note[hidden]) p{color:var(--muted)}
+body[data-mode=account]>main.flex-1{flex:1 0 auto;padding-bottom:12px}
+body[data-mode=account]>footer.mt-auto{margin-top:auto}
+body[data-mode=account] #practice-shared,body[data-mode=account] .practice-business-link{margin-bottom:0;padding-bottom:0}

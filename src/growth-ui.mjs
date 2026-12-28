@@ -214,8 +214,8 @@ export function practicePurchasePresentation(data,country){
  const exam={
   paid:['Unlocked','View history →','/exam-pro/#pro-history-wrap',false],
   unpaid:['Not unlocked','Unlock '+examPrice+' →','/exam-pro/',true],
-  ordered:['Payment pending','Review order →','/exam-pro/',false],
-  ordering:['Checkout pending','Review order →','/exam-pro/',false],
+  ordered:['Payment pending','Complete Order →','/exam-pro/#pro-panel',false],
+  ordering:['Checkout pending','Complete Order →','/exam-pro/#pro-panel',false],
   revoked:['Access revoked','View Exam Pro →','/exam-pro/',false]
  }[data?.examPack]||['Status unavailable','View Exam Pro →','/exam-pro/',false];
  const certificate={
@@ -251,6 +251,7 @@ export async function initAccountPage(callback){
   $('practice-baseline').hidden=data.bestWpm!==0;
   show($('practice-wpm-note'),data.bestWpm===0?'First practice goal: 30 WPM at 95% accuracy.':'Words per minute');
   show($('local-lessons'),data.lessonsCompleted+' / '+data.totalLessons);
+  if(activeAccount())return;
   show($('local-streak'),data.streak+(data.streak===1?' day':' days'));
   show($('local-streak-note'),data.streak?'Consecutive practice days':'Complete 1 test today to start your streak!');
  }
@@ -308,7 +309,7 @@ export async function initAccountPage(callback){
   toastTimer?.unref?.();
  }
  function renderNextStep(){
-  if(syncedHistory===null)return;
+  if(activeAccount()||syncedHistory===null)return;
   const next=practiceNextStep(syncedHistory,purchaseData,region);
   show($('practice-next-copy'),next.copy);
   Object.assign($('practice-next-action'),{href:next.href,textContent:next.label});
@@ -320,7 +321,9 @@ export async function initAccountPage(callback){
   if(guest)show($('practice-wpm-note'),region==='IN'?'SSC CHSL English target · 35 WPM':'First goal · 30 WPM at 95% accuracy');
   const update=(product,values)=>{
    const [state,label,href,offer]=values;
-   show($('practice-'+product+'-status'),state);
+   const badge=$('practice-'+product+'-status');
+   show(badge,state);
+   badge.className=state==='Payment pending'||state==='Checkout pending'?'practice-pending':'';
    Object.assign($('practice-'+product+'-action'),{href,textContent:label,hidden:offer});
    $('practice-'+product+'-upsell').hidden=!offer;
   };
@@ -379,7 +382,9 @@ export async function initAccountPage(callback){
    for(const id of ['practice-checking','local-mode-status','practice-sign-in','practice-links','local-utility','account-sync-status'])$(id).hidden=true;
    for(const id of ['cloud-identity','practice-logout','practice-summary','practice-accuracy-card','practice-refresh','cloud-sync'])$(id).hidden=false;
    $('practice-summary').classList.add('cloud-summary');
-   for(const id of ['local-best-wpm','local-lessons','local-streak','local-streak-note'])show($(id),'—');
+   for(const id of ['practice-next','guest-purchase-note','local-streak-label','local-streak-value','local-streak-note'])$(id).hidden=true;
+   for(const id of ['practice-tests-label','practice-tests','practice-tests-note'])$(id).hidden=false;
+   for(const id of ['local-best-wpm','local-lessons','practice-tests','practice-accuracy'])show($(id),'—');
    Object.assign($('local-primary-action'),{href:'/1-minute-typing-test/',textContent:'Start 1-Min Test →'});
    Object.assign($('practice-secondary'),{href:'/typing-lessons/',textContent:'Continue Lessons →'});
    $('quick-lessons-link').href='/typing-lessons/';
@@ -394,10 +399,16 @@ export async function initAccountPage(callback){
    const summary=cloudPracticeSummary(data);
    renderStats(summary);
    show($('home-streak'),'🔥 '+summary.streak+' Day Streak');
-   show($('practice-accuracy'),summary.accuracy===null?'No tests yet':summary.accuracy+'%');
-   show($('practice-accuracy-note'),summary.accuracy===null?'Take a 1-min test to see your accuracy.':'Across synced sessions');
-   syncedHistory=h;
-   renderNextStep();
+   show($('practice-accuracy'),summary.accuracy===null?'—':summary.accuracy+'%');
+   show($('practice-accuracy-note'),summary.accuracy===null?'Take 1 test to unlock':'Across synced sessions');
+   const testsCompleted=h.length;
+   show($('practice-tests'),testsCompleted);
+   const empty=testsCompleted===0;
+   $('practice-record-note').hidden=empty;
+   show($('practice-record-copy'),empty?'Take a test to preview your score. A separate 10-minute assessment unlocks your QR-verifiable record.':'10-minute assessment · Downloadable PDF + verification QR.');
+   Object.assign($('practice-record-action'),empty
+    ?{href:'/1-minute-typing-test/',textContent:'Take a 1-min test →',className:'practice-text-link no-underline hover:underline font-semibold'}
+    :{href:'/certificate-assessment/',textContent:'Get Skill Record →',className:'btn primary'});
    $('practice-secondary').href=$('quick-lessons-link').href=summary.lessonHref;
    show(progress,synced?'':'Cloud sync pending. Refresh to retry.');
    if(synced&&announce)showSyncToast();
